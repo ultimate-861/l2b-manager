@@ -1,0 +1,269 @@
+/* L2B Manager — moteur de simulation (pur : aucun accès à l'écran).
+   Chaque semaine : sorties, écoutes par plateforme, argent, fans, buzz, moral, concerts, contrats, événements.
+   Les constantes réelles viennent de L2B_DATA ; celles marquées « réglage » sont des choix de jeu. */
+(function(root){
+const DATA=()=>root.L2B_DATA;
+const DAY=864e5;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const r0=x=>Math.round(x);
+const eur=x=>Math.round(x*100)/100;
+
+/* ---------- Aléatoire reproductible (stocké dans la sauvegarde) ---------- */
+function rnd(S){let t=(S.rng=(S.rng+0x6D2B79F5)|0);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+function gauss(S){let u=0,v=0;while(!u)u=rnd(S);while(!v)v=rnd(S);return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const pick=(S,a)=>a[Math.floor(rnd(S)*a.length)];
+
+/* ---------- Calendrier ---------- */
+const dateOf=S=>new Date(Date.parse(DATA().debut)+S.t*7*DAY);
+const iso=d=>d.toISOString().slice(0,10);
+const annee=S=>dateOf(S).getUTCFullYear()+dateOf(S).getUTCMonth()/12;
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+function libSemaine(S,t){const d=new Date(Date.parse(DATA().debut)+(t==null?S.t:t)*7*DAY);return d.getUTCDate()+' '+MOIS[d.getUTCMonth()]+' '+d.getUTCFullYear()}
+function vendredi(S,t){return new Date(Date.parse(DATA().debut)+((t==null?S.t:t)*7+4)*DAY)}
+/* Vacances scolaires officielles (académie de Créteil) ; après le bac (juillet 2022), plus d'école. */
+function enVacances(S){const d=dateOf(S),k=iso(d),fin=iso(new Date(d.getTime()+4*DAY));
+ if(k>='2022-07-01')return true;
+ return DATA().vacances.some(([a,b])=>fin>=a&&k<=b)}
+function creneaux(S){return iso(dateOf(S))>='2022-07-01'?6:enVacances(S)?5:2}  // réglage : jours dispo pour la musique
+
+/* Volume du streaming en France (SNEP, milliards d'écoutes/an). 2025 = 165 (vérifié) ; années précédentes : estimation interpolée. */
+const MARCHE={2017:47,2018:58,2019:72,2020:89,2021:108,2022:125,2023:140,2024:153,2025:165,2026:172,2027:178};
+const marche=S=>{const y=annee(S),a=Math.floor(y),f=y-a;const v=k=>MARCHE[clamp(k,2017,2027)];return (v(a)+(v(a+1)-v(a))*f)/165};
+/* Part de YouTube dans l'écoute rap (réglage, calé sur les vrais ratios vues/écoutes de L2B : ~3 en 2017-2018, ~0,2 en 2025). */
+const ytRatio=S=>clamp(3.2-(annee(S)-2017.8)*0.42,0.18,3.2);
+
+/* ---------- Nouvelle partie ---------- */
+function nouvellePartie(seed){
+ const D=DATA();
+ const S={v:1,rng:(seed||Date.now())|0,t:0,
+  groupe:350,perso:0,commission:.10,
+  fans:250,buzz:6,yt:40,insta:310,tiktok:0,
+  membres:D.membres.map(m=>({id:m.id,energie:85,moral:75,confiance:m.id==='iDS'?90:62,niveau:m.id==='KLN'?24:m.id==='iDS'?22:20})),
+  titres:{},sorties:[],concerts:[],offres:[],contrat:null,producteurs:['Type beat en location'],reals:['Au téléphone'],
+  palierStudio:1,certifs:[],ledger:[],inbox:[],notifs:[],journal:[],hist:[],
+  semaine:{creneaux:0,posts:{},actions:[]},dejaOpp:[],derniereSortie:-99,reputation:50};
+ S.semaine.creneaux=creneaux(S);
+ msg(S,'iDS','Frérot on a enregistré un son avec le tel dans la chambre de D2, faut qu\'on le sorte ⭕️ Tu nous manages ou quoi ?');
+ msg(S,'KLN','Le refrain est carré 🐐 Mais faut un vrai studio pour le prochain.');
+ journal(S,'Début : trois collégiens de Bois-l\'Abbé et toi, le grand frère d\'iDS.');
+ return S;
+}
+
+/* ---------- Outils ---------- */
+function msg(S,de,texte,extra){const m=Object.assign({t:S.t,de,texte,lu:false},extra||{});S.inbox.push(m);S.notifs.push({app:'messages',titre:de,texte});return m}
+function notif(S,app,titre,texte){S.notifs.push({app,titre,texte})}
+function journal(S,texte,reel){S.journal.push({t:S.t,texte,reel:!!reel})}
+function payer(S,compte,lib,montant){montant=eur(montant);S[compte]=eur(S[compte]+montant);S.ledger.push({t:S.t,compte,lib,montant});return true}
+function membresQui(S,ids){return S.membres.filter(m=>!ids||ids.includes(m.id))}
+const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
+
+/* ---------- Catalogue disponible : les vrais titres, dans l'ordre réel, avec un peu d'avance possible ---------- */
+function titresDispos(S){const lim=iso(new Date(dateOf(S).getTime()+150*DAY));
+ return DATA().titres.filter(t=>t.date<=lim&&(!S.titres[t.id]||S.titres[t.id].etat!=='sorti')).slice(0,4)}
+function potentielReel(t){/* les vrais succès ont un plafond plus haut : log des vraies vues YouTube */
+ const v=Math.max(2e5,t.vues||2e5);return clamp((Math.log10(v)-5.3)/(7.7-5.3),0,1)}
+const CHAMBRE={palier:0,nom:'Chambre de D2 (micro USB)',adresse:'Bois-l\'Abbé, Champigny',prix_h:0,heures_min:3,note:'Gratuit, mais ça s\'entend (inventé)'};
+function studiosDispos(S){return [CHAMBRE].concat(DATA().studios.filter(s=>s.palier<=S.palierStudio&&s.prix_h))}
+function beatmakersDispos(S){const y=annee(S);return DATA().beatmakers.filter(b=>b.des<=y+.5&&(b.nom!=='Dany Synthé'||S.producteurs.includes('Dany Synthé')))}
+function realsDispos(S){const y=annee(S);return DATA().reals.filter(r=>r.des<=y+.5)}
+function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. Une séance de plus ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
+
+/* ---------- ACTIONS ---------- */
+function seance(S,{titreId,studio,beat,qui,seances}){
+ const t=DATA().titres.find(x=>x.id===titreId),st=studiosDispos(S).find(x=>x.nom===studio),b=beatmakersDispos(S).find(x=>x.nom===beat);
+ if(!t||!st||!b)return {ok:false,msg:'Choix impossible.'};
+ seances=clamp(seances||1,1,3);qui=qui&&qui.length?qui:['KLN','iDS','D2'];
+ if(S.semaine.creneaux<seances)return {ok:false,msg:'Pas assez de temps cette semaine ('+(enVacances(S)?'':'cours au collège, ')+S.semaine.creneaux+' jour(s) dispo).'};
+ const ts=S.titres[t.id]||(S.titres[t.id]={id:t.id,etat:'studio',q:0,seances:0,beat:null,cout:0});
+ if(ts.etat==='sorti')return {ok:false,msg:'Déjà sorti.'};
+ const heures=Math.max(st.heures_min||2,3),prixSeance=st.prix_h*heures,prixBeat=ts.beat===b.nom?0:b.prix,total=prixSeance*seances+prixBeat;
+ if(S.groupe<total)return {ok:false,msg:'Pas assez d\'argent sur le compte du groupe ('+r0(S.groupe)+' € pour '+r0(total)+' €).'};
+ payer(S,'groupe','Studio · '+st.nom+' · '+seances+' séance(s)',-prixSeance*seances);
+ if(prixBeat)payer(S,'groupe','Prod · '+b.nom+' · '+t.titre,-prixBeat);
+ ts.beat=b.nom;ts.studio=st.nom;ts.cout+=total;
+ const ms=membresQui(S,qui);
+ for(let i=0;i<seances;i++){
+  const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
+  const cible=34+niv*.6+b.bonus*1.6+(st.palier-1)*4+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
+  ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.75),0,100);ts.seances++;
+  ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
+ }
+ S.semaine.creneaux-=seances;ts.etat='pret';
+ return {ok:true,msg:avisDA(ts.q),cout:total,q:ts.q};
+}
+
+function coutSortie(S,{clip,teaser,tiktok,promo}){const r=realsDispos(S).find(x=>x.nom===clip)||{prix:0};return r.prix+(teaser?150:0)+(tiktok?0:0)+(promo||0)}
+/* Chances affichées avant de valider (le DA donne une fourchette, pas la vérité) */
+function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];if(!t||!ts)return null;
+ let hit=0,viral=0,flop=0;const N=300,save=S.rng;S.rng=(S.rng^0x5bd1e995)|0;
+ for(let i=0;i<N;i++){const p=calculPic(S,t,ts,opts,true);const k=p.peak/Math.max(1,attendu(S));if(p.viral)viral++;else if(k>1.6)hit++;else if(k<.55)flop++}
+ S.rng=save;const f=x=>r0(x/N*100);const v=f(viral),h=f(hit),fl=f(flop);return {flop:fl,correct:100-v-h-fl,hit:h,viral:v}}
+/* Pic d'un son « moyen » (attrait 0,35, sans options) avec la même formule que calculPic : référence du flop/hit */
+function attendu(S){const a=.35;return S.fans*(1+2.5*a)+1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
+
+function calculPic(S,t,ts,o,essai){
+ const R=realsDispos(S).find(x=>x.nom===o.clip)||{bonus:0,prix:0};
+ const pot=potentielReel(t);
+ const a=clamp(Math.pow(clamp((ts.q-30)/55,0,1.2),1.15)*(0.55+0.45*pot)+gauss(S)*.08,0.02,1.25);   // attrait du son
+ const fanStreams=S.fans*(1+2.5*a);
+ let reach=1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
+ reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
+ if(t.feat)reach*=1.35;
+ const clash=o.clash||0;reach*=1-clash*.3;
+ let viral=false,v=1;
+ const pv=clamp(.008+.09*Math.pow(clamp(a,0,1),3)+(o.tiktok?.03*a:0)+(S.buzz>60?.015:0)+.06*Math.pow(pot,3)*a,0,.3);
+ if(rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
+ const r=clamp(.6+.3*Math.pow(clamp(a,0,1),1.4)+(viral?.05:0),.5,.955);
+ return {peak:fanStreams+reach,fan:fanStreams,disc:reach,a,viral,v,r,pot}
+}
+
+function sortir(S,opts){
+ const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];
+ if(!t||!ts||ts.etat!=='pret')return {ok:false,msg:'Ce son n\'est pas prêt.'};
+ if(S.sorties.some(x=>x.t===S.t))return {ok:false,msg:'Un son sort déjà vendredi.'};
+ const cout=coutSortie(S,opts);if(S.groupe<cout)return {ok:false,msg:'Pas assez d\'argent ('+r0(cout)+' €).'};
+ if(opts.clip&&opts.clip!=='Au téléphone'){const R=realsDispos(S).find(x=>x.nom===opts.clip);payer(S,'groupe','Clip · '+R.nom+' · '+t.titre,-R.prix)}
+ if(opts.teaser)payer(S,'groupe','Teasers et extraits · '+t.titre,-150);
+ if(opts.promo)payer(S,'groupe','Promo réseaux · '+t.titre,-opts.promo);
+ ts.etat='programme';ts.opts=Object.assign({},opts);
+ S.sorties.push({t:S.t,id:t.id});
+ return {ok:true,msg:'Sortie programmée vendredi '+libSemaine(S).replace(/^\d+ /,'')+' à minuit.'};
+}
+
+function poster(S,type){if(S.semaine.posts[type])return {ok:false,msg:'Déjà posté cette semaine.'};
+ S.semaine.posts[type]=1;const k={insta:1.6,tiktok:2.2,snap:.9}[type]||1;const actu=.25+.75*Math.exp(-(S.t-S.derniereSortie)/6);
+ S.buzz=clamp(S.buzz+k*actu*(.7+rnd(S)*.6)*(1-S.buzz/110),0,100);S.membres.forEach(m=>m.energie=clamp(m.energie-2,0,100));
+ if(type==='insta')S.insta+=r0(S.insta*.004+S.fans*.01);if(type==='tiktok')S.tiktok+=r0(S.fans*.03+30*rnd(S));
+ return {ok:true,msg:{insta:'Post Instagram publié.',tiktok:'TikTok publié.',snap:'Story Snapchat publiée.'}[type]}}
+
+function repos(S){S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.moral=clamp(m.moral+6,0,100)});S.buzz*=.96;S.semaine.creneaux=0;return {ok:true,msg:'Semaine off : le groupe recharge.'}}
+
+/* ---------- Concerts ---------- */
+function fansIDF(S){return S.fans*.36}  // réglage : part des fans en Île-de-France
+function demande(S,salle,prix){const ref=salle.jauge<500?15:salle.jauge<2000?28:salle.jauge<8000?42:62;
+ /* lassitude : les mêmes fans ne reviennent pas chaque mois (billets vendus en IDF sur 26 semaines) */
+ const recents=S.concerts.filter(c=>c.etat==='fait'&&!c.cachet&&S.t-c.t<26).reduce((a,c)=>a+c.vendus,0);
+ return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*Math.exp(-recents/Math.max(1,fansIDF(S)*.12))}
+/* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
+const NET_BILLET=(1/1.055)*(1-.088-.035);
+function reserver(S,{salle,semaines,prix}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};
+ semaines=clamp(semaines||8,4,30);const acompte=r0(sa.cout_estime*.3);
+ if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
+ payer(S,'groupe','Acompte · '+sa.nom,-acompte);
+ S.concerts.push({salle:sa.nom,jauge:sa.jauge,cout:sa.cout_estime,paye:acompte,prix,t:S.t+semaines,annonce:S.t,vendus:0,etat:'vente'});
+ S.buzz=clamp(S.buzz+Math.min(12,sa.jauge/2000+2),0,100);
+ return {ok:true,msg:'Date posée : '+sa.nom+', '+libSemaine(S,S.t+semaines)+'.'}}
+
+/* ---------- Offres (labels, scènes, médias) ---------- */
+function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o)return {ok:false};S.offres=S.offres.filter(x=>x!==o);
+ if(!accepte){journal(S,'Offre refusée : '+o.titre);return {ok:true,msg:'Refusé.'}}
+ if(o.type==='label'){let av=o.avance,pa=o.part;
+  if(contre){const lev=clamp(S.buzz/100+Math.log10(Math.max(10,S.fans))/7,0,1.5);const exige=(contre.avance/o.avance-1)*.6+(contre.part/o.part-1);
+   if(rnd(S)<clamp(.9-exige*1.4+lev*.3,.05,.95)){av=contre.avance;pa=contre.part;msg(S,o.de,'Ok pour vos conditions. On signe.')}
+   else{journal(S,o.de+' a refusé la contre-proposition.');msg(S,o.de,'On ne peut pas aller jusque-là. L\'offre initiale tient encore une semaine.');o.id=id+'b';o.expire=S.t+1;S.offres.push(o);return {ok:true,msg:'Contre-proposition refusée.'}}}
+  S.contrat={label:o.de,type:o.contrat,avance:av,part:pa,recoup:av,debut:S.t,fin:S.t+o.duree*52};
+  if(av)payer(S,'groupe','Avance · '+o.de,av);journal(S,'Signature chez '+o.de+' ('+o.contrat+', '+r0(pa*100)+' %, avance '+r0(av)+' €).',o.reel);
+  if(o.de==='172 Records'||o.de==='O-Vnee Music x 172 Records')S.palierStudio=Math.max(S.palierStudio,2);
+  return {ok:true,msg:'Contrat signé.'}}
+ if(o.type==='producteur'){S.producteurs.push(o.nom);journal(S,o.nom+' rejoint l\'équipe.',o.reel);return {ok:true,msg:o.nom+' est dans l\'équipe.'}}
+ if(o.type==='scene'){S.concerts.push({salle:o.salle,jauge:o.jauge,cout:0,paye:0,prix:0,cachet:o.cachet,t:S.t+o.dans,vendus:o.jauge,etat:'invite',premiere:o.premiere});return {ok:true,msg:'Date ajoutée à l\'agenda.'}}
+ if(o.type==='media'){S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.membres.forEach(m=>m.energie=clamp(m.energie-6,0,100));journal(S,o.titre,o.reel);return {ok:true,msg:'Fait. Gros coup de projecteur.'}}
+ return {ok:true}}
+
+/* ---------- SEMAINE SUIVANTE ---------- */
+function semaineSuivante(S){
+ S.notifs=[];const D=DATA(),PL=D.platforms||D.plateformes;
+ /* 1. Sorties de vendredi */
+ S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
+  const rival=rnd(S)<.18?pick(S,D.concurrents.slice(0,25)):null;ts.opts.clash=rival?.6+rnd(S)*.4:0;
+  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0});
+  S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
+  if(rival)msg(S,'DA',rival.nom+' a sorti un projet le même vendredi. Ça va piquer la première semaine.');
+ });
+ /* 2. Écoutes de la semaine (toutes plateformes) */
+ let sem=0,ytv=0,nouveaux=0;
+ const sortis=Object.values(S.titres).filter(x=>x.etat==='sorti');
+ /* Écoute du catalogue par les fans : plus il y a de sons, plus ils écoutent (réglage : jusqu'à 10 écoutes/fan/semaine) */
+ const catalogue=S.fans*4*Math.min(1,sortis.length/18);
+ const poids=sortis.map(ts=>(.01+Math.pow(ts.a,4)+(ts.viral?1:0))*(1+2*Math.exp(-(S.t-ts.sortie)/20))),somme=poids.reduce((a,b)=>a+b,0)||1;
+ sortis.forEach((ts,i)=>{const w=S.t-ts.sortie;
+  let disc=ts.disc*Math.pow(ts.r,w);
+  if(ts.viral){const g=w<2?.5+w*.5:w<8?1.4-(w-2)*.07:1*Math.pow(.85,w-8);disc+=Math.min(ts.disc*(ts.v-1),6.5e6*marche(S))*g}
+  const bump=ts.fan*Math.pow(.55,w),cat=catalogue*poids[i]/somme;
+  let s=r0((disc+bump+cat)*(.92+rnd(S)*.16));
+  ts.hist.push(s);ts.total+=s;const y=r0(s*ytRatio(S)*(w===0?1.4:1));ts.yt+=y;sem+=s;ytv+=y;
+  nouveaux+=disc*.0013*(.5+ts.a);
+  const eq=ts.total*.8;const c=D.certifs.single;const niv=c.filter(z=>eq>=z[1]).length;
+  if(niv>ts.certif){ts.certif=niv;const t=D.titres.find(z=>z.id===ts.id);S.certifs.push({t:S.t,titre:t.titre,niveau:c[niv-1][0]});
+   notif(S,'streams','SNEP',t.titre+' est certifié single de '+c[niv-1][0].toLowerCase()+' !');journal(S,t.titre+' : single de '+c[niv-1][0].toLowerCase()+'.');S.buzz=clamp(S.buzz+6*niv,0,100);S.membres.forEach(m=>m.moral=clamp(m.moral+10,0,100))}
+ });
+ /* 3. Argent : chaque écoute est payée au taux de sa plateforme ; une partie est gratuite et paie ~4× moins */
+ const parPF=PL.map(p=>({id:p.id,nom:p.nom,streams:r0(sem*p.part),eur:sem*p.part*((1-D.part_gratuit)+D.part_gratuit*D.facteur_gratuit)*p.eur_1000/1000}));
+ let brut=parPF.reduce((s,p)=>s+p.eur,0),net;
+ if(S.contrat){const part=brut*S.contrat.part;if(S.contrat.recoup>0){const r=Math.min(S.contrat.recoup,part);S.contrat.recoup-=r;net=part-r}else net=part}
+ else net=brut*.9;  // distributeur numérique : ~10 % (réglage)
+ const yt=ytv*D.youtube_eur_1000_vues/1000;
+ if(net>.5)payer(S,'groupe','Streams · '+(S.contrat?S.contrat.label:'distributeur'),net);
+ if(yt>.5)payer(S,'groupe','YouTube · publicités',yt);
+ const com=(Math.max(0,net)+yt)*S.commission;if(com>.5){payer(S,'groupe','Commission manager ('+r0(S.commission*100)+' %)',-com);payer(S,'perso','Commission sur les revenus du groupe',com)}
+ /* Chaque mois : comptable dès que ça rapporte, et versement aux membres de la moitié de ce qui dépasse 15 000 € (après charges) */
+ if(S.t%4===3){const mois=S.hist.slice(-4).reduce((a,h)=>a+h.revenus,0);if(mois>2000)payer(S,'groupe','Comptable',-180);
+  if(S.groupe>15000){const v=r0((S.groupe-15000)*.5);payer(S,'groupe','Versement aux membres (après charges et impôts)',-v)}}
+ /* 4. Fans, buzz, abonnés */
+ const fansAv=S.fans;const FANS_MAX=1.1e6;S.fans=r0(S.fans*.996+(nouveaux+S.buzz*.25)*Math.max(0,1-S.fans/FANS_MAX));S.buzz=clamp(S.buzz*.88+Math.log10(1+sem)*.3,0,100);
+ S.yt=r0(S.yt+ytv*.0016);S.insta=r0(S.insta+(S.fans-fansAv)*.35+S.buzz*.5);
+ /* 5. Concerts : ventes et soirées */
+ S.concerts.filter(c=>c.etat==='vente').forEach(c=>{const sa=D.salles.find(x=>x.nom===c.salle);const restant=c.t-S.t;const d=demande(S,sa,c.prix);
+  c.vendus=r0(Math.min(c.jauge,c.vendus+Math.max(0,d-c.vendus)*(restant<=1?.6:.22)))});
+ S.concerts.filter(c=>c.t===S.t&&(c.etat==='vente'||c.etat==='invite')).forEach(c=>{
+  if(c.etat==='invite'){payer(S,'groupe','Cachet · '+c.salle,c.cachet||0);S.fans+=r0(c.jauge*.04);S.buzz=clamp(S.buzz+8,0,100);c.etat='fait';journal(S,(c.premiere?'Première partie de '+c.premiere+' · ':'')+c.salle,!!c.premiere);
+   S.membres.forEach(m=>{m.energie=clamp(m.energie-20,0,100);m.niveau+=1.2;m.moral=clamp(m.moral+8,0,100)});notif(S,'agenda',c.salle,'Concert fait. Le public a kiffé.');return}
+  const rec=c.vendus*c.prix*NET_BILLET,merch=c.vendus*D.merch_par_spectateur*.4,reste=c.cout-c.paye;
+  payer(S,'groupe','Billetterie · '+c.salle+' ('+c.vendus+' billets)',rec);payer(S,'groupe','Merch · '+c.salle,merch);payer(S,'groupe','Solde salle, son, sécurité · '+c.salle,-reste);
+  const plein=c.vendus/c.jauge;c.etat='fait';S.fans+=r0(c.vendus*.08);S.buzz=clamp(S.buzz+(plein>.95?14:plein>.7?6:-4),0,100);
+  S.membres.forEach(m=>{m.energie=clamp(m.energie-25,0,100);m.niveau+=1.5;m.moral=clamp(m.moral+(plein>.8?12:-8),0,100)});
+  journal(S,c.salle+' : '+c.vendus+' / '+c.jauge+(plein>=.999?' (complet)':''));notif(S,'agenda',c.salle,c.vendus+' personnes. '+(plein>=.999?'COMPLET.':r0(plein*100)+' % de remplissage.'))});
+ /* 6. Membres */
+ const vac=enVacances(S);S.membres.forEach(m=>{m.energie=clamp(m.energie+(vac?14:9),0,100);m.moral=clamp(m.moral+(m.energie<30?-4:1)+(sem>attendu(S)?1:0),0,100);m.niveau=clamp(m.niveau+.08,0,100)});
+ /* 7. Opportunités réelles et offres */
+ opportunites(S);S.offres=S.offres.filter(o=>o.expire>S.t);
+ /* 8. Bilan, historique, temps */
+ const sp=parPF.find(p=>p.id==='spotify').streams;
+ S.hist.push({t:S.t,streams:sem,yt:ytv,revenus:eur(net+yt),fans:S.fans,buzz:r0(S.buzz),spotify:sp,pf:parPF.map(p=>p.streams)});
+ S.auditeurs=r0(S.hist.slice(-4).reduce((s,h)=>s+h.spotify,0)/8);  // réglage : ~8 écoutes par auditeur et par mois
+ S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};
+ if(S.t%4===0&&rnd(S)<.5)petitMessage(S);
+ return {streams:sem,yt:ytv,revenus:net+yt,fans:S.fans-fansAv,parPF};
+}
+
+/* Messages du quotidien dans le style public des membres (aucune parole recopiée) */
+function petitMessage(S){const k=pick(S,['KLN','iDS','D2']);const m=S.membres.find(x=>x.id===k);
+ const L={KLN:['J\'ai une mélodie dans la tête depuis ce matin 🐐','Faut qu\'on retourne au studio, j\'ai un refrain ✨','On fait pas les petios, on le sort grando 🐐'],
+  iDS:['Frérot t\'es pas dynamique là, on bouge quand ? ⭕️','Le Bois nous suit, faut envoyer 🧨','Tout pour l\'équipe frérot ⭕️'],
+  D2:['On sort quand ?? ⏳👀','Wsh je suis dynamique moi, on va au studio ou quoi ⏳','Tu captes la VAR ? Faut un clip là 👀']};
+ if(m.energie<30)return msg(S,k,{KLN:'Je suis rincé, on peut souffler un peu ?',iDS:'Frérot on est cramés, faut une pause.',D2:'Je dors debout là ⏳ on se pose une semaine ?'}[k]);
+ msg(S,k,pick(S,L[k]))}
+
+function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
+ D.opportunites.forEach((o,i)=>{if(S.dejaOpp.includes(i)||d<o.date)return;
+  const pret=o.type==='label'?S.fans>(o.nom==='Kyoh Productions'?2500:6000):o.type==='premiere_partie'?S.fans>(o.nom==='4Keus'?3000:40000):o.type==='producteur'?S.fans>15000:S.fans>30000;
+  const finFenetre=(+o.date.slice(0,4)+1)+o.date.slice(4);if(d>finFenetre){S.dejaOpp.push(i);return}if(!pret)return;S.dejaOpp.push(i);
+  if(o.type==='label'){const gros=o.nom==='172 Records';S.offres.push({id:id+i,type:'label',de:o.nom,titre:o.texte,contrat:gros?'Licence (label maison)':'Licence courte',avance:gros?3000:1500,part:gros?.5:.3,duree:gros?3:1,expire:S.t+3,reel:true});msg(S,gros?'Tonton · 172 Records':o.nom,o.texte+' Regarde l\'offre dans Contrats.')}
+  if(o.type==='premiere_partie'){const sa=D.salles.find(x=>x.nom===o.salle);S.offres.push({id:id+i,type:'scene',titre:o.texte,salle:o.salle,jauge:sa?sa.jauge:1500,cachet:o.nom==='4Keus'?500:1500,dans:3,premiere:o.nom,expire:S.t+2,reel:true});msg(S,'Booker',o.texte+' Tu valides ?')}
+  if(o.type==='producteur'){S.offres.push({id:id+i,type:'producteur',nom:o.nom,titre:o.texte,expire:S.t+4,reel:true});msg(S,'Dany Synthé','J\'ai écouté vos sons. On peut faire des choses ensemble.')}
+  if(o.type==='media'){S.offres.push({id:id+i,type:'media',titre:o.texte,buzz:12,fans:S.fans*.03,expire:S.t+2,reel:true});msg(S,'Attachée de presse',o.texte)}
+ });
+ /* Showcases : petits cachets, indispensables au début (réglage : cachet selon l'audience) */
+ if(S.fans>1500&&rnd(S)<.08&&!S.offres.some(o=>o.type==='scene')){const c=r0(clamp(S.auditeurs*.004,150,30000)/50)*50;
+  S.offres.push({id:id+'sc',type:'scene',titre:'Showcase en soirée ('+c+' € de cachet)',salle:pick(S,['Soirée à Créteil','Showcase à Évry','Soirée à Paris 13e','Showcase à Champigny']),jauge:300,cachet:c,dans:2,expire:S.t+2});
+  msg(S,'Booker','On me propose un showcase à '+c+' €. Ça te va ?')}
+ /* Grande maison de disques quand le groupe pèse vraiment (termes réels non publics : contrat de marché) */
+ if(S.auditeurs>400000&&!S.contrat?.label?.includes('Capitol')&&!S.offres.some(o=>o.de==='Capitol Music France')&&rnd(S)<.06){
+  const av=r0(clamp(S.auditeurs*.15,60000,400000)/1000)*1000;S.offres.push({id:id+'cap',type:'label',de:'Capitol Music France',titre:'Capitol Music France (Universal) propose un contrat de licence.',contrat:'Licence (major)',avance:av,part:.28,duree:3,expire:S.t+4});
+  msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
+}
+
+const API={nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+ titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
+root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
+})(typeof window!=='undefined'?window:globalThis);
