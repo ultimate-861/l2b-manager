@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L2B Manager · Prototype</title>
+<style>
+:root{--ios:-apple-system,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;--blue:#0a84ff;--green:#30d158;--red:#ff453a;--sep:#2c2c2e;--g1:#1c1c1e;--g2:#2c2c2e;--mut:#8e8e93}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage{transform-origin:center center}
+.phone{width:390px;height:844px;border-radius:58px;background:#000;padding:12px;box-shadow:0 0 0 2px #3a3a3c,0 30px 60px rgba(0,0,0,.6)}
+.screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:#000}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:36px;border-radius:20px;background:#000;z-index:60}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 40px;font-size:16px;font-weight:600;z-index:55;pointer-events:none}
+.status .r{display:flex;gap:6px;align-items:center}
+.bat{width:26px;height:12px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;padding:1.5px}.bat i{display:block;height:100%;width:78%;background:#fff;border-radius:1.5px}
+.home-ind{position:absolute;bottom:0;left:0;right:0;height:26px;z-index:58;cursor:pointer}
+.home-ind:after{content:"";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff}
+.scr{position:absolute;inset:0;display:none;background:#000;overflow:hidden}
+.scr.on{display:block;animation:in .28s ease}
+@keyframes in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.ph{background-size:cover;background-position:center}
+.pad{padding:54px 16px 0}
+.navb{display:flex;align-items:center;justify-content:space-between;height:44px;color:var(--blue);font-size:17px}
+.navb b{color:#fff;font-size:17px}
+.navb .bk{cursor:pointer}
+.card{background:var(--g1);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.lbl{font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin:14px 4px 6px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--sep);font-size:15.5px}
+.li:last-child{border-bottom:0}.li span{color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:17px;font-weight:600;background:var(--blue);color:#fff;text-align:center;cursor:pointer}
+.btn.gray{background:var(--g2)}
+.btn:active{opacity:.7}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.toast{position:absolute;top:58px;left:12px;right:12px;z-index:70;background:rgba(40,40,46,.92);backdrop-filter:blur(30px);border-radius:20px;padding:12px 14px;display:flex;gap:10px;align-items:center;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);font-size:14.5px}
+.toast.show{transform:none}
+
+/* Verrouillé */
+#lock .date{position:absolute;top:70px;width:100%;text-align:center;font-size:19px;font-weight:600;color:rgba(255,255,255,.9)}
+#lock .time{position:absolute;top:92px;width:100%;text-align:center;font-size:96px;font-weight:700;letter-spacing:-2px;color:rgba(255,255,255,.95);text-shadow:0 2px 20px rgba(0,0,0,.3)}
+.notifs{position:absolute;top:300px;left:10px;right:10px;display:flex;flex-direction:column;gap:8px}
+.notif{background:rgba(30,30,36,.55);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+.notif .tx{flex:1;min-width:0}
+.notif .hd{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.notif .hd span{font-weight:400;color:rgba(255,255,255,.6);font-size:13px}
+.notif p{font-size:15px;line-height:1.3;color:rgba(255,255,255,.92)}
+.swipe{position:absolute;bottom:34px;width:100%;text-align:center;font-size:13px;color:rgba(255,255,255,.7);animation:bob 2s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+
+/* Accueil */
+.home{padding:62px 22px 0}
+.widget{background:rgba(24,24,30,.6);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:22px;padding:14px}
+.w-big .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.w-big .top b{font-size:15px}.w-big .top span{font-size:12px;color:rgba(255,255,255,.65)}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.kpi small{display:block;font-size:11px;color:rgba(255,255,255,.6)}
+.kpi b{font-size:20px;font-weight:700}.kpi em{font-style:normal;font-size:11px;color:var(--green)}
+.members{display:flex;gap:10px;margin-top:12px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+.mem{flex:1;display:flex;align-items:center;gap:7px;font-size:12.5px}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden;width:44px}.bar i{display:block;height:100%}
+.smalls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 18px}
+.w-small{height:104px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.w-small small{font-size:12px;color:rgba(255,255,255,.65)}
+.w-small b{font-size:23px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:16px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;cursor:pointer;position:relative}
+.app span{font-size:11.5px;text-align:center;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.app:active{transform:scale(.92)}
+.badge{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#ff3b30;font-size:13px;font-weight:600;display:grid;place-items:center;padding:0 6px;z-index:2}
+.dock{position:absolute;bottom:22px;left:12px;right:12px;height:92px;border-radius:32px;background:rgba(60,60,70,.4);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);display:flex;justify-content:space-around;align-items:center}
+.dock .app span{display:none}
+.pill{position:absolute;bottom:126px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.18);backdrop-filter:blur(20px);border-radius:16px;padding:7px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+
+/* Messages */
+#msglist h2{font-size:34px;font-weight:700;margin:2px 0 8px}
+.search{background:var(--g1);border-radius:10px;height:36px;display:flex;align-items:center;padding:0 10px;color:var(--mut);font-size:17px;margin-bottom:10px}
+.conv{display:flex;gap:12px;padding:10px 0 0 10px;position:relative;cursor:pointer}
+.conv .dot{position:absolute;left:-6px;top:28px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.conv .av{width:46px;height:46px;font-size:14px}
+.conv .body{flex:1;border-bottom:1px solid var(--sep);padding-bottom:10px;min-width:0}
+.conv .l1{display:flex;justify-content:space-between}.conv .l1 b{font-size:16.5px}.conv .l1 span{color:var(--mut);font-size:14.5px}
+.conv p{color:var(--mut);font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.conv.unread p{color:#d1d1d6}
+.chat-h{position:absolute;top:0;left:0;right:0;padding:50px 12px 8px;background:rgba(22,22,24,.92);backdrop-filter:blur(20px);text-align:center;z-index:20;border-bottom:1px solid var(--sep)}
+.chat-h .grp{display:flex;justify-content:center;margin-bottom:3px}
+.chat-h .grp .av{width:34px;height:34px;margin:0 -5px;border:2px solid #161618}
+.chat-h small{font-size:11.5px;color:#d1d1d6}
+.chat-h .back{position:absolute;left:14px;top:60px;color:var(--blue);font-size:30px;cursor:pointer}
+.msgs{position:absolute;top:122px;bottom:84px;left:0;right:0;padding:8px 12px;display:flex;flex-direction:column;gap:3px;overflow:hidden;justify-content:flex-end}
+.who{font-size:11px;color:var(--mut);margin:4px 0 1px 40px}
+.m{display:flex;gap:6px;align-items:flex-end}
+.bub{max-width:74%;padding:7px 12px;border-radius:18px;font-size:14.5px;line-height:1.28;background:#262629}
+.me{justify-content:flex-end}.me .bub{background:var(--blue)}
+.vote{margin:10px 6px 0;background:#1d1d20;border:1px solid #333;border-radius:16px;padding:12px}
+.vote b{font-size:14.5px}
+.vote .opts{display:flex;gap:8px;margin-top:10px}
+.vote .opts div{flex:1;border-radius:10px;padding:8px;text-align:center;font-size:13.5px;font-weight:600;cursor:pointer}
+.vrow{display:flex;gap:10px;margin-top:8px;font-size:13px;align-items:center}
+.inputbar{position:absolute;bottom:0;left:0;right:0;height:84px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;background:#000}
+.inputbar div{flex:1;height:36px;border:1px solid #3a3a3c;border-radius:18px;color:var(--mut);padding:8px 14px;font-size:15.5px}
+
+/* Scènes photo */
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 60%,rgba(0,0,0,.9) 100%)}
+.kb{animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-8px,-6px)}}
+.photo-bg{position:absolute;inset:0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(28,28,30,.86);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:28px 28px 0 0;padding:10px 16px 34px}
+.grab{width:38px;height:5px;border-radius:3px;background:#555;margin:0 auto 10px}
+.seg{display:flex;background:var(--g2);border-radius:9px;padding:2px;margin:6px 0}
+.seg div{flex:1;text-align:center;padding:6px;font-size:13.5px;border-radius:7px;color:#d1d1d6;cursor:pointer}
+.seg .on{background:#636366;color:#fff;font-weight:600}
+.da{display:flex;gap:10px;background:#232326;border-radius:14px;padding:10px;margin:10px 0}
+.da p{font-size:14px;line-height:1.35}.da small{color:var(--mut);font-size:12px}
+.pose{flex:1;margin:0;display:flex;gap:8px;align-items:center;border:1.5px solid var(--blue);cursor:pointer}
+.pose.off{border-color:transparent;opacity:.5}
+.scene-title{position:absolute;top:70px;left:20px;right:20px}
+.scene-title small{font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.75);text-transform:uppercase}
+.scene-title b{display:block;font-size:30px;font-weight:800;line-height:1.1;margin-top:4px;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+
+/* Sortie */
+.cover{width:120px;height:120px;border-radius:10px;margin:4px auto 10px;background:linear-gradient(135deg,#0f0f10,#3b0d0d 60%,#b91c1c);display:grid;place-items:center;font-weight:900;letter-spacing:2px;font-size:15px;box-shadow:0 10px 30px rgba(185,28,28,.35)}
+.chance{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:#d1d1d6}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.warn{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.4);border-radius:12px;padding:9px 12px;font-size:13.5px;color:#ffd59a;margin-bottom:10px}
+.tog{width:51px;height:31px;border-radius:16px;background:var(--green);position:relative;cursor:pointer;flex:none}
+.tog:after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:.2s}
+.tog.off{background:#39393d}.tog.off:after{right:22px}
+
+/* Streams */
+.big{font-size:44px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.spark{width:100%;height:110px}
+.plat{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep);font-size:15px}
+.plat b{margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* Instagram */
+.ig-h{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.ig-ring{width:36px;height:36px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)}
+.ig-ring div{width:100%;height:100%;border-radius:50%;background:#111;border:2px solid #000;display:grid;place-items:center;font-size:10px;font-weight:800}
+.ig-img{height:390px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ig-img:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(120,0,0,.35),rgba(0,0,0,.55))}
+.ig-img *{position:relative}
+.ig-img b{font-size:40px;letter-spacing:6px;font-weight:900}
+.ig-img small{letter-spacing:4px;font-size:12px;color:#fecaca}
+.ig-act{display:flex;gap:16px;padding:10px 12px 4px;font-size:22px}
+.ig-act span{cursor:pointer}
+.ig-tx{padding:0 12px;font-size:14px;line-height:1.35}.ig-tx .c{margin-top:5px}.ig-tx .mut{color:var(--mut)}
+
+/* Banque */
+.bank-top{background:linear-gradient(160deg,#0b6e6a,#063a44);padding:62px 18px 20px}
+.bank-top small{color:#a7f3d0;font-size:13px}
+.bank-top b{display:block;font-size:38px;font-weight:700;margin:2px 0 12px}
+.acc{display:flex;gap:8px}.acc div{flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;font-size:12px}.acc div b{font-size:16px;margin:2px 0 0}
+.tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.tx .ti{width:36px;height:36px;border-radius:50%;background:var(--g2);display:grid;place-items:center;font-size:15px;flex:none}
+.tx div{flex:1;font-size:15px}.tx div small{display:block;color:var(--mut);font-size:12.5px}.tx b{font-size:15px}
+
+/* Contrat */
+.slider{height:6px;border-radius:3px;background:#3a3a3c;position:relative;margin:14px 0 6px;cursor:pointer}
+.slider i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--blue)}
+.slider u{position:absolute;top:-8px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);margin-left:-11px}
+.term{display:flex;justify-content:space-between;font-size:15px;margin-top:14px}.term span{color:var(--mut)}
+
+/* Concert */
+.ring{width:130px;height:130px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(0,0,0,.5)}
+.ring div{width:104px;height:104px;border-radius:50%;background:#000;display:grid;place-items:center;text-align:center}
+.ring b{font-size:30px}
+
+/* Bilan */
+.verdict{text-align:center;padding:62px 20px 10px}
+.verdict .lab{display:inline-block;font-size:13px;letter-spacing:3px;color:#ffd60a;border:1px solid rgba(255,214,10,.5);border-radius:20px;padding:3px 12px}
+.verdict h2{font-size:52px;font-weight:900;letter-spacing:2px;margin:8px 0 0;background:linear-gradient(90deg,#ffd60a,#ff9f0a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.why{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--sep);font-size:14.5px;line-height:1.35}
+.why i{font-style:normal;font-weight:700;width:20px;flex:none;text-align:center}
+
+/* Photos */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 -16px}
+.gal div{aspect-ratio:1;background-size:cover;background-position:center}
+
+/* Transition semaine */
+#week{display:none;position:absolute;inset:0;z-index:80;align-items:flex-end}
+#week.on{display:flex;animation:in .4s ease}
+#week .t{position:relative;padding:0 24px 90px}
+#week small{letter-spacing:3px;font-size:12px;color:rgba(255,255,255,.75)}
+#week b{display:block;font-size:40px;font-weight:800;line-height:1.05;margin-top:6px}
+#week p{color:rgba(255,255,255,.8);margin-top:8px;font-size:15px}
+
+.help{position:fixed;left:16px;bottom:14px;color:#6b6b72;font-size:12px;max-width:260px;line-height:1.4}
+</style>
+</head>
+<body>
+<!--CATALOGUE-->
+<div class="stage" id="stage"><div class="phone"><div class="screen" id="screen">
+<div class="island"></div>
+<div class="status" id="status"><span id="clock"></span><div class="r" id="sbar"></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- ============ ÉCRAN VERROUILLÉ ============ -->
+<section class="scr ph on" id="lock" style="background-image:url({{fond-ecran-nuit}})">
+ <div class="date">vendredi</div>
+ <div class="time">0:02</div>
+ <div class="notifs">
+  <div class="notif" data-go="streams"><i data-ic="streams" data-s="38"></i><div class="tx"><div class="hd">Streams <span>maintenant</span></div><p><b>Trahison</b> est en ligne. Les premiers chiffres arrivent.</p></div></div>
+  <div class="notif" data-go="chat"><i data-ic="messages" data-s="38"></i><div class="tx"><div class="hd">iDS <span>1 min</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
+  <div class="notif" data-go="bank"><i data-ic="banque" data-s="38"></i><div class="tx"><div class="hd">Banque · Compte L2B <span>hier</span></div><p>Paiement Studio · −450,00 €. Solde : 3 946,80 €</p></div></div>
+ </div>
+ <div class="swipe" data-go="home">Touche pour déverrouiller ⌃</div>
+</section>
+
+<!-- ============ ACCUEIL ============ -->
+<section class="scr ph" id="home" style="background-image:url({{fond-ecran-nuit}})">
+ <div class="home">
+  <div class="widget w-big" data-go="streams" style="cursor:pointer">
+   <div class="top"><b>L2B</b><span id="weekLabel">Semaine 4 · janv. 2020</span></div>
+   <div class="kpis">
+    <div class="kpi"><small>Auditeurs / mois</small><b>186 k</b><em>+24 %</em></div>
+    <div class="kpi"><small>Abonnés Insta</small><b>92,4 k</b><em>+3,1 k</em></div>
+    <div class="kpi"><small>Buzz</small><b id="buzz">72</b><em>en hausse</em></div>
+   </div>
+   <div class="members">
+    <div class="mem"><div class="av" style="background:#e11d48">KLN</div><div>KLN<div class="bar"><i style="width:80%;background:#30d158"></i></div></div></div>
+    <div class="mem"><div class="av" style="background:#2563eb">iDS</div><div>iDS<div class="bar"><i style="width:92%;background:#30d158"></i></div></div></div>
+    <div class="mem"><div class="av" style="background:#d97706">D2</div><div>D2<div class="bar" ><i id="d2bar" style="width:55%;background:#ffd60a"></i></div></div></div>
+   </div>
+  </div>
+  <div class="smalls">
+   <div class="widget w-small" data-go="bank"><small>Compte L2B</small><div><b>3 947 €</b><small style="display:block">Studio payé hier</small></div></div>
+   <div class="widget w-small" data-go="concert"><small>Prochain</small><div><b style="font-size:17px">Concert</b><small style="display:block">Sam. · salle parisienne</small></div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+ </div>
+ <div class="pill" id="nextWeek">Semaine suivante ›</div>
+ <div class="dock" id="dock"></div>
+</section>
+
+<!-- ============ LISTE MESSAGES ============ -->
+<section class="scr" id="msglist">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><span>✎</span></div>
+  <h2>Messages</h2>
+  <div class="search">⌕ Rechercher</div>
+  <div class="conv unread" data-go="chat"><div class="dot"></div><div class="av" style="background:#374151">L2B</div><div class="body"><div class="l1"><b>L2B ⭕️🐐⏳</b><span>21:14</span></div><p>KLN : On fait pas les petios, on le sort grando 🐐</p></div></div>
+  <div class="conv unread" data-go="chat"><div class="dot"></div><div class="av" style="background:#2563eb">iDS</div><div class="body"><div class="l1"><b>iDS</b><span>0:01</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
+  <div class="conv unread" data-go="contract"><div class="dot"></div><div class="av" style="background:#4b5563">172</div><div class="body"><div class="l1"><b>Tonton · 172 Records</b><span>23:48</span></div><p>Y a un label qui a envoyé une offre. Regarde ça avant de dire oui à qui que ce soit.</p></div></div>
+  <div class="conv" data-go="studio"><div class="av" style="background:#7c3aed">DS</div><div class="body"><div class="l1"><b>Dany Synthé</b><span>hier</span></div><p>J'ai une prod pour eux. Passe au studio quand tu veux.</p></div></div>
+  <div class="conv" data-go="concert"><div class="av" style="background:#0f766e">BK</div><div class="body"><div class="l1"><b>Booker</b><span>lun.</span></div><p>La billetterie de samedi avance bien, regarde les chiffres.</p></div></div>
+ </div>
+</section>
+
+<!-- ============ CHAT GROUPE ============ -->
+<section class="scr" id="chat">
+ <div class="chat-h"><span class="back" data-go="msglist">‹</span><div class="grp"><div class="av" style="background:#e11d48">KLN</div><div class="av" style="background:#2563eb">iDS</div><div class="av" style="background:#d97706">D2</div></div><small>L2B ⭕️🐐⏳ ›</small></div>
+ <div class="msgs" id="msgs">
+  <div class="who">KLN</div><div class="m"><div class="av" style="background:#e11d48">KLN</div><div class="bub">Le son avec Dany c'est une dinguerie 🐐✨</div></div>
+  <div class="who">iDS</div><div class="m"><div class="av" style="background:#2563eb">iDS</div><div class="bub">Grave, moi j'suis dynamique, on y va ⭕️</div></div>
+  <div class="who">D2</div><div class="m"><div class="av" style="background:#d97706">D2</div><div class="bub">Moi j'dis on le lâche vendredi direct ⏳👀</div></div>
+  <div class="m me" style="margin-top:6px"><div class="bub">Attendez, je veux d'abord tester un extrait sur TikTok cette semaine</div></div>
+  <div class="who">iDS</div><div class="m"><div class="av" style="background:#2563eb">iDS</div><div class="bub">Frérot t'es pas dynamique là 😭 tu captes la VAR ? Vendredi c'est le moment</div></div>
+  <div class="who">KLN</div><div class="m"><div class="av" style="background:#e11d48">KLN</div><div class="bub">On fait pas les petios, on le sort grando 🐐</div></div>
+  <div class="vote" id="vote"><b>Vote · Sortir <i>Trahison</i> vendredi ?</b>
+   <div class="vrow"><div class="av" style="background:#e11d48">KLN</div>Pour <div class="av" style="background:#2563eb">iDS</div>Pour <div class="av" style="background:#d97706">D2</div>Pour</div>
+   <div class="opts"><div style="background:var(--blue)" id="voteOk">Valider</div><div style="background:#3a3a3c" id="voteNo">Les convaincre</div></div></div>
+ </div>
+ <div class="inputbar"><span style="color:var(--mut);font-size:26px;line-height:34px">+</span><div>iMessage</div></div>
+</section>
+
+<!-- ============ STUDIO (scène photo) ============ -->
+<section class="scr" id="studio">
+ <div class="photo-bg ph kb" id="stuBg" style="background-image:url({{studio-cabine}})"></div><div class="shade"></div>
+ <div class="scene-title"><small id="stuPlace">Studio LaChambre · Champigny · 23:40</small><b>Séance 2 sur 3</b></div>
+ <div class="sheet">
+  <div class="grab"></div>
+  <div class="stu-tiers" id="stuTiers">
+   <div data-t="0">🛏️ Chambre</div><div data-t="1" class="on">🎙️ Quartier</div><div data-t="2">🎛️ Pro</div><div data-t="3" class="lock">🔒 Paris</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:19px">Trahison</b><span style="color:var(--mut);font-size:13px" id="stuPrice">150 € / séance</span></div>
+  <div class="lbl" style="margin-top:8px">Producteur</div>
+  <div class="seg" data-seg><div class="on">KidOcean Beats</div><div>Stunnah Beatz</div><div>Wavekid</div></div>
+  <div style="color:var(--mut);font-size:11.5px;margin:-4px 0 6px">Beatmakers réels des sons de L2B en 2019-2020</div>
+  <div class="lbl">Qui pose</div>
+  <div style="display:flex;gap:10px">
+   <div class="card pose"><div class="av" style="background:#e11d48">KLN</div><span style="font-size:13px">Refrain</span></div>
+   <div class="card pose"><div class="av" style="background:#2563eb">iDS</div><span style="font-size:13px">Couplet 1</span></div>
+   <div class="card pose"><div class="av" style="background:#d97706">D2</div><span style="font-size:13px">Couplet 2</span></div>
+  </div>
+  <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p id="daText">Le refrain de KLN il est lourd. Le couplet de D2 par contre, il manque un truc, je le referais.</p></div></div>
+  <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1" id="redo">Refaire D2 · 150 €</div><div class="btn" style="flex:1" data-go="release">Valider le son</div></div>
+ </div>
+ <style>
+  .stu-tiers{display:flex;gap:6px;margin:0 0 10px}
+  .stu-tiers div{flex:1;text-align:center;font-size:11.5px;font-weight:600;padding:7px 2px;border-radius:10px;background:rgba(120,120,128,.18);cursor:pointer;white-space:nowrap}
+  .stu-tiers div.on{background:#fff;color:#000}
+  .stu-tiers div.lock{opacity:.45}
+ </style>
+ <script>
+ (function(){
+  // Lieux : seuls les noms marqués "réel" existent vraiment ; aucun n'est confirmé comme studio de L2B.
+  var T=[
+   {place:'Chambre de D2 · Bois-l\'Abbé · 23:40',price:0,bg:'{{studio-micro}}',q:0},
+   {place:'Studio LaChambre · Champigny · 23:40',price:150,bg:'{{studio-cabine}}',q:1},
+   {place:'Studio pro · Paris 11e · 23:40',price:600,bg:'{{studio-console}}',q:2},
+   {place:'Studio Ferber · Paris 20e',lock:'Se débloque après le premier disque d\'or'}
+  ];
+  var box=document.getElementById('stuTiers');
+  box.addEventListener('click',function(e){
+   var d=e.target.closest('[data-t]'); if(!d) return;
+   var t=T[+d.dataset.t];
+   if(t.lock){ if(window.toast) toast(t.lock); return; }
+   [].forEach.call(box.children,function(c){c.classList.toggle('on',c===d)});
+   document.getElementById('stuPlace').textContent=t.place;
+   document.getElementById('stuBg').style.backgroundImage='url('+t.bg+')';
+   window.stuPrice=t.price;
+   var p=t.price?t.price+' € / séance':'Gratuit';
+   document.getElementById('stuPrice').textContent=p;
+   var r=document.getElementById('redo'); if(r) r.textContent='Refaire D2'+(t.price?' · '+t.price+' €':'');
+  });
+ })();
+ </script>
+</section>
+
+<!-- ============ PRÉPARER LA SORTIE ============ -->
+<section class="scr" id="release">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="studio">‹ Studio</span><b>Sortie</b><span></span></div>
+  <div class="cover" style="background:url('photos/l2b/youtube/l2b---trahison-59y_Z3Yg7BY.jpg') center/cover;color:transparent">TRAHISON</div>
+  <div style="text-align:center;font-size:20px;font-weight:700">Trahison</div>
+  <div style="text-align:center;color:var(--mut);font-size:13.5px;margin-bottom:10px">L2B · Single</div>
+  <div class="card" style="padding:0 14px">
+   <div class="li">Date<span>Vendredi · 00:00</span></div>
+   <div class="li">Clip · MatdsVideo · 2 400 €<div class="tog" data-t="clip"></div></div>
+   <div class="li">Extrait TikTok 5 jours avant<div class="tog" data-t="teaser"></div></div>
+   <div class="li">Promo · 300 €<div class="tog" data-t="promo"></div></div>
+  </div>
+  <div class="warn">⚠︎ Rumeur : un gros album de rap pourrait sortir le même vendredi.</div>
+  <div class="card"><b style="font-size:14.5px">Chances estimées par ton DA</b>
+   <div class="chance" id="chanceBar"></div>
+   <div class="legend" id="chanceLeg"></div>
+  </div>
+  <div class="btn" id="launch">Programmer la sortie</div>
+ </div>
+</section>
+
+<!-- ============ STREAMS EN DIRECT ============ -->
+<section class="scr" id="streams">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><span style="color:var(--red);font-size:13px;font-weight:700" id="liveTag">● EN DIRECT</span></div>
+  <div style="color:var(--mut);font-size:13px;margin-top:6px">Trahison · depuis minuit</div>
+  <div class="big" id="cnt">0</div>
+  <div class="pos" style="font-size:14px;font-weight:600" id="cmp">Les premières écoutes arrivent…</div>
+  <svg class="spark" viewBox="0 0 340 110" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fa233b" stop-opacity=".45"/><stop offset="1" stop-color="#fa233b" stop-opacity="0"/></linearGradient><clipPath id="clipS"><rect id="clipR" x="0" y="0" width="0" height="110"/></clipPath></defs><g clip-path="url(#clipS)"><path d="M0 100 C40 92 60 70 90 66 S140 60 170 44 S230 36 260 22 S310 10 340 6 L340 110 L0 110Z" fill="url(#sg)"/><path d="M0 100 C40 92 60 70 90 66 S140 60 170 44 S230 36 260 22 S310 10 340 6" fill="none" stroke="#fa233b" stroke-width="2.5"/></g></svg>
+  <div class="lbl">Par plateforme</div>
+  <div class="card" style="padding:2px 14px" id="plats"></div>
+  <div style="display:flex;gap:10px">
+   <div class="card" style="flex:1"><small style="color:var(--mut)">Top 50 (estimé)</small><div style="font-size:24px;font-weight:800" id="top">—</div></div>
+   <div class="card" style="flex:1"><small style="color:var(--mut)">Top ville</small><div style="font-size:18px;font-weight:700;margin-top:4px">Champigny</div></div>
+  </div>
+  <div class="btn" id="toBilan" style="display:none">Passer à J+7 · voir le bilan</div>
+ </div>
+</section>
+
+<!-- ============ BILAN ============ -->
+<section class="scr" id="bilan" style="background:radial-gradient(70% 40% at 50% 0%,rgba(255,214,10,.18),transparent 70%),#000">
+ <div class="verdict"><span class="lab">BILAN · J+7</span><h2>HIT</h2><div style="color:#d1d1d6;font-size:15px;margin-top:4px">Trahison · 1,9 M d'écoutes en 7 jours</div></div>
+ <div style="padding:4px 18px">
+  <div class="lbl">Pourquoi ça a marché</div>
+  <div class="why"><i class="pos">+</i>Le refrain de KLN a pris sur TikTok : 4 200 vidéos avec l'extrait.</div>
+  <div class="why"><i class="pos">+</i>Le teaser 5 jours avant a fait monter l'attente.</div>
+  <div class="why"><i class="pos">+</i>Groupe reposé : séances de qualité.</div>
+  <div class="why"><i class="neg">−</i>Le gros album sorti le même vendredi vous a coûté des places dans le Top.</div>
+  <div class="lbl">Ce que ça change</div>
+  <div class="card" style="display:flex;justify-content:space-between;text-align:center">
+   <div><b style="font-size:18px">+21 k</b><br><small style="color:var(--mut)">fans</small></div>
+   <div><b style="font-size:18px">+3 840 €</b><br><small style="color:var(--mut)">revenus</small></div>
+   <div><b style="font-size:18px">Buzz 84</b><br><small style="color:var(--mut)">record</small></div>
+  </div>
+  <div class="btn" data-go="insta">Voir la réaction des fans</div>
+ </div>
+</section>
+
+<!-- ============ INSTAGRAM ============ -->
+<section class="scr" id="insta">
+ <div style="padding-top:54px">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px 2px"><span class="bk" data-go="home" style="color:var(--blue);cursor:pointer">‹</span><span style="font-family:'Brush Script MT','Segoe Script',cursive;font-size:28px">Instagram</span><span style="font-size:20px">♡ ✈︎</span></div>
+  <div class="ig-h"><div class="ig-ring"><div>L2B</div></div><div style="font-size:14px"><b>l2b_gang</b> <span style="color:var(--blue)">✔︎</span><br><span style="color:var(--mut);font-size:12px">Champigny-sur-Marne</span></div><span style="margin-left:auto;color:var(--mut)">•••</span></div>
+  <div class="ig-img ph" style="background-image:url({{studio-micro}})"><small>NOUVEAU SON</small><b>TRAHISON</b><small>DISPO PARTOUT</small></div>
+  <div class="ig-act"><span id="like">♡</span><span>💬</span><span>✈︎</span><span style="margin-left:auto">⌑</span></div>
+  <div class="ig-tx"><b id="likes">12 304 J'aime</b>
+   <div class="c"><b>l2b_gang</b> Trahison dispo partout ⭕️🐐⏳ tout pour l'équipe</div>
+   <div class="c mut">Voir les 1 482 commentaires</div>
+   <div class="c"><b>bois.labbe.94</b> le Bois en feu ce soir 🔥🔥</div>
+   <div class="c"><b>neila.zr</b> le refrain de KLN j'suis en boucle 😭😭</div>
+   <div class="c"><b>yanis_off</b> vous allez exploser j'vous l'dis</div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ BANQUE ============ -->
+<section class="scr" id="bank">
+ <div class="bank-top"><span class="bk" data-go="home" style="cursor:pointer;color:#a7f3d0;font-size:15px">‹ Accueil</span><br><br>
+  <small>Compte L2B · solde disponible</small><b>3 946,80 €</b>
+  <div class="acc"><div>Ton compte perso<b>612,40 €</b></div><div>Commission ce mois<b>+284,00 €</b></div></div>
+ </div>
+ <div style="padding:4px 16px">
+  <div class="lbl">Cette semaine</div>
+  <div class="tx"><div class="ti">♫</div><div>Distributeur · streams<small>Semaine passée</small></div><b class="pos">+1 420,00 €</b></div>
+  <div class="tx"><div class="ti">🎤</div><div>Showcase Créteil<small>Cachet net</small></div><b class="pos">+900,00 €</b></div>
+  <div class="tx"><div class="ti">%</div><div>Ta commission<small>Vers ton compte perso</small></div><b class="neg">−284,00 €</b></div>
+  <div class="tx"><div class="ti">🎬</div><div>Tournage clip<small>Réalisateur + lieu</small></div><b class="neg">−2 400,00 €</b></div>
+  <div class="tx"><div class="ti">🎚</div><div>Studio · 3 séances<small>Trahison</small></div><b class="neg">−450,00 €</b></div>
+ </div>
+</section>
+
+<!-- ============ CONTRAT ============ -->
+<section class="scr" id="contract">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><b>Offre reçue</b><span></span></div>
+  <div class="card" style="margin-top:6px"><small style="color:var(--mut)">Contrat de licence · label</small><div style="font-size:19px;font-weight:700;margin-top:2px">2 albums · 3 ans</div></div>
+  <div class="card">
+   <div class="term">Avance<span>Leur offre : 30 000 €</span></div>
+   <div class="slider" data-min="30000" data-max="60000" data-unit=" €" data-out="avOut"><i></i><u></u></div>
+   <div style="text-align:right;font-weight:700">Ta demande : <span id="avOut">45 000 €</span></div>
+   <div class="term">Part du groupe<span>Leur offre : 24 %</span></div>
+   <div class="slider" data-min="24" data-max="40" data-unit=" %" data-out="ptOut"><i></i><u></u></div>
+   <div style="text-align:right;font-weight:700">Ta demande : <span id="ptOut">30 %</span></div>
+  </div>
+  <div class="da"><div class="av" style="background:#0f766e">AV</div><div><small>Ton avocate</small><p>Attention à la clause d'option sur un 3ᵉ album. Je la ferais sauter avant de signer.</p></div></div>
+  <div style="display:flex;gap:10px;margin-bottom:10px"><div class="btn gray" style="flex:1" id="refuse">Refuser</div><div class="btn gray" style="flex:1" id="accept">Accepter</div></div>
+  <div class="btn" id="counter">Contre-proposer · vote du groupe</div>
+ </div>
+</section>
+
+<!-- ============ CONCERT (scène photo) ============ -->
+<section class="scr" id="concert">
+ <div class="photo-bg ph kb" style="background-image:url({{salle-zenith}})"></div><div class="shade"></div>
+ <div class="scene-title"><small>Billetterie · J−12</small><b>L2B · Salle parisienne</b></div>
+ <div class="sheet">
+  <div class="grab"></div>
+  <div class="ring" id="ring"><div><div><b id="fill">87 %</b><br><small style="color:var(--mut)">vendu</small></div></div></div>
+  <div class="card" style="padding:0 14px">
+   <div class="li">Billets vendus<span id="sold">1 044 sur 1 200</span></div>
+   <div class="li">Prix moyen<span>28 €</span></div>
+   <div class="li">Recette prévue<span class="pos" id="rev">29 232 €</span></div>
+   <div class="li">Coûts (salle, son, sécurité)<span class="neg">−17 800 €</span></div>
+  </div>
+  <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1" id="pub">Pub locale · 400 €</div><div class="btn" style="flex:1" data-go="home">OK</div></div>
+ </div>
+</section>
+
+<!-- ============ PHOTOS (souvenirs) ============ -->
+<section class="scr" id="photos">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><b>Souvenirs</b><span></span></div>
+  <div style="font-size:28px;font-weight:700;margin:4px 0 12px">Carrière</div>
+  <div class="gal">
+   <div style="background-image:url({{rue-banlieue-nuit}})"></div><div style="background-image:url({{college}})"></div><div style="background-image:url({{studio-console}})"></div>
+   <div style="background-image:url({{studio-micro}})"></div><div style="background-image:url({{salle-petite}})"></div><div style="background-image:url({{salle-zenith}})"></div>
+   <div style="background-image:url({{loge-concert}})"></div><div style="background-image:url({{arena-foule}})"></div><div style="background-image:url({{stade}})"></div>
+   <div style="background-image:url({{bangkok}})"></div><div style="background-image:url({{avion}})"></div><div style="background-image:url({{plage}})"></div>
+  </div>
+  <p style="color:var(--mut);font-size:13px;margin-top:12px">Les moments forts s'ajoutent ici au fil de la carrière. Les photos des membres seront les tiennes.</p>
+ </div>
+</section>
+
+<!-- ============ AGENDA ============ -->
+<section class="scr" id="agenda">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><b>Agenda</b><span>+</span></div>
+  <div style="font-size:28px;font-weight:700;margin:4px 0 12px">Cette semaine</div>
+  <div class="card" style="padding:0 14px">
+   <div class="li">Ven. 00:00 · Sortie <i>Trahison</i><span>🎵</span></div>
+   <div class="li">Sam. 20:00 · Concert<span>🎤</span></div>
+   <div class="li">Mar. 20:00 · Studio avec Dany<span>🎚</span></div>
+  </div>
+  <div class="lbl">Le groupe</div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>D2 est fatigué</b><br><small style="color:var(--mut)">Énergie 55 %. Une pause ferait du bien.</small></div><div class="av" style="background:#d97706">D2</div></div></div>
+  <div class="btn" id="vac">Partir 3 jours en vacances</div>
+ </div>
+</section>
+
+<!-- ============ VACANCES (scène photo) ============ -->
+<section class="scr" id="vacances">
+ <div class="photo-bg ph kb" style="background-image:url({{plage}})"></div><div class="shade"></div>
+ <div class="scene-title"><small>Vacances · 3 jours</small><b>Pas de studio,<br>pas de notifs.</b></div>
+ <div class="sheet">
+  <div class="grab"></div>
+  <div class="why" style="border:0"><i class="pos">+</i>Le groupe recharge : énergie et moral remontent.</div>
+  <div class="why" style="border:0"><i class="neg">−</i>Le buzz baisse un peu pendant votre absence.</div>
+  <div class="btn" data-go="home" style="margin-top:8px">Rentrer</div>
+ </div>
+</section>
+
+<!-- ============ YOUTUBE (vrais clips de la chaîne officielle) ============ -->
+<section class="scr" id="yt">
+ <div class="pad">
+  <div class="navb"><span class="bk" data-go="home">‹ Accueil</span><b>L2B · chaîne</b><span></span></div>
+  <div id="ytPlayer" class="yt-player"></div>
+  <div class="yt-chips" id="ytChips"><div data-f="tout" class="on">Tout</div><div data-f="clip">Clips</div><div data-f="freestyle">Freestyles</div></div>
+  <div id="ytList"></div>
+  <div class="lbl" id="ytSoonL"></div>
+  <div id="ytSoon" class="yt-soon"></div>
+  <p style="color:var(--mut);font-size:11.5px;margin:10px 0 0">Vidéos et crédits réels de la chaîne officielle. Les vues affichées sont les vues réelles d'aujourd'hui.</p>
+ </div>
+ <style>
+  .yt-player{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#111 center/cover;margin:6px 0 10px;position:relative;cursor:pointer}
+  .yt-player iframe{width:100%;height:100%;border:0;display:block}
+  .yt-player .pl{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent 55%,rgba(0,0,0,.75))}
+  .yt-player .pl i{width:58px;height:40px;border-radius:12px;background:#ff0033;display:grid;place-items:center;font-style:normal;font-size:18px}
+  .yt-player .pl b{position:absolute;left:10px;bottom:8px;right:10px;font-size:14px;text-align:left}
+  .yt-chips{display:flex;gap:6px;margin-bottom:8px}
+  .yt-chips div{font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:9px;background:rgba(120,120,128,.22);cursor:pointer}
+  .yt-chips div.on{background:#fff;color:#000}
+  .yt-it{display:flex;gap:10px;padding:7px 0;cursor:pointer}
+  .yt-it .th{width:128px;flex:none;aspect-ratio:16/9;border-radius:8px;background:#222 center/cover;position:relative}
+  .yt-it .th small{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);border-radius:4px;padding:0 4px;font-size:10.5px}
+  .yt-it b{font-size:13.5px;line-height:1.25;display:block}
+  .yt-it p{margin:3px 0 0;color:var(--mut);font-size:11.5px;line-height:1.35}
+  .yt-soon{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .yt-soon div{aspect-ratio:16/9;border-radius:6px;background:#222 center/cover;filter:blur(3px) brightness(.5)}
+ </style>
+ <script>
+ (function(){
+  var C=(window.L2B_CATALOGUE||[]), now='2020-01-31', f='tout';
+  var fmt=function(n){return n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M':n>=1e3?Math.round(n/1e3)+' k':n};
+  var dur=function(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2)};
+  var vis=function(v){return v.type==='clip'||v.type==='freestyle'||v.type==='visualizer'};
+  var pub=C.filter(function(v){return v.date<=now&&vis(v)}).reverse();
+  var later=C.filter(function(v){return v.date>now&&vis(v)});
+  function play(v,auto){
+   var p=document.getElementById('ytPlayer');
+   if(auto){p.innerHTML='<iframe allow="autoplay; encrypted-media; fullscreen" allowfullscreen src="https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&rel=0"></iframe>';return}
+   p.style.backgroundImage='url("'+v.miniature+'")';
+   p.innerHTML='<div class="pl"><i>▶</i><b>'+v.son+(v.feat?' feat. '+v.feat:'')+'</b></div>';
+   p.onclick=function(){play(v,true)};
+  }
+  function list(){
+   var L=pub.filter(function(v){return f==='tout'||v.type===f});
+   document.getElementById('ytList').innerHTML=L.map(function(v,i){
+    var cr=[v.realisation&&'Réal. '+v.realisation,v.prod&&'Prod '+v.prod].filter(Boolean).join(' · ');
+    return '<div class="yt-it" data-i="'+C.indexOf(v)+'"><div class="th" style="background-image:url(&quot;'+v.miniature+'&quot;)"><small>'+dur(v.duree)+'</small></div><div><b>'+v.son+'</b><p>'+v.artiste+' · '+fmt(v.vues)+' vues · '+v.annee+'</p><p>'+cr+'</p></div></div>';
+   }).join('');
+  }
+  document.getElementById('ytList').addEventListener('click',function(e){var d=e.target.closest('[data-i]');if(d){play(C[+d.dataset.i],true);document.getElementById('yt').scrollTop=0}});
+  document.getElementById('ytChips').addEventListener('click',function(e){var d=e.target.closest('[data-f]');if(!d)return;f=d.dataset.f;[].forEach.call(this.children,function(c){c.classList.toggle('on',c===d)});list()});
+  if(pub.length) play(pub[0]);
+  list();
+  document.getElementById('ytSoonL').textContent='À venir dans ta carrière · '+later.length+' vidéos';
+  document.getElementById('ytSoon').innerHTML=later.slice(0,16).map(function(v){return '<div style="background-image:url(&quot;'+v.miniature+'&quot;)"></div>'}).join('');
+ })();
+ </script>
+</section>
+
+<!-- ============ BIENTÔT ============ -->
+<section class="scr" id="soon">
+ <div class="pad" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:12px">
+  <div id="soonIc"></div><b style="font-size:20px" id="soonT">Bientôt</b><p style="color:var(--mut);font-size:14px">Cet écran viendra dans une prochaine étape de la maquette.</p>
+  <div class="btn" data-go="home" style="width:200px">Retour</div>
+ </div>
+</section>
+
+<!-- Transition semaine -->
+<div id="week" class="ph" style="background-image:url({{rue-banlieue-nuit}})"><div class="shade"></div><div class="t"><small>BOIS-L'ABBÉ · CHAMPIGNY</small><b id="wkT">Semaine 5</b><p id="wkP">Février 2020. Le groupe se remet au travail.</p></div></div>
+
+<div class="home-ind" id="homeInd"></div>
+</div></div></div>
+
+<div class="help">Prototype cliquable · touche les notifications, les applis et les boutons. La barre en bas de l'écran ramène à l'accueil. Chiffres et dates d'exemple.</div>
+
+<script>
+/* ---------- Icônes iOS ---------- */
+let UID=0;
+function gearPath(cx,cy,teeth,rIn,rOut,d1,d2){let p='';for(let i=0;i<teeth;i++){const a=i*2*Math.PI/teeth;[[a-d1,rIn],[a-d2,rOut],[a+d2,rOut],[a+d1,rIn]].forEach(([t,r],j)=>{p+=(i===0&&j===0?'M':'L')+(cx+r*Math.cos(t)).toFixed(2)+' '+(cy+r*Math.sin(t)).toFixed(2)})}return p+'Z'}
+const NOTE='M10.5 4.2l8.8-1.8c.5-.1.9.3.9.8v11.6a2.9 2.9 0 1 1-1.8-2.7V6.6l-7.2 1.5v8.8a2.9 2.9 0 1 1-1.8-2.7V5.1c0-.5.4-.8.9-.9z';
+const TT='M16.6 5.8a4.3 4.3 0 0 1-1-2.8h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.8 5.8 0 1 0 5 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.4-1.6z';
+const GHOST='M12 3.4c2.9 0 5 2.2 5 5.2v2.2c.4.2.9.2 1.4 0 .5-.2 1 .3.7.8-.4.6-1.3.9-2 1.2.6 1.8 2 3.3 3.8 3.8.4.1.4.6.1.8-.7.4-1.6.5-2.5.7-.2.4-.2 1-.6 1.1-.7.2-1.6-.2-2.6.1-.9.3-1.9 1.3-3.3 1.3s-2.4-1-3.3-1.3c-1-.3-1.9.1-2.6-.1-.4-.1-.4-.7-.6-1.1-.9-.2-1.8-.3-2.5-.7-.3-.2-.3-.7.1-.8 1.8-.5 3.2-2 3.8-3.8-.7-.3-1.6-.6-2-1.2-.3-.5.2-1 .7-.8.5.2 1 .2 1.4 0V8.6c0-3 2.1-5.2 5-5.2z';
+const PHONE='M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z';
+const lin=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const ICONS={
+ messages:u=>[lin(u,'#6ef57f','#0ac238'),`<path d="M12 4.2c-5 0-9 3.3-9 7.4 0 2.4 1.4 4.5 3.5 5.9-.2 1.2-.8 2.3-1.7 3.1 1.8 0 3.4-.7 4.6-1.6.8.2 1.7.3 2.6.3 5 0 9-3.3 9-7.4s-4-7.7-9-7.7z" fill="#fff"/>`],
+ phone:u=>[lin(u,'#6ef57f','#0ac238'),`<path d="${PHONE}" fill="#fff" transform="translate(1 1) scale(.92)"/>`],
+ insta:u=>[`<radialGradient id="${u}" cx=".28" cy="1.08" r="1.25"><stop offset="0" stop-color="#ffd776"/><stop offset=".25" stop-color="#f3a554"/><stop offset=".45" stop-color="#f15c3c"/><stop offset=".65" stop-color="#d82b7d"/><stop offset="1" stop-color="#4f5bd5"/></radialGradient>`,`<rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.6" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.7" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.15" fill="#fff"/>`],
+ tiktok:u=>[lin(u,'#111','#000'),`<path d="${TT}" fill="#25f4ee" transform="translate(-.7 -.6)"/><path d="${TT}" fill="#fe2c55" transform="translate(.7 .6)"/><path d="${TT}" fill="#fff"/>`],
+ youtube:u=>[lin(u,'#ffffff','#f1f1f1'),`<rect x="2.6" y="6.4" width="18.8" height="13.2" rx="3.6" fill="#ff0033"/><path d="M10.3 9.7v6.6l5.6-3.3z" fill="#fff"/>`],
+ snap:u=>[lin(u,'#fffc00','#fff200'),`<path d="${GHOST}" fill="#fff" stroke="#000" stroke-width=".9" stroke-linejoin="round"/>`],
+ streams:u=>[lin(u,'#fd5e78','#f42a43'),`<path d="${NOTE}" fill="#fff"/>`],
+ banque:u=>[lin(u,'#0b6e6a','#063a44'),`<circle cx="12" cy="12" r="7.6" fill="none" stroke="#7ef0d6" stroke-width="1.6"/><path d="M14.8 8.6a4.2 4.2 0 1 0 0 6.8M8 11h5.6M8 13.2h5.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`],
+ agenda:u=>[lin(u,'#ffffff','#f4f4f4'),`<text x="12" y="7.4" font-size="4.3" text-anchor="middle" fill="#ff3b30" font-family="-apple-system,Segoe UI,Arial" font-weight="600">VENDREDI</text><text x="12" y="19.6" font-size="12.5" text-anchor="middle" fill="#1c1c1e" font-family="-apple-system,Segoe UI Light,Arial" font-weight="300">24</text>`],
+ studio:u=>[lin(u,'#2c2c30','#0d0d0f'),`<defs>${lin(u+'g','#f6dca2','#b8893a')}</defs><rect x="9" y="2.8" width="6" height="11" rx="3" fill="url(#${u}g)"/><path d="M9.4 6h5.2M9.4 8h5.2M9.4 10h5.2" stroke="#2c2c30" stroke-width=".6"/><path d="M6.2 11.2a5.8 5.8 0 0 0 11.6 0M12 17v3.2M8.8 20.4h6.4" fill="none" stroke="#e8c37a" stroke-width="1.5" stroke-linecap="round"/>`],
+ billet:u=>[lin(u,'#b46cff','#6a2bd9'),`<path d="M3.5 7.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2.3a2.2 2.2 0 0 0 0 4.4v2.3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2.3a2.2 2.2 0 0 0 0-4.4z" fill="#fff"/><path d="M15 7v10" stroke="#8a4cf0" stroke-width="1" stroke-dasharray="1.2 1.2"/><path d="M6.5 10.5h5.5M6.5 13.5h4" stroke="#8a4cf0" stroke-width="1.3" stroke-linecap="round"/>`],
+ contrats:u=>[lin(u,'#3b9bff','#0a5fd6'),`<path d="M7 3.5h7.2l3.8 3.8v13.2H7z" fill="#fff"/><path d="M14.2 3.5v3.8H18" fill="#cfe3ff"/><path d="M9.2 11h6.6M9.2 13.4h6.6M9.2 15.8h4" stroke="#0a5fd6" stroke-width="1.1" stroke-linecap="round"/>`],
+ photos:u=>[lin(u,'#ffffff','#f6f6f6'),`<g transform="translate(12 12)" style="mix-blend-mode:multiply">${['#fdbb2d','#f97c2b','#f5455c','#c74fc7','#7a62f3','#3aa0f5','#2fd0a5','#9bd84a'].map((c,i)=>`<ellipse cx="0" cy="-4.6" rx="2.6" ry="4.6" fill="${c}" opacity=".88" transform="rotate(${i*45})"/>`).join('')}</g>`],
+ reglages:u=>[lin(u,'#a7a7ad','#5c5c63'),`<path d="${gearPath(12,12,12,7.6,9.2,.17,.11)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="6.6" fill="#8e8e93"/><path d="${gearPath(12,12,8,3.6,5.2,.22,.15)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="2" fill="#8e8e93"/>`],
+ spotify:u=>[lin(u,'#000','#000'),`<circle cx="12" cy="12" r="9.5" fill="#1ed760"/><path d="M7 9.4c3.2-1 7-.6 9.8 1M7.6 12.4c2.6-.8 5.8-.5 8 .9M8.2 15.2c2.1-.6 4.5-.4 6.3.7" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>`],
+ deezer:u=>[lin(u,'#a238ff','#7b1fe0'),`<g fill="#fff">${[[5,15],[9,15],[13,15],[17,15],[9,12.5],[13,12.5],[17,12.5],[13,10],[17,10],[17,7.5]].map(([x,y])=>`<rect x="${x-1.6}" y="${y}" width="3.2" height="1.6" rx=".4"/>`).join('')}</g>`],
+};
+function icon(k,size){const u='g'+(UID++);const [defs,glyph]=ICONS[k](u);return `<div style="width:${size}px;height:${size}px;border-radius:${size*.225}px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35);flex:none"><svg viewBox="0 0 24 24" width="${size}" height="${size}" style="display:block"><defs>${defs}<linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="24" height="24" fill="url(#${u})"/><g transform="translate(2.4 2.4) scale(.8)">${glyph}</g><rect width="24" height="24" fill="url(#${u}h)"/></svg></div>`}
+document.querySelectorAll('i[data-ic]').forEach(e=>e.outerHTML=icon(e.dataset.ic,+e.dataset.s));
+
+const APPS=[['insta','Instagram','insta',3],['tiktok','TikTok','soon:TikTok',0],['youtube','YouTube','yt',0],['snap','Snapchat','soon:Snapchat',1],['streams','Streams','streams',0],['studio','Studio','studio',0],['billet','Billetterie','concert',0],['contrats','Contrats','contract',1],['agenda','Agenda','agenda',0],['photos','Photos','photos',0],['banque','Banque','bank',0],['reglages','Réglages','soon:Réglages',0]];
+const app=([k,n,go,b],lab=true)=>`<div class="app" data-go="${go}" data-ick="${k}">${icon(k,60)}${b?`<div class="badge">${b}</div>`:''}${lab?`<span>${n}</span>`:''}</div>`;
+document.getElementById('grid').innerHTML=APPS.map(a=>app(a)).join('');
+document.getElementById('dock').innerHTML=[['phone','Téléphone','soon:Téléphone',0],['messages','Messages','msglist',4],['streams','Streams','streams',0],['banque','Banque','bank',0]].map(a=>app(a,false)).join('');
+const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
+document.getElementById('sbar').innerHTML=sb;
+
+/* ---------- Navigation ---------- */
+const $=s=>document.querySelector(s);
+let cur='lock';
+function go(id){
+ if(id.startsWith('soon:')){$('#soonT').textContent=id.slice(5);const a=APPS.find(x=>x[2]===id)||['phone'];$('#soonIc').innerHTML=icon(a[0],80);id='soon'}
+ document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+ cur=id; $('#clock').textContent= id==='lock'?'':'0:02';
+ if(id==='streams') startStreams();
+ if(id==='release') renderChances();
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){go(t.dataset.go)}});
+$('#homeInd').onclick=()=>{if(cur!=='lock')go('home')};
+function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
+
+/* Vote */
+$('#voteOk').onclick=()=>{$('#vote').innerHTML='<b>✓ Décision du groupe : sortie vendredi</b><div style="color:var(--mut);font-size:13px;margin-top:4px">3 votes sur 3</div>';toast(icon('studio',30)+'<span>Direction le studio pour finir le son.</span>');setTimeout(()=>go('studio'),1400)};
+$('#voteNo').onclick=()=>{toast('<span>iDS : « Frérot on a voté, c\'est 3 contre 1 là 😭 »</span>')};
+
+/* Studio */
+document.querySelectorAll('[data-seg]').forEach(seg=>seg.addEventListener('click',e=>{const d=e.target.closest('div:not([data-seg])');if(!d)return;seg.querySelectorAll('div').forEach(x=>x.classList.toggle('on',x===d))}));
+document.querySelectorAll('.pose').forEach(p=>p.onclick=()=>p.classList.toggle('off'));
+let redone=false;
+$('#redo').onclick=()=>{if(redone)return;redone=true;$('#daText').textContent='Là c\'est carré. D2 a tout donné, le son est prêt.';$('#redo').textContent='Couplet refait ✓';var pr=window.stuPrice==null?150:window.stuPrice;toast(icon('banque',30)+'<span>Studio · '+(pr?'−'+pr+',00 €':'gratuit')+'</span>')};
+
+/* Sortie : options et chances */
+const opt={clip:true,teaser:true,promo:true};
+document.querySelectorAll('.tog').forEach(t=>t.onclick=()=>{opt[t.dataset.t]=!opt[t.dataset.t];t.classList.toggle('off',!opt[t.dataset.t]);renderChances()});
+function renderChances(){
+ let hit=18+(opt.clip?7:0)+(opt.teaser?9:0)+(opt.promo?4:0)+(redone?5:0), viral=4+(opt.teaser?4:0)+(redone?2:0), flop=Math.max(6,32-(opt.clip?5:0)-(opt.teaser?8:0)-(opt.promo?4:0)-(redone?4:0)), corr=100-hit-viral-flop;
+ const parts=[['Flop',flop,'#ff453a'],['Correct',corr,'#8e8e93'],['Hit',hit,'#30d158'],['Viral',viral,'#ffd60a']];
+ $('#chanceBar').innerHTML=parts.map(p=>`<i style="width:${p[1]}%;background:${p[2]};transition:width .3s"></i>`).join('');
+ $('#chanceLeg').innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} ${p[1]} %</span>`).join('');
+}
+$('#launch').onclick=()=>{toast(icon('streams',30)+'<span>Sortie programmée vendredi 00:00.</span>');setTimeout(()=>go('lock'),1300)};
+
+/* Streams en direct */
+const PL=[['streams','Apple Music',.31],['spotify','Spotify',.44],['deezer','Deezer',.13],['youtube','YouTube',.12]];
+let streamT=null;
+function startStreams(){
+ clearInterval(streamT);const target=48210, dur=6000, t0=performance.now();
+ $('#toBilan').style.display='none';$('#top').textContent='—';$('#cmp').textContent='Les premières écoutes arrivent…';
+ $('#plats').innerHTML=PL.map(p=>`<div class="plat">${icon(p[0],28)}${p[1]}<b data-r="${p[2]}">0</b></div>`).join('');
+ streamT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/dur), e=1-Math.pow(1-k,2.2), v=Math.round(target*e);
+  $('#cnt').textContent=v.toLocaleString('fr-FR');$('#clipR').setAttribute('width',340*k);
+  document.querySelectorAll('#plats b').forEach(b=>b.textContent=Math.round(v*b.dataset.r).toLocaleString('fr-FR'));
+  if(k>.5){$('#cmp').textContent='↑ 3,4× ton dernier son à la même heure';}
+  if(k>=1){clearInterval(streamT);$('#top').innerHTML='#38 <span class="pos" style="font-size:14px">entrée</span>';$('#toBilan').style.display='block';toast(icon('messages',30)+'<span><b>D2</b> : on dort pas ce soir ⏳👀</span>')}
+ },60);
+}
+$('#toBilan').onclick=()=>go('bilan');
+
+/* Instagram */
+let liked=false;$('#like').onclick=()=>{liked=!liked;$('#like').textContent=liked?'♥︎':'♡';$('#like').style.color=liked?'#ff3040':'';$('#likes').textContent=(liked?'12 305':'12 304')+" J'aime"};
+
+/* Contrat : curseurs */
+document.querySelectorAll('.slider').forEach(s=>{const min=+s.dataset.min,max=+s.dataset.max,unit=s.dataset.unit,out=$('#'+s.dataset.out);
+ const set=f=>{f=Math.max(0,Math.min(1,f));s.querySelector('i').style.width=f*100+'%';s.querySelector('u').style.left=f*100+'%';let v=min+(max-min)*f;v=unit.includes('€')?Math.round(v/1000)*1000:Math.round(v);out.textContent=v.toLocaleString('fr-FR')+unit};
+ set(unit.includes('€')?.5:.375);
+ const mv=e=>{const r=s.getBoundingClientRect();set((e.clientX-r.left)/r.width)};
+ s.addEventListener('pointerdown',e=>{mv(e);s.setPointerCapture(e.pointerId);s.onpointermove=mv;s.onpointerup=()=>s.onpointermove=null});
+});
+$('#counter').onclick=()=>toast('<span>Le groupe vote <b>pour</b> (3/3). Contre-proposition envoyée : réponse sous 7 jours.</span>',3200);
+$('#accept').onclick=()=>toast('<span>KLN : « Attends frérot, l\'avocate a dit de faire sauter la clause d\'abord » 🐐</span>',3200);
+$('#refuse').onclick=()=>toast('<span>Offre refusée. Le tonton de 172 Records approuve.</span>');
+
+/* Concert */
+let fill=87;function ring(){$('#ring').style.background=`conic-gradient(#a855f7 0 ${fill}%,#3a3a3c ${fill}% 100%)`;$('#fill').textContent=fill+' %';const s=Math.round(1200*fill/100);$('#sold').textContent=s.toLocaleString('fr-FR')+' sur 1 200';$('#rev').textContent=(s*28).toLocaleString('fr-FR')+' €'}ring();
+$('#pub').onclick=()=>{if(fill>=100)return;fill=Math.min(100,fill+6);ring();if(fill===100)toast('<span>🎉 <b>COMPLET</b>. Annonce une 2ᵉ date ?</span>',3000)};
+
+/* Vacances */
+$('#vac').onclick=()=>{$('#d2bar').style.width='95%';$('#d2bar').style.background='#30d158';go('vacances')};
+
+/* Semaine suivante */
+let wk=4;$('#nextWeek').onclick=()=>{wk++;const w=$('#week');$('#wkT').textContent='Semaine '+wk;$('#wkP').textContent=wk===5?'Février 2020. Le groupe se remet au travail.':'La carrière continue.';w.classList.add('on');$('#weekLabel').textContent='Semaine '+wk+' · févr. 2020';setTimeout(()=>{w.classList.remove('on');toast(icon('messages',30)+'<span><b>Tonton · 172 Records</b> : faut qu\'on parle d\'une offre.</span>',3200)},2300)};
+
+/* Mise à l'échelle pour tenir dans la fenêtre */
+function fit(){const s=Math.min(1,(innerHeight-24)/868,(innerWidth-24)/414);$('#stage').style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

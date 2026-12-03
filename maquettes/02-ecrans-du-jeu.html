@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette 2 · Écrans du jeu</title>
+<style>
+:root{--ios:-apple-system,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;--blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--sep:#2c2c2e;--g1:#1c1c1e;--g2:#2c2c2e;--mut:#8e8e93}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#141416;color:#fff;font-family:var(--ios);padding:24px 16px 60px}
+h1{font-size:20px;text-align:center}
+.intro{color:#98989f;text-align:center;font-size:14px;margin:6px auto 24px;max-width:760px}
+.row{display:flex;gap:34px;justify-content:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:26px}
+.tag{font-weight:700;font-size:15px;text-align:center}
+.tag small{display:block;font-weight:400;color:#98989f;font-size:12.5px;margin-top:2px;max-width:360px}
+.phone{width:390px;height:844px;border-radius:58px;background:#000;padding:12px;box-shadow:0 0 0 2px #3a3a3c,0 30px 60px rgba(0,0,0,.6);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:#000}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:36px;border-radius:20px;background:#000;z-index:30}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 40px;font-size:16px;font-weight:600;z-index:25}
+.status .r{display:flex;gap:6px;align-items:center}
+.bat{width:26px;height:12px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;padding:1.5px}.bat i{display:block;height:100%;width:78%;background:#fff;border-radius:1.5px}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff;z-index:25}
+.pad{padding:54px 16px 0}
+.navb{display:flex;align-items:center;justify-content:space-between;height:44px;color:var(--blue);font-size:17px}
+.navb b{color:#fff;font-size:17px}
+.large{font-size:32px;font-weight:700;margin:2px 0 10px}
+.card{background:var(--g1);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.lbl{font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin:14px 4px 6px}
+.li{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--sep);font-size:15.5px}
+.li:last-child{border-bottom:0}
+.li span{color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:17px;font-weight:600;background:var(--blue);color:#fff;text-align:center}
+.btn.gray{background:var(--g2)}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none}
+.pos{color:var(--green)}.neg{color:var(--red)}
+
+/* Messages */
+.chat-h{position:absolute;top:0;left:0;right:0;padding:50px 12px 8px;background:rgba(22,22,24,.92);backdrop-filter:blur(20px);text-align:center;z-index:20;border-bottom:1px solid var(--sep)}
+.chat-h .grp{display:flex;justify-content:center;margin-bottom:3px}
+.chat-h .grp .av{width:34px;height:34px;margin:0 -5px;border:2px solid #161618}
+.chat-h small{font-size:11.5px;color:#d1d1d6}
+.chat-h .back{position:absolute;left:12px;top:62px;color:var(--blue);font-size:28px}
+.msgs{position:absolute;top:122px;bottom:84px;left:0;right:0;padding:8px 12px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.who{font-size:11px;color:var(--mut);margin:4px 0 1px 40px}
+.m{display:flex;gap:6px;align-items:flex-end}
+.bub{max-width:74%;padding:7px 12px;border-radius:18px;font-size:14.5px;line-height:1.28;background:#262629}
+.me{justify-content:flex-end}.me .bub{background:var(--blue)}
+.vote{margin:10px 6px 0;background:#1d1d20;border:1px solid #333;border-radius:16px;padding:12px}
+.vote b{font-size:14.5px}
+.vote .opts{display:flex;gap:8px;margin-top:10px}
+.vote .opts div{flex:1;border-radius:10px;padding:8px;text-align:center;font-size:13.5px;font-weight:600}
+.vrow{display:flex;gap:10px;margin-top:8px;font-size:13px;align-items:center}
+.inputbar{position:absolute;bottom:0;left:0;right:0;height:84px;padding:8px 12px;display:flex;gap:8px;align-items:flex-start;background:#000}
+.inputbar div{flex:1;height:36px;border:1px solid #3a3a3c;border-radius:18px;color:var(--mut);padding:8px 14px;font-size:15.5px}
+
+/* Scène plein écran (studio) */
+.scene{position:absolute;inset:0;background:
+ radial-gradient(40% 25% at 25% 30%,rgba(255,170,60,.35),transparent 70%),
+ radial-gradient(35% 20% at 78% 22%,rgba(120,80,255,.35),transparent 70%),
+ linear-gradient(180deg,#191512 0%,#0c0a09 55%,#000 100%)}
+.console{position:absolute;left:-10px;right:-10px;top:300px;height:120px;background:linear-gradient(180deg,#2a2622,#141210);transform:perspective(400px) rotateX(38deg);border-radius:10px}
+.console:before{content:"";position:absolute;inset:14px 20px;background:repeating-linear-gradient(90deg,#3d3833 0 6px,transparent 6px 16px)}
+.booth{position:absolute;left:96px;right:96px;top:120px;height:150px;border:3px solid #3a332c;border-radius:6px;background:linear-gradient(180deg,rgba(255,180,90,.18),rgba(0,0,0,.3))}
+.photo-tag{position:absolute;top:62px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:2px 8px;white-space:nowrap;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(28,28,30,.9);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:28px 28px 0 0;padding:10px 16px 30px}
+.grab{width:38px;height:5px;border-radius:3px;background:#555;margin:0 auto 10px}
+.seg{display:flex;background:var(--g2);border-radius:9px;padding:2px;margin:6px 0}
+.seg div{flex:1;text-align:center;padding:6px;font-size:13.5px;border-radius:7px;color:#d1d1d6}
+.seg .on{background:#636366;color:#fff;font-weight:600}
+.da{display:flex;gap:10px;background:#232326;border-radius:14px;padding:10px;margin:10px 0}
+.da p{font-size:14px;line-height:1.35}
+.da small{color:var(--mut);font-size:12px}
+
+/* Sortie */
+.cover{width:120px;height:120px;border-radius:10px;margin:4px auto 10px;background:linear-gradient(135deg,#0f0f10,#3b0d0d 60%,#b91c1c);display:grid;place-items:center;font-weight:900;letter-spacing:2px;font-size:15px;box-shadow:0 10px 30px rgba(185,28,28,.35)}
+.chance{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:#d1d1d6}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.warn{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.4);border-radius:12px;padding:9px 12px;font-size:13.5px;color:#ffd59a;margin-bottom:10px}
+
+/* Streams */
+.big{font-size:44px;font-weight:800;letter-spacing:-1px}
+.spark{width:100%;height:110px}
+.plat{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep);font-size:15px}
+.plat .ic{width:28px;height:28px;border-radius:7px}
+.plat b{margin-left:auto}
+
+/* Instagram */
+.ig-h{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.ig-ring{width:36px;height:36px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)}
+.ig-ring div{width:100%;height:100%;border-radius:50%;background:#111;border:2px solid #000;display:grid;place-items:center;font-size:10px;font-weight:800}
+.ig-img{height:390px;background:radial-gradient(60% 50% at 50% 40%,#7f1d1d,#0a0a0a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ig-img b{font-size:40px;letter-spacing:6px;font-weight:900}
+.ig-img small{letter-spacing:4px;font-size:12px;color:#fca5a5}
+.ig-act{display:flex;gap:16px;padding:10px 12px 4px;font-size:22px}
+.ig-tx{padding:0 12px;font-size:14px;line-height:1.35}
+.ig-tx .c{margin-top:5px}
+.ig-tx .mut{color:var(--mut)}
+
+/* Banque */
+.bank-top{background:linear-gradient(160deg,#0b6e6a,#063a44);padding:60px 18px 20px}
+.bank-top small{color:#a7f3d0;font-size:13px}
+.bank-top b{display:block;font-size:38px;font-weight:700;margin:2px 0 12px}
+.acc{display:flex;gap:8px}
+.acc div{flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;font-size:12px}
+.acc div b{font-size:16px;margin:2px 0 0}
+.tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.tx .ti{width:36px;height:36px;border-radius:50%;background:var(--g2);display:grid;place-items:center;font-size:15px;flex:none}
+.tx div{flex:1;font-size:15px}
+.tx div small{display:block;color:var(--mut);font-size:12.5px}
+.tx b{font-size:15px}
+
+/* Contrat */
+.slider{height:6px;border-radius:3px;background:#3a3a3c;position:relative;margin:14px 0 6px}
+.slider i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--blue)}
+.slider u{position:absolute;top:-8px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.term{display:flex;justify-content:space-between;font-size:15px;margin-top:14px}
+.term span{color:var(--mut)}
+
+/* Billetterie */
+.venue{height:270px;position:relative;background:radial-gradient(70% 60% at 50% 0%,rgba(168,85,247,.55),transparent 70%),linear-gradient(180deg,#1b1030,#000)}
+.venue .seats{position:absolute;left:30px;right:30px;bottom:66px;display:grid;grid-template-columns:repeat(22,1fr);gap:3px}
+.venue .seats i{height:7px;border-radius:2px;background:#a855f7}
+.venue .seats i.e{background:#3a3a3c}
+.venue .stage{position:absolute;left:110px;right:110px;top:70px;height:18px;border-radius:4px;background:linear-gradient(90deg,#f0abfc,#a855f7)}
+.ring{width:130px;height:130px;border-radius:50%;margin:-50px auto 8px;background:conic-gradient(#a855f7 0 87%,#3a3a3c 87% 100%);display:grid;place-items:center;position:relative;z-index:2;box-shadow:0 0 0 6px #000}
+.ring div{width:104px;height:104px;border-radius:50%;background:#000;display:grid;place-items:center;text-align:center}
+.ring b{font-size:30px}
+
+/* Bilan */
+.verdict{text-align:center;padding:62px 20px 10px}
+.verdict .lab{display:inline-block;font-size:13px;letter-spacing:3px;color:#ffd60a;border:1px solid rgba(255,214,10,.5);border-radius:20px;padding:3px 12px}
+.verdict h2{font-size:52px;font-weight:900;letter-spacing:2px;margin:8px 0 0;background:linear-gradient(90deg,#ffd60a,#ff9f0a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.why{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--sep);font-size:14.5px;line-height:1.35}
+.why i{font-style:normal;font-weight:700;width:20px;flex:none;text-align:center}
+.note{max-width:900px;margin:10px auto 0;color:#98989f;font-size:13px;line-height:1.5;text-align:center}
+</style>
+</head>
+<body>
+<h1>Étape 2 · Les écrans du jeu</h1>
+<p class="intro">Le parcours d'un son, de la discussion du groupe jusqu'au bilan, plus l'argent, les contrats et la scène. Les chiffres, prix et le jour de sortie sont des exemples de jeu.</p>
+
+<div class="row">
+
+<!-- 1. Messages du groupe -->
+<div class="col"><div class="phone"><div class="screen">
+<div class="island"></div><div class="status"><span>21:14</span><div class="r sb"></div></div>
+<div class="chat-h"><span class="back">‹</span><div class="grp"><div class="av" style="background:#e11d48">KLN</div><div class="av" style="background:#2563eb">iDS</div><div class="av" style="background:#d97706">D2</div></div><small>L2B ⭕️ ›</small></div>
+<div class="msgs">
+ <div class="who">KLN</div><div class="m"><div class="av" style="background:#e11d48">KLN</div><div class="bub">Le son avec Dany c'est une dinguerie 🐐✨</div></div>
+ <div class="who">iDS</div><div class="m"><div class="av" style="background:#2563eb">iDS</div><div class="bub">Grave, moi j'suis dynamique, on y va ⭕️</div></div>
+ <div class="who">D2</div><div class="m"><div class="av" style="background:#d97706">D2</div><div class="bub">Moi j'dis on le lâche vendredi direct ⏳👀</div></div>
+ <div class="m me" style="margin-top:6px"><div class="bub">Attendez, je veux d'abord tester un extrait sur TikTok cette semaine</div></div>
+ <div class="who">iDS</div><div class="m"><div class="av" style="background:#2563eb">iDS</div><div class="bub">Frérot t'es pas dynamique là 😭 tu captes la VAR ? Vendredi c'est le moment</div></div>
+ <div class="who">KLN</div><div class="m"><div class="av" style="background:#e11d48">KLN</div><div class="bub">On fait pas les petios, on le sort grando 🐐</div></div>
+ <div class="vote"><b>Vote · Sortir <i>Trahison</i> vendredi ?</b>
+  <div class="vrow"><div class="av" style="background:#e11d48">KLN</div>Pour <div class="av" style="background:#2563eb">iDS</div>Pour <div class="av" style="background:#d97706">D2</div>Pour</div>
+  <div class="opts"><div style="background:var(--blue)">Valider</div><div style="background:#3a3a3c">Les convaincre</div></div></div>
+</div>
+<div class="inputbar"><span style="color:var(--mut);font-size:26px;line-height:34px">+</span><div>iMessage</div></div>
+<div class="home-ind"></div></div></div>
+<div class="tag">1 · Le groupe décide<small>Leur façon de parler, leurs emojis, et le vote à la majorité</small></div></div>
+
+<!-- 2. Studio -->
+<div class="col"><div class="phone"><div class="screen">
+<div class="scene"><div class="booth"></div><div class="console"></div></div>
+<div class="photo-tag">photo HD du studio · à venir</div>
+<div class="island"></div><div class="status"><span>23:40</span><div class="r sb"></div></div>
+<div class="sheet">
+ <div class="grab"></div>
+ <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">Studio · séance 2 sur 3</b><span style="color:var(--mut);font-size:13px">150 € / séance</span></div>
+ <div class="lbl" style="margin-top:10px">Producteur</div>
+ <div class="seg"><div class="on">Dany Synthé</div><div>Gabban</div><div>Raiito</div></div>
+ <div class="lbl">Qui pose</div>
+ <div style="display:flex;gap:10px">
+  <div class="card" style="flex:1;margin:0;display:flex;gap:8px;align-items:center;border:1.5px solid var(--blue)"><div class="av" style="background:#e11d48">KLN</div><span style="font-size:13px">Refrain</span></div>
+  <div class="card" style="flex:1;margin:0;display:flex;gap:8px;align-items:center;border:1.5px solid var(--blue)"><div class="av" style="background:#2563eb">iDS</div><span style="font-size:13px">Couplet 1</span></div>
+  <div class="card" style="flex:1;margin:0;display:flex;gap:8px;align-items:center;border:1.5px solid var(--blue)"><div class="av" style="background:#d97706">D2</div><span style="font-size:13px">Couplet 2</span></div>
+ </div>
+ <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>Le refrain de KLN il est lourd. Le couplet de D2 par contre, il manque un truc, je le referais.</p></div></div>
+ <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1">Refaire D2 · 150 €</div><div class="btn" style="flex:1">Valider le son</div></div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">2 · Au studio<small>Scène plein écran sur une vraie photo, le DA donne son avis sans dire la note exacte</small></div></div>
+
+<!-- 3. Préparer la sortie -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div><div class="status"><span>10:02</span><div class="r sb"></div></div>
+<div class="pad">
+ <div class="navb"><span>‹ Retour</span><b>Sortie</b><span></span></div>
+ <div class="cover">TRAHISON</div>
+ <div style="text-align:center;font-size:20px;font-weight:700">Trahison</div>
+ <div style="text-align:center;color:var(--mut);font-size:13.5px;margin-bottom:10px">L2B · Single</div>
+ <div class="card" style="padding:0 14px">
+  <div class="li">Date<span>Vendredi · 00:00</span></div>
+  <div class="li">Clip<span>Oui · 2 400 €</span></div>
+  <div class="li">Extrait TikTok avant<span>Oui · 5 jours</span></div>
+  <div class="li">Budget promo<span>300 €</span></div>
+ </div>
+ <div class="warn">⚠︎ Rumeur : un gros album de rap pourrait sortir le même vendredi.</div>
+ <div class="card"><b style="font-size:14.5px">Chances estimées par ton DA</b>
+  <div class="chance"><i style="width:15%;background:#ff453a"></i><i style="width:40%;background:#8e8e93"></i><i style="width:35%;background:#30d158"></i><i style="width:10%;background:#ffd60a"></i></div>
+  <div class="legend"><span><i style="background:#ff453a"></i>Flop 15 %</span><span><i style="background:#8e8e93"></i>Correct 40 %</span><span><i style="background:#30d158"></i>Hit 35 %</span><span><i style="background:#ffd60a"></i>Viral 10 %</span></div>
+ </div>
+ <div class="btn">Programmer la sortie</div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">3 · Préparer la sortie<small>Tu règles date, clip, teaser et promo, et tu vois les chances avant de valider</small></div></div>
+
+<!-- 4. Streams en direct -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div><div class="status"><span>2:07</span><div class="r sb"></div></div>
+<div class="pad">
+ <div class="navb"><span style="display:flex;gap:6px;align-items:center;color:#fff"><span class="ic-streams"></span><b>Streams</b></span><span style="color:var(--red);font-size:13px;font-weight:700">● EN DIRECT</span></div>
+ <div style="color:var(--mut);font-size:13px;margin-top:6px">Trahison · depuis minuit</div>
+ <div class="big">48 210</div>
+ <div class="pos" style="font-size:14px;font-weight:600">↑ 3,4× ton dernier son à la même heure</div>
+ <svg class="spark" viewBox="0 0 340 110" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fa233b" stop-opacity=".45"/><stop offset="1" stop-color="#fa233b" stop-opacity="0"/></linearGradient></defs><path d="M0 100 C40 92 60 70 90 66 S140 60 170 44 S230 36 260 22 S310 10 340 6 L340 110 L0 110Z" fill="url(#sg)"/><path d="M0 100 C40 92 60 70 90 66 S140 60 170 44 S230 36 260 22 S310 10 340 6" fill="none" stroke="#fa233b" stroke-width="2.5"/></svg>
+ <div class="lbl">Par plateforme</div>
+ <div class="card" style="padding:2px 14px">
+  <div class="plat"><span class="pi" data-p="streams"></span>Apple Music<b>14 920</b></div>
+  <div class="plat"><span class="pi" data-p="spotify"></span>Spotify<b>21 300</b></div>
+  <div class="plat"><span class="pi" data-p="deezer"></span>Deezer<b>6 480</b></div>
+  <div class="plat" style="border:0"><span class="pi" data-p="youtube"></span>YouTube<b>5 510</b></div>
+ </div>
+ <div style="display:flex;gap:10px">
+  <div class="card" style="flex:1"><small style="color:var(--mut)">Top 50 (estimé)</small><div style="font-size:24px;font-weight:800">#38 <span class="pos" style="font-size:14px">nouvelle entrée</span></div></div>
+  <div class="card" style="flex:1"><small style="color:var(--mut)">Top ville</small><div style="font-size:18px;font-weight:700;margin-top:4px">Champigny</div></div>
+ </div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">4 · La nuit de sortie<small>Les écoutes montent en direct, plateforme par plateforme</small></div></div>
+
+<!-- 5. Instagram -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div><div class="status"><span>9:31</span><div class="r sb"></div></div>
+<div style="padding-top:54px">
+ <div style="display:flex;justify-content:space-between;padding:6px 12px 2px;font-size:22px;font-weight:700"><span style="font-family:'Brush Script MT','Segoe Script',cursive;font-weight:400;font-size:28px">Instagram</span><span style="font-size:20px">♡ ✈︎</span></div>
+ <div class="ig-h"><div class="ig-ring"><div>L2B</div></div><div style="font-size:14px"><b>l2b_gang</b> <span style="color:var(--blue)">✔︎</span><br><span style="color:var(--mut);font-size:12px">Champigny-sur-Marne</span></div><span style="margin-left:auto;color:var(--mut)">•••</span></div>
+ <div class="ig-img"><small>NOUVEAU SON</small><b>TRAHISON</b><small>DISPO PARTOUT</small></div>
+ <div class="ig-act"><span>♥︎</span><span>💬</span><span>✈︎</span><span style="margin-left:auto">⌑</span></div>
+ <div class="ig-tx"><b>12 304 J'aime</b>
+  <div class="c"><b>l2b_gang</b> Trahison dispo partout ⭕️🐐⏳ tout pour l'équipe</div>
+  <div class="c mut">Voir les 1 482 commentaires</div>
+  <div class="c"><b>bois.labbe.94</b> le Bois en feu ce soir 🔥🔥</div>
+  <div class="c"><b>neila.zr</b> le refrain de KLN j'suis en boucle 😭😭</div>
+  <div class="c"><b>yanis_off</b> vous allez exploser j'vous l'dis</div>
+ </div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">5 · Les réseaux<small>Tu choisis le post, les fans réagissent avec leurs vrais codes</small></div></div>
+
+<!-- 6. Banque -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div>
+<div class="bank-top"><div class="status" style="position:static;padding:0 14px 10px 22px;height:auto"><span></span></div>
+ <small>Compte L2B · solde disponible</small><b>3 946,80 €</b>
+ <div class="acc"><div>Ton compte perso<b>612,40 €</b></div><div>Commission ce mois<b>+284,00 €</b></div></div>
+</div>
+<div style="padding:4px 16px">
+ <div class="lbl">Cette semaine</div>
+ <div class="tx"><div class="ti">♫</div><div>Distributeur · streams<small>Trahison, semaine 1</small></div><b class="pos">+1 420,00 €</b></div>
+ <div class="tx"><div class="ti">🎤</div><div>Showcase Créteil<small>Cachet net</small></div><b class="pos">+900,00 €</b></div>
+ <div class="tx"><div class="ti">%</div><div>Ta commission<small>Vers ton compte perso</small></div><b class="neg">−284,00 €</b></div>
+ <div class="tx"><div class="ti">🎬</div><div>Tournage clip<small>Réalisateur + lieu</small></div><b class="neg">−2 400,00 €</b></div>
+ <div class="tx"><div class="ti">🎚</div><div>Studio · 3 séances<small>Trahison</small></div><b class="neg">−450,00 €</b></div>
+ <div class="tx" style="border:0"><div class="ti">📣</div><div>Promo réseaux<small>Extrait TikTok + pub Insta</small></div><b class="neg">−300,00 €</b></div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">6 · La banque<small>Chaque euro qui rentre et qui sort, ton argent perso à part</small></div></div>
+
+<!-- 7. Contrat -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div><div class="status"><span>15:22</span><div class="r sb"></div></div>
+<div class="pad">
+ <div class="navb"><span>‹ Contrats</span><b>Offre reçue</b><span></span></div>
+ <div class="card" style="margin-top:6px"><small style="color:var(--mut)">Contrat de licence · label</small><div style="font-size:19px;font-weight:700;margin-top:2px">2 albums · 3 ans</div></div>
+ <div class="card">
+  <div class="term">Avance<span>Leur offre : 30 000 €</span></div>
+  <div class="slider"><i style="width:55%"></i><u style="left:53%"></u></div>
+  <div style="text-align:right;font-weight:700">Ta demande : 45 000 €</div>
+  <div class="term">Part du groupe<span>Leur offre : 24 %</span></div>
+  <div class="slider"><i style="width:40%"></i><u style="left:38%"></u></div>
+  <div style="text-align:right;font-weight:700">Ta demande : 30 %</div>
+  <div class="term">Contrôle artistique<span>Partagé</span></div>
+ </div>
+ <div class="da"><div class="av" style="background:#0f766e">AV</div><div><small>Ton avocate</small><p>Attention à la clause d'option sur un 3ᵉ album. Je la ferais sauter avant de signer.</p></div></div>
+ <div style="display:flex;gap:10px;margin-bottom:10px"><div class="btn gray" style="flex:1">Refuser</div><div class="btn gray" style="flex:1">Accepter</div></div>
+ <div class="btn">Contre-proposer · vote du groupe</div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">7 · La négociation<small>Offre, contre-offre, avocat, et le groupe vote avant de signer</small></div></div>
+
+<!-- 8. Billetterie -->
+<div class="col"><div class="phone"><div class="screen" style="background:#000">
+<div class="island"></div><div class="status"><span>18:05</span><div class="r sb"></div></div>
+<div class="venue"><div class="stage"></div><div class="seats" id="seats"></div><div style="position:absolute;top:98px;width:100%;text-align:center;font-size:11px;color:rgba(255,255,255,.5)">photo de la salle · à venir</div></div>
+<div class="ring"><div><div><b>87 %</b><br><small style="color:var(--mut)">vendu</small></div></div></div>
+<div style="padding:0 16px">
+ <div style="text-align:center;font-size:20px;font-weight:700">L2B · Salle parisienne</div>
+ <div style="text-align:center;color:var(--mut);font-size:13.5px;margin-bottom:12px">Samedi 20:00 · J−12</div>
+ <div class="card" style="padding:0 14px">
+  <div class="li">Billets vendus<span>1 044 sur 1 200</span></div>
+  <div class="li">Prix moyen<span>28 €</span></div>
+  <div class="li">Recette prévue<span class="pos">29 232 €</span></div>
+  <div class="li">Coûts (salle, son, sécurité)<span class="neg">−17 800 €</span></div>
+ </div>
+ <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1">Pub locale</div><div class="btn" style="flex:1">Annoncer complet ?</div></div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">8 · La scène<small>Le remplissage dépend de ta popularité, tu vois recettes et coûts</small></div></div>
+
+<!-- 9. Bilan -->
+<div class="col"><div class="phone"><div class="screen" style="background:radial-gradient(70% 40% at 50% 0%,rgba(255,214,10,.18),transparent 70%),#000">
+<div class="island"></div><div class="status"><span>10:00</span><div class="r sb"></div></div>
+<div class="verdict"><span class="lab">BILAN · J+7</span><h2>HIT</h2><div style="color:#d1d1d6;font-size:15px;margin-top:4px">Trahison · 1,9 M d'écoutes en 7 jours</div></div>
+<div style="padding:4px 18px">
+ <div class="lbl">Pourquoi ça a marché</div>
+ <div class="why"><i class="pos">+</i>Le refrain de KLN a pris sur TikTok : 4 200 vidéos avec l'extrait.</div>
+ <div class="why"><i class="pos">+</i>Le teaser 5 jours avant a fait monter l'attente.</div>
+ <div class="why"><i class="pos">+</i>Groupe reposé : séances de qualité.</div>
+ <div class="why"><i class="neg">−</i>Le gros album sorti le même vendredi vous a coûté des places dans le Top.</div>
+ <div class="lbl">Ce que ça change</div>
+ <div class="card" style="display:flex;justify-content:space-between;text-align:center">
+  <div><b style="font-size:18px">+21 k</b><br><small style="color:var(--mut)">fans</small></div>
+  <div><b style="font-size:18px">+3 840 €</b><br><small style="color:var(--mut)">revenus</small></div>
+  <div><b style="font-size:18px">Buzz 84</b><br><small style="color:var(--mut)">record</small></div>
+ </div>
+</div>
+<div class="home-ind"></div></div></div>
+<div class="tag">9 · Le bilan<small>Le verdict, et surtout pourquoi, pour apprendre de chaque sortie</small></div></div>
+
+</div>
+<p class="note">Maquette visuelle, rien n'est cliquable. Les décors en dégradé seront remplacés par de vraies photos, et les pochettes par les officielles. Les noms de comptes de fans sont inventés.</p>
+
+<script>
+const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
+document.querySelectorAll('.sb').forEach(e=>e.innerHTML=sb);
+const NOTE='M10.5 4.2l8.8-1.8c.5-.1.9.3.9.8v11.6a2.9 2.9 0 1 1-1.8-2.7V6.6l-7.2 1.5v8.8a2.9 2.9 0 1 1-1.8-2.7V5.1c0-.5.4-.8.9-.9z';
+const P={
+ streams:'<rect width="24" height="24" fill="#fa233b"/><path d="'+NOTE+'" fill="#fff" transform="translate(2.4 2.4) scale(.8)"/>',
+ spotify:'<rect width="24" height="24" fill="#000"/><circle cx="12" cy="12" r="8.5" fill="#1ed760"/><path d="M7.5 9.6c3-.9 6.6-.6 9.2.9M8 12.4c2.5-.7 5.4-.4 7.5.8M8.5 15c2-.5 4.2-.3 5.9.6" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>',
+ deezer:'<rect width="24" height="24" fill="#a238ff"/><g fill="#fff">'+[[5,15],[9,15],[13,15],[17,15],[9,12.5],[13,12.5],[17,12.5],[13,10],[17,10],[17,7.5]].map(([x,y])=>`<rect x="${x-1.6}" y="${y}" width="3.2" height="1.6" rx=".4"/>`).join('')+'</g>',
+ youtube:'<rect width="24" height="24" fill="#fff"/><rect x="3.5" y="7" width="17" height="11" rx="3" fill="#ff0033"/><path d="M10.4 9.8v5.4l4.6-2.7z" fill="#fff"/>'
+};
+document.querySelectorAll('.pi').forEach(e=>e.outerHTML=`<svg width="28" height="28" viewBox="0 0 24 24" style="border-radius:7px;flex:none">${P[e.dataset.p]}</svg>`);
+document.querySelectorAll('.ic-streams').forEach(e=>e.outerHTML=`<svg width="26" height="26" viewBox="0 0 24 24" style="border-radius:6px">${P.streams}</svg>`);
+// sièges
+let s='';for(let i=0;i<22*5;i++){s+=`<i class="${(i*37)%100<13?'e':''}"></i>`}document.getElementById('seats').innerHTML=s;
+</script>
+</body>
+</html>

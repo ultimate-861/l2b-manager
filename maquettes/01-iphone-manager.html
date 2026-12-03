@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette 1 · iPhone du manager</title>
+<style>
+:root{--ios:-apple-system,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1c1c1e;color:#fff;font-family:var(--ios);padding:24px 16px 60px}
+h1{font-size:20px;font-weight:700;text-align:center}
+.intro{color:#98989f;text-align:center;font-size:14px;margin:6px 0 22px}
+.row{display:flex;gap:36px;justify-content:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.tag{font-weight:700;font-size:15px}
+.tag small{display:block;font-weight:400;color:#98989f;font-size:12.5px;text-align:center;margin-top:2px}
+
+/* ---------- Téléphone ---------- */
+.phone{width:390px;height:844px;border-radius:58px;background:#000;padding:12px;box-shadow:0 0 0 2px #3a3a3c,0 30px 60px rgba(0,0,0,.6);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:#000}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:36px;border-radius:20px;background:#000;z-index:20}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 40px;font-size:16px;font-weight:600;z-index:15}
+.status .r{display:flex;gap:6px;align-items:center}
+.bat{width:26px;height:12px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;position:relative;padding:1.5px}
+.bat i{display:block;height:100%;width:78%;background:#fff;border-radius:1.5px}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff;z-index:15}
+
+/* fonds d'écran */
+.wall-night{background:radial-gradient(120% 60% at 20% 10%,#5b3a8c 0%,transparent 60%),radial-gradient(90% 60% at 90% 80%,#c2410c 0%,transparent 55%),linear-gradient(170deg,#1e1b4b,#0b0b14 70%)}
+.wall-city{background:radial-gradient(80% 40% at 50% 0%,#334155,transparent 70%),linear-gradient(180deg,#0f172a,#020617)}
+
+/* ---------- A : écran verrouillé ---------- */
+.lock .date{position:absolute;top:70px;width:100%;text-align:center;font-size:19px;font-weight:600;color:rgba(255,255,255,.85)}
+.lock .time{position:absolute;top:92px;width:100%;text-align:center;font-size:96px;font-weight:700;letter-spacing:-2px;color:rgba(255,255,255,.92)}
+.notifs{position:absolute;top:300px;left:10px;right:10px;display:flex;flex-direction:column;gap:8px}
+.notif{background:rgba(40,40,48,.55);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start}
+.notif .ic{width:38px;height:38px;border-radius:9px;flex:none}
+.notif .tx{flex:1;min-width:0}
+.notif .hd{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.notif .hd span{font-weight:400;color:rgba(255,255,255,.55);font-size:13px}
+.notif p{font-size:15px;line-height:1.3;color:rgba(255,255,255,.9)}
+.stack{height:10px;margin:-14px 12px 0;background:rgba(40,40,48,.4);border-radius:0 0 18px 18px}
+.lockbtns{position:absolute;bottom:40px;left:46px;right:46px;display:flex;justify-content:space-between}
+.lockbtns div{width:50px;height:50px;border-radius:50%;background:rgba(40,40,48,.6);backdrop-filter:blur(20px);display:grid;place-items:center}
+
+/* ---------- B : accueil + widgets ---------- */
+.home{padding:62px 22px 0}
+.widget{background:rgba(30,30,36,.72);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:22px;padding:14px}
+.w-big{margin-bottom:16px}
+.w-big .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.w-big .top b{font-size:15px}
+.w-big .top span{font-size:12px;color:rgba(255,255,255,.6)}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.kpi small{display:block;font-size:11px;color:rgba(255,255,255,.55)}
+.kpi b{font-size:20px;font-weight:700}
+.kpi em{font-style:normal;font-size:11px;color:#30d158}
+.members{display:flex;gap:10px;margin-top:12px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
+.mem{flex:1;display:flex;align-items:center;gap:7px;font-size:12.5px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%}
+.smalls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.w-small{height:112px;display:flex;flex-direction:column;justify-content:space-between}
+.w-small small{font-size:12px;color:rgba(255,255,255,.6)}
+.w-small b{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:18px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px}
+.app .ic{width:60px;height:60px;border-radius:14px;display:grid;place-items:center;position:relative}
+.app span{font-size:11.5px;color:#fff;text-align:center;white-space:nowrap}
+.badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#ff3b30;font-size:13px;font-weight:600;display:grid;place-items:center;padding:0 6px}
+.dock{position:absolute;bottom:22px;left:12px;right:12px;height:92px;border-radius:32px;background:rgba(60,60,70,.45);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);display:flex;justify-content:space-around;align-items:center}
+.dock .app span{display:none}
+.pill{position:absolute;bottom:124px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.16);backdrop-filter:blur(20px);border-radius:16px;padding:7px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+
+/* ---------- C : Messages ---------- */
+.msgapp{background:#000;height:100%;padding-top:54px}
+.msgapp .nav{display:flex;justify-content:space-between;align-items:center;padding:4px 18px;color:#0a84ff;font-size:17px}
+.msgapp h2{font-size:34px;font-weight:700;padding:2px 18px 8px}
+.search{margin:0 16px 10px;background:#1c1c1e;border-radius:10px;height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;color:#8e8e93;font-size:17px}
+.live{margin:0 16px 12px;border-radius:18px;padding:12px 14px;background:linear-gradient(135deg,#2b1055,#7a1fa2);display:flex;align-items:center;gap:12px}
+.live .cov{width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#111,#444);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.live b{font-size:15px;display:block}
+.live small{font-size:12.5px;color:rgba(255,255,255,.75)}
+.live .cd{margin-left:auto;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.conv{display:flex;gap:12px;padding:10px 16px 0 26px;position:relative}
+.conv .dot{position:absolute;left:9px;top:30px;width:10px;height:10px;border-radius:50%;background:#0a84ff}
+.conv .av{width:46px;height:46px;font-size:15px}
+.conv .body{flex:1;border-bottom:1px solid #2c2c2e;padding-bottom:10px;min-width:0}
+.conv .l1{display:flex;justify-content:space-between}
+.conv .l1 b{font-size:16.5px}
+.conv .l1 span{color:#8e8e93;font-size:14.5px}
+.conv p{color:#8e8e93;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.conv.unread p{color:#d1d1d6}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(22,22,24,.94);border-top:1px solid #2c2c2e;display:flex;justify-content:space-around;padding-top:8px}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#8e8e93}
+.tabbar .on{color:#0a84ff}
+.tabbar i{width:26px;height:24px;border-radius:6px;background:currentColor;opacity:.9}
+
+.note{max-width:900px;margin:30px auto 0;color:#98989f;font-size:13px;line-height:1.5;text-align:center}
+</style>
+</head>
+<body>
+<h1>Étape 1 · L'iPhone du manager</h1>
+<p class="intro">Trois façons d'ouvrir le jeu. Moment d'exemple : la nuit de sortie de <i>Trahison</i> en 2020 (jour inventé pour la maquette).</p>
+
+<div class="row">
+
+<!-- ================= A ================= -->
+<div class="col">
+<div class="phone"><div class="screen wall-night lock">
+  <div class="island"></div>
+  <div class="status"><span></span><div class="r" id="sbA"></div></div>
+  <div class="date">vendredi 24 janvier</div>
+  <div class="time">0:02</div>
+  <div class="notifs">
+    <div class="notif"><div class="ic" data-ic="streams"></div><div class="tx"><div class="hd">Streams <span>maintenant</span></div><p><b>Trahison</b> · 12 480 écoutes depuis minuit. Démarrage au-dessus de vos derniers sons.</p></div></div>
+    <div class="notif"><div class="ic" data-ic="messages"></div><div class="tx"><div class="hd">iDS <span>1 min</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
+    <div class="stack"></div>
+    <div class="notif"><div class="ic" data-ic="tiktok"></div><div class="tx"><div class="hd">TikTok <span>4 min</span></div><p>38 nouvelles vidéos utilisent l'extrait de <b>Trahison</b>.</p></div></div>
+    <div class="notif"><div class="ic" data-ic="banque"></div><div class="tx"><div class="hd">Banque · Compte L2B <span>hier</span></div><p>Paiement Studio 94 · −450,00 €. Solde : 1 812,40 €</p></div></div>
+  </div>
+  <div class="lockbtns"><div data-g="torch"></div><div data-g="cam"></div></div>
+  <div class="home-ind"></div>
+</div></div>
+<div class="tag">A · Écran verrouillé<small>Le jeu s'ouvre sur tes notifications, comme ton vrai téléphone</small></div>
+</div>
+
+<!-- ================= B ================= -->
+<div class="col">
+<div class="phone"><div class="screen wall-city">
+  <div class="island"></div>
+  <div class="status"><span>0:02</span><div class="r" id="sbB"></div></div>
+  <div class="home">
+    <div class="widget w-big">
+      <div class="top"><b>L2B</b><span>Semaine 4 · janv. 2020</span></div>
+      <div class="kpis">
+        <div class="kpi"><small>Auditeurs / mois</small><b>186 k</b><em>+24 %</em></div>
+        <div class="kpi"><small>Abonnés Insta</small><b>92,4 k</b><em>+3,1 k</em></div>
+        <div class="kpi"><small>Buzz</small><b>72</b><em>en hausse</em></div>
+      </div>
+      <div class="members">
+        <div class="mem"><div class="av" style="background:#e11d48">KLN</div><div>KLN<div class="bar"><i style="width:80%;background:#30d158"></i></div></div></div>
+        <div class="mem"><div class="av" style="background:#2563eb">iDS</div><div>iDS<div class="bar"><i style="width:92%;background:#30d158"></i></div></div></div>
+        <div class="mem"><div class="av" style="background:#d97706">D2</div><div>D2<div class="bar"><i style="width:55%;background:#ffd60a"></i></div></div></div>
+      </div>
+    </div>
+    <div class="smalls">
+      <div class="widget w-small"><small>Compte L2B</small><div><b>1 812 €</b><small style="display:block">Studio payé hier</small></div></div>
+      <div class="widget w-small"><small>Prochain</small><div><b style="font-size:17px">Showcase</b><small style="display:block">Sam. 1 févr. · Créteil</small></div></div>
+    </div>
+    <div class="grid" id="gridB"></div>
+  </div>
+  <div class="pill">Semaine suivante ›</div>
+  <div class="dock" id="dockB"></div>
+  <div class="home-ind"></div>
+</div></div>
+<div class="tag">B · Écran d'accueil + widgets<small>Les chiffres clés d'un coup d'œil, puis tu ouvres les applis</small></div>
+</div>
+
+<!-- ================= C ================= -->
+<div class="col">
+<div class="phone"><div class="screen">
+  <div class="island"></div>
+  <div class="status"><span>0:02</span><div class="r" id="sbC"></div></div>
+  <div class="msgapp">
+    <div class="nav"><span>Modifier</span><span>✎</span></div>
+    <h2>Messages</h2>
+    <div class="search">⌕ Rechercher</div>
+    <div class="live"><div class="cov">TRA<br>HISON</div><div><b>Trahison · en ligne</b><small>12 480 écoutes · 38 TikToks</small></div><div class="cd">+2 min</div></div>
+    <div class="conv unread"><div class="dot"></div><div class="av" style="background:#374151">L2B</div><div class="body"><div class="l1"><b>L2B (groupe)</b><span>0:01</span></div><p>D2 : wsh on dort pas ce soir, on regarde les chiffres ⏳👀</p></div></div>
+    <div class="conv unread"><div class="dot"></div><div class="av" style="background:#2563eb">iDS</div><div class="body"><div class="l1"><b>iDS</b><span>0:01</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
+    <div class="conv unread"><div class="dot"></div><div class="av" style="background:#4b5563">172</div><div class="body"><div class="l1"><b>Tonton · 172 Records</b><span>23:48</span></div><p>Faut qu'on parle du clip demain. J'ai un plan pour le tournage.</p></div></div>
+    <div class="conv"><div class="av" style="background:#7c3aed">DS</div><div class="body"><div class="l1"><b>Dany Synthé</b><span>hier</span></div><p>Envoie-moi les voix du prochain, j'ai une prod qui peut leur aller.</p></div></div>
+    <div class="conv"><div class="av" style="background:#0f766e">S94</div><div class="body"><div class="l1"><b>Studio 94</b><span>hier</span></div><p>Paiement bien reçu. Prochaine séance dispo mardi 20h.</p></div></div>
+  </div>
+  <div class="tabbar"><div><i></i>Accueil</div><div class="on"><i></i>Messages</div><div><i></i>Streams</div><div><i></i>Banque</div><div><i></i>Agenda</div></div>
+</div></div>
+<div class="tag">C · Tout passe par les messages<small>Le jeu se vit par tes conversations, les applis en bas</small></div>
+</div>
+
+</div>
+
+<p class="note">Maquette visuelle seulement, rien n'est cliquable. Les logos des applis sont des formes simplifiées pour l'instant. Les vraies photos (fonds, studio, membres) et les pochettes viendront aux étapes suivantes. Les chiffres sont des exemples de jeu, pas les vrais.</p>
+
+<script>
+// Icônes d'applis (formes simplifiées)
+const IC={
+ messages:['linear-gradient(#5ff777,#0fbf3e)','<path d="M12 4C7 4 3 7.3 3 11.4c0 2.3 1.3 4.3 3.3 5.7L5.6 20l3.6-1.8c.9.2 1.8.3 2.8.3 5 0 9-3.3 9-7.4S17 4 12 4z" fill="#fff"/>'],
+ phone:['linear-gradient(#5ff777,#0fbf3e)','<path d="M7 3l3 4-2 2c1 2.5 3.5 5 6 6l2-2 4 3-2 4C10 20 4 14 3 5z" fill="#fff"/>'],
+ insta:['radial-gradient(circle at 30% 110%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285AEB 90%)','<rect x="4" y="4" width="16" height="16" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.8" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17" cy="7" r="1.2" fill="#fff"/>'],
+ tiktok:['#000','<path d="M14 3v11.5a3.5 3.5 0 1 1-3-3.46V8.1A6.5 6.5 0 1 0 17 14.5V8.7c1 .8 2.3 1.3 3.6 1.3V7c-2.5 0-4.6-1.8-4.6-4z" fill="#fff"/>'],
+ youtube:['#fff','<rect x="2" y="6" width="20" height="13" rx="4" fill="#ff0033"/><path d="M10 9.5v6l5-3z" fill="#fff"/>'],
+ streams:['linear-gradient(#fb5c74,#fa233b)','<path d="M9 17V6l10-2v11" fill="none" stroke="#fff" stroke-width="2"/><circle cx="7" cy="17" r="2.5" fill="#fff"/><circle cx="17" cy="15" r="2.5" fill="#fff"/>'],
+ banque:['linear-gradient(#1f2937,#000)','<path d="M3 9l9-5 9 5zM5 10h2v7H5zm6 0h2v7h-2zm6 0h2v7h-2zM3 18h18v2H3z" fill="#fff"/>'],
+ agenda:['#fff','<text x="12" y="8" font-size="5" text-anchor="middle" fill="#ff3b30" font-family="Arial" font-weight="700">VEN.</text><text x="12" y="20" font-size="12" text-anchor="middle" fill="#000" font-family="Arial">24</text>'],
+ studio:['linear-gradient(#3f3f46,#18181b)','<rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="#fff" stroke-width="2"/>'],
+ billet:['linear-gradient(#a855f7,#6d28d9)','<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z" fill="#fff"/>'],
+ contrats:['linear-gradient(#e5e7eb,#9ca3af)','<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M9 10h7M9 13h7M9 16h5" stroke="#6b7280" stroke-width="1.5"/>'],
+ photos:['#fff','<g transform="translate(12 12)"><ellipse rx="3" ry="7" fill="#fbbf24" transform="rotate(0)" opacity=".85"/><ellipse rx="3" ry="7" fill="#34d399" transform="rotate(60)" opacity=".85"/><ellipse rx="3" ry="7" fill="#60a5fa" transform="rotate(120)" opacity=".85"/></g>'],
+ snap:['#fffc00','<path d="M12 4c3 0 5 2.2 5 5v2l2 .5-1.5 1.5c.8 2 2.5 3 3.5 3.3-.5.8-2 1-3 1.2L17 19c-1.5-.3-3 .5-5 .5s-3.5-.8-5-.5l-1-1.5c-1-.2-2.5-.4-3-1.2 1-.3 2.7-1.3 3.5-3.3L5 11.5 7 11V9c0-2.8 2-5 5-5z" fill="#fff" stroke="#000" stroke-width="1"/>'],
+ reglages:['linear-gradient(#9ca3af,#4b5563)','<circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>'],
+};
+// ---------- Icônes redessinées façon iOS ----------
+let UID=0;
+function gearPath(cx,cy,teeth,rIn,rOut,d1,d2){let p='';for(let i=0;i<teeth;i++){const a=i*2*Math.PI/teeth;const pts=[[a-d1,rIn],[a-d2,rOut],[a+d2,rOut],[a+d1,rIn]];pts.forEach(([t,r],j)=>{p+=(i===0&&j===0?'M':'L')+(cx+r*Math.cos(t)).toFixed(2)+' '+(cy+r*Math.sin(t)).toFixed(2)})}return p+'Z'}
+const NOTE='M10.5 4.2l8.8-1.8c.5-.1.9.3.9.8v11.6a2.9 2.9 0 1 1-1.8-2.7V6.6l-7.2 1.5v8.8a2.9 2.9 0 1 1-1.8-2.7V5.1c0-.5.4-.8.9-.9z';
+const TT='M16.6 5.8a4.3 4.3 0 0 1-1-2.8h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.8 5.8 0 1 0 5 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.4-1.6z';
+const GHOST='M12 3.4c2.9 0 5 2.2 5 5.2v2.2c.4.2.9.2 1.4 0 .5-.2 1 .3.7.8-.4.6-1.3.9-2 1.2.6 1.8 2 3.3 3.8 3.8.4.1.4.6.1.8-.7.4-1.6.5-2.5.7-.2.4-.2 1-.6 1.1-.7.2-1.6-.2-2.6.1-.9.3-1.9 1.3-3.3 1.3s-2.4-1-3.3-1.3c-1-.3-1.9.1-2.6-.1-.4-.1-.4-.7-.6-1.1-.9-.2-1.8-.3-2.5-.7-.3-.2-.3-.7.1-.8 1.8-.5 3.2-2 3.8-3.8-.7-.3-1.6-.6-2-1.2-.3-.5.2-1 .7-.8.5.2 1 .2 1.4 0V8.6c0-3 2.1-5.2 5-5.2z';
+const PHONE='M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z';
+function lin(id,a,b,x2=0,y2=1){return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`}
+const ICONS={
+ messages:u=>[lin(u,'#6ef57f','#0ac238'),`<path d="M12 4.2c-5 0-9 3.3-9 7.4 0 2.4 1.4 4.5 3.5 5.9-.2 1.2-.8 2.3-1.7 3.1 1.8 0 3.4-.7 4.6-1.6.8.2 1.7.3 2.6.3 5 0 9-3.3 9-7.4s-4-7.7-9-7.7z" fill="#fff"/>`],
+ phone:u=>[lin(u,'#6ef57f','#0ac238'),`<path d="${PHONE}" fill="#fff" transform="translate(1 1) scale(.92)"/>`],
+ insta:u=>[`<radialGradient id="${u}" cx=".28" cy="1.08" r="1.25"><stop offset="0" stop-color="#ffd776"/><stop offset=".25" stop-color="#f3a554"/><stop offset=".45" stop-color="#f15c3c"/><stop offset=".65" stop-color="#d82b7d"/><stop offset="1" stop-color="#4f5bd5"/></radialGradient>`,`<rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.6" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.7" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.15" fill="#fff"/>`],
+ tiktok:u=>[lin(u,'#111','#000'),`<path d="${TT}" fill="#25f4ee" transform="translate(-.7 -.6)"/><path d="${TT}" fill="#fe2c55" transform="translate(.7 .6)"/><path d="${TT}" fill="#fff"/>`],
+ youtube:u=>[lin(u,'#ffffff','#f1f1f1'),`<rect x="2.6" y="6.4" width="18.8" height="13.2" rx="3.6" fill="#ff0033"/><path d="M10.3 9.7v6.6l5.6-3.3z" fill="#fff"/>`],
+ snap:u=>[lin(u,'#fffc00','#fff200'),`<path d="${GHOST}" fill="#fff" stroke="#000" stroke-width=".9" stroke-linejoin="round"/>`],
+ streams:u=>[lin(u,'#fd5e78','#f42a43'),`<path d="${NOTE}" fill="#fff"/>`],
+ banque:u=>[lin(u,'#0b6e6a','#063a44'),`<circle cx="12" cy="12" r="7.6" fill="none" stroke="#7ef0d6" stroke-width="1.6"/><path d="M14.8 8.6a4.2 4.2 0 1 0 0 6.8M8 11h5.6M8 13.2h5.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`],
+ agenda:u=>[lin(u,'#ffffff','#f4f4f4'),`<text x="12" y="7.4" font-size="4.3" text-anchor="middle" fill="#ff3b30" font-family="-apple-system,Segoe UI,Arial" font-weight="600">VENDREDI</text><text x="12" y="19.6" font-size="12.5" text-anchor="middle" fill="#1c1c1e" font-family="-apple-system,Segoe UI Light,Arial" font-weight="300">24</text>`],
+ studio:u=>[lin(u,'#2c2c30','#0d0d0f'),`<rect x="9" y="2.8" width="6" height="11" rx="3" fill="url(#${u}g)"/><path d="M9.4 6h5.2M9.4 8h5.2M9.4 10h5.2" stroke="#2c2c30" stroke-width=".6"/><path d="M6.2 11.2a5.8 5.8 0 0 0 11.6 0M12 17v3.2M8.8 20.4h6.4" fill="none" stroke="#e8c37a" stroke-width="1.5" stroke-linecap="round"/><defs>${lin(u+'g','#f6dca2','#b8893a')}</defs>`],
+ billet:u=>[lin(u,'#b46cff','#6a2bd9'),`<path d="M3.5 7.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2.3a2.2 2.2 0 0 0 0 4.4v2.3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2.3a2.2 2.2 0 0 0 0-4.4z" fill="#fff"/><path d="M15 7v10" stroke="#8a4cf0" stroke-width="1" stroke-dasharray="1.2 1.2"/><path d="M6.5 10.5h5.5M6.5 13.5h4" stroke="#8a4cf0" stroke-width="1.3" stroke-linecap="round"/>`],
+ contrats:u=>[lin(u,'#3b9bff','#0a5fd6'),`<path d="M7 3.5h7.2l3.8 3.8v13.2H7z" fill="#fff"/><path d="M14.2 3.5v3.8H18" fill="#cfe3ff"/><path d="M9.2 11h6.6M9.2 13.4h6.6M9.2 15.8h4" stroke="#0a5fd6" stroke-width="1.1" stroke-linecap="round"/><path d="M12.6 19.2c.8-1 1.4-.2 2-.8s1.2-.4 1.8-.2" fill="none" stroke="#0a5fd6" stroke-width=".9" stroke-linecap="round"/>`],
+ photos:u=>[lin(u,'#ffffff','#f6f6f6'),`<g transform="translate(12 12)" style="mix-blend-mode:multiply">${['#fdbb2d','#f97c2b','#f5455c','#c74fc7','#7a62f3','#3aa0f5','#2fd0a5','#9bd84a'].map((c,i)=>`<ellipse cx="0" cy="-4.6" rx="2.6" ry="4.6" fill="${c}" opacity=".88" transform="rotate(${i*45})"/>`).join('')}</g>`],
+ reglages:u=>[lin(u,'#a7a7ad','#5c5c63'),`<path d="${gearPath(12,12,12,7.6,9.2,.17,.11)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="6.6" fill="#8e8e93"/><path d="${gearPath(12,12,8,3.6,5.2,.22,.15)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="2" fill="#8e8e93"/>`],
+};
+function icon(k,size){const u='g'+(UID++);const [defs,glyph]=ICONS[k](u);const r=size*.225;return `<div style="width:${size}px;height:${size}px;border-radius:${r}px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35);flex:none"><svg viewBox="0 0 24 24" width="${size}" height="${size}" style="display:block"><defs>${defs}<linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="24" height="24" fill="url(#${u})"/><g transform="translate(2.4 2.4) scale(.8)">${glyph}</g><rect width="24" height="24" fill="url(#${u}h)"/></svg></div>`}
+document.querySelectorAll('[data-ic]').forEach(e=>{e.outerHTML=icon(e.dataset.ic,38)});
+const apps=[['insta','Instagram',3],['tiktok','TikTok',0],['youtube','YouTube',0],['snap','Snapchat',1],['streams','Streams',0],['studio','Studio',0],['billet','Billetterie',0],['contrats','Contrats',1],['agenda','Agenda',0],['photos','Photos',0],['banque','Banque',0],['reglages','Réglages',0]];
+document.getElementById('gridB').innerHTML=apps.map(([k,n,b])=>`<div class="app"><div class="ic">${icon(k,60)}${b?`<div class="badge">${b}</div>`:''}</div><span>${n}</span></div>`).join('');
+document.getElementById('dockB').innerHTML=[['phone',0],['messages',4],['streams',0],['banque',0]].map(([k,b])=>`<div class="app"><div class="ic">${icon(k,60)}${b?`<div class="badge">${b}</div>`:''}</div></div>`).join('');
+// barre d'état
+const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
+['sbA','sbB','sbC'].forEach(id=>document.getElementById(id).innerHTML=sb);
+// boutons écran verrouillé
+document.querySelector('[data-g=torch]').innerHTML='<svg width="20" height="22" viewBox="0 0 20 22"><path d="M5 1h10v4l-3 5v11H8V10L5 5z" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
+document.querySelector('[data-g=cam]').innerHTML='<svg width="24" height="20" viewBox="0 0 24 20"><path d="M2 5h5l2-3h6l2 3h5v13H2z" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="11" r="4" fill="none" stroke="#fff" stroke-width="1.8"/></svg>';
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon QG L2B</title>
+<style>
+:root{--bg:#0b0b0e;--card:#16161c;--line:#262630;--txt:#f2f2f5;--mut:#8b8b99;--acc:#ffb300;--acc2:#ff4d4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}
+h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.tab.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi b{display:block;font-size:30px;color:var(--acc)}
+.kpi small{color:var(--mut)}
+button.btn{background:var(--acc);color:#111;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;margin:7px 0}
+.row .n{width:22px;color:var(--mut);text-align:right}
+.row .t{flex:0 0 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{flex:1;height:10px;background:#22222b;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.row .c{width:48px;text-align:right;color:var(--mut)}
+.months{display:flex;align-items:flex-end;gap:4px;height:130px;margin-top:8px}
+.months div{flex:1;background:linear-gradient(var(--acc),var(--acc2));border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.months div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:2px 6px;border-radius:6px;font-size:12px;white-space:nowrap}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+.duel button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:30px 12px;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.duel button:hover{border-color:var(--acc);color:var(--acc)}
+.vs{color:var(--mut);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+textarea,input[type=text]{width:100%;background:#101015;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit}
+.notes .it{border-top:1px solid var(--line);padding:10px 0}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
+.tl div{position:relative;margin:0 0 14px}
+.tl div::before{content:"";position:absolute;left:-23px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tl small{color:var(--mut)}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mut);font-size:12px}
+.note-box{border:1px dashed var(--acc);border-radius:12px;padding:12px;color:var(--mut)}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Mon QG <span>L2B</span></h1>
+  <div>
+    <button class="btn ghost" id="demo">Données de test</button>
+    <button class="btn" id="imp">Importer l'export Apple</button>
+    <input type="file" id="file" accept=".csv,.zip,.txt" style="display:none">
+  </div>
+</header>
+<p class="sub" id="status">Aucune donnée pour l'instant. Importe ton export Apple Music ou essaie les données de test.</p>
+
+<div class="tabs" id="tabs">
+  <button class="tab on" data-p="dash">Tableau de bord</button>
+  <button class="tab" data-p="duel">Duels</button>
+  <button class="tab" data-p="notes">Mes notes</button>
+  <button class="tab" data-p="frise">Frise</button>
+  <button class="tab" data-p="sync">Auto-sync</button>
+</div>
+
+<section id="dash"></section>
+<section id="duel" hidden></section>
+<section id="notes" hidden></section>
+<section id="frise" hidden></section>
+<section id="sync" hidden></section>
+
+<footer>Projet de fan non officiel. Tes données restent dans ton navigateur.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let plays=LS.get('l2b_plays',[]);   // [{t:titre, d:timestamp ms, s:secondes}]
+let elo=LS.get('l2b_elo',{});
+let notes=LS.get('l2b_notes',{});
+
+const DISCO=[
+ ['2017','Guette le flow','Premier titre du groupe (nov. 2017)'],
+ ['2020','Trahison','Le titre qui fait décoller L2B'],
+ ['2022','94 Bois / 94 Bois Vol. 2','Projets'],
+ ['2023','Plus comme avant','Premier album studio'],
+ ['2025','Nés pour briller (Books I à III)','Trilogie, avec le single Pélican'],
+ ['2025','Collaborations','Congolaise, Flying Blue, Bloqué, French Riviera'],
+ ['2026','Singles','Doucement, Bestie, Trophée']
+];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){cur+='"';i++} else q=false } else cur+=c }
+    else if(c=='"') q=true;
+    else if(c==','){row.push(cur);cur=''}
+    else if(c=='\n'||c=='\r'){ if(c=='\r'&&text[i+1]=='\n')i++; row.push(cur);cur=''; if(row.length>1||row[0]!=='')rows.push(row); row=[] }
+    else cur+=c;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows;
+}
+function importApple(text){
+  const rows=parseCSV(text);
+  if(rows.length<2) throw new Error('Fichier vide');
+  const h=rows[0].map(x=>x.toLowerCase().trim());
+  const find=(...keys)=>h.findIndex(x=>keys.some(k=>x.includes(k)));
+  const iSong=find('song name','track description','title');
+  const iArt=find('artist');
+  const iDate=find('event start timestamp','start timestamp','event timestamp','date');
+  const iDur=find('play duration milliseconds','play duration');
+  if(iSong<0) throw new Error('Colonne du titre introuvable. Utilise le fichier « Apple Music Play Activity.csv ».');
+  const out=[];
+  for(let r=1;r<rows.length;r++){
+    const x=rows[r];
+    const song=(x[iSong]||'').trim();
+    // Les lignes "Track Description" contiennent souvent "Artiste - Titre"
+    let title=song, artist=iArt>=0?(x[iArt]||''):'';
+    if(!artist && song.includes(' - ')){ [artist,title]=[song.split(' - ')[0],song.split(' - ').slice(1).join(' - ')] }
+    const hay=(artist+' '+song).toLowerCase();
+    if(!/\bl2b\b/.test(hay)) continue;
+    const dur=iDur>=0?Number(x[iDur])/1000:null;
+    if(dur!==null && dur>=0 && dur<30) continue; // ignore les écoutes de moins de 30 s
+    const d=iDate>=0?Date.parse(x[iDate]):NaN;
+    out.push({t:title,d:isNaN(d)?null:d,s:dur});
+  }
+  return out;
+}
+function demoData(){
+  const titles=[['Trahison',9],['Pélican',10],['Congolaise',5],['Flying Blue',4],['Bloqué',4],['French Riviera',3],['Guette le flow',2],['Doucement',3],['Bestie',2],['Trophée',2]];
+  const out=[];const now=Date.now();
+  titles.forEach(([t,w])=>{ const n=w*14; for(let i=0;i<n;i++){ out.push({t,d:now-Math.random()*Math.random()*300*864e5,s:150+Math.random()*60}) } });
+  return out;
+}
+
+/* ---------- Stats ---------- */
+function stats(){
+  const by={};let sec=0,first=null;
+  plays.forEach(p=>{by[p.t]=(by[p.t]||0)+1; sec+=p.s||180; if(p.d&&(first===null||p.d<first))first=p.d});
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const months={};
+  plays.forEach(p=>{ if(!p.d)return; const dt=new Date(p.d); const k=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); months[k]=(months[k]||0)+1});
+  return {by,top,sec,first,months,total:plays.length};
+}
+
+/* ---------- Rendu ---------- */
+function renderDash(){
+  const el=$('#dash');
+  if(!plays.length){el.innerHTML='<div class="card empty">Pas encore de données.<br>Clique sur « Données de test » pour voir à quoi ça ressemble.</div>';return}
+  const s=stats();
+  const max=s.top[0][1];
+  const mk=Object.keys(s.months).sort();
+  const mmax=Math.max(...mk.map(k=>s.months[k]),1);
+  el.innerHTML=`
+  <div class="grid">
+    <div class="card kpi"><b>${s.total}</b><small>écoutes L2B</small></div>
+    <div class="card kpi"><b>${Math.round(s.sec/3600)} h</b><small>de L2B</small></div>
+    <div class="card kpi"><b>${s.top.length}</b><small>titres différents</small></div>
+    <div class="card kpi"><b>${s.first?new Date(s.first).toLocaleDateString('fr-FR',{month:'short',year:'numeric'}):'?'}</b><small>première écoute</small></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Ton top titres</h3>
+    ${s.top.slice(0,10).map(([t,c],i)=>`<div class="row"><span class="n">${i+1}</span><span class="t">${esc(t)}</span><span class="bar"><i style="width:${c/max*100}%"></i></span><span class="c">${c}</span></div>`).join('')}
+  </div>
+  <div class="card"><h3 style="margin:0">Écoutes par mois</h3>
+    <div class="months">${mk.map(k=>`<div style="height:${s.months[k]/mmax*100}%" data-t="${k} : ${s.months[k]}"></div>`).join('')}</div>
+    <small style="color:var(--mut)">${mk[0]||''} → ${mk[mk.length-1]||''}</small>
+  </div>`;
+}
+let pair=null;
+function titles(){return [...new Set(plays.map(p=>p.t))]}
+function newPair(){
+  const t=titles(); if(t.length<2){pair=null;return}
+  const a=t[Math.floor(Math.random()*t.length)];let b;
+  do{b=t[Math.floor(Math.random()*t.length)]}while(b===a);
+  pair=[a,b];
+}
+function renderDuel(){
+  const el=$('#duel');
+  if(titles().length<2){el.innerHTML='<div class="card empty">Il faut au moins 2 titres.</div>';return}
+  if(!pair)newPair();
+  const rank=Object.entries(elo).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=`<div class="card"><p style="margin-top:0;color:var(--mut)">Lequel tu préfères ?</p>
+   <div class="duel"><button data-w="0">${esc(pair[0])}</button><span class="vs">VS</span><button data-w="1">${esc(pair[1])}</button></div>
+   <p style="text-align:center"><button class="btn ghost" id="skip">Passer</button></p></div>
+   <div class="card"><h3 style="margin-top:0">Ton vrai classement</h3>
+   ${rank.length?rank.map(([t,v],i)=>`<div class="row"><span class="n">${i+1}</span><span class="t" style="flex:1">${esc(t)}</span><span class="c">${Math.round(v)}</span></div>`).join(''):'<div class="empty">Fais quelques duels.</div>'}
+   </div>`;
+  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{
+    const w=pair[+b.dataset.w],l=pair[1-b.dataset.w];
+    const rw=elo[w]??1000,rl=elo[l]??1000;
+    const ew=1/(1+Math.pow(10,(rl-rw)/400));
+    elo[w]=rw+32*(1-ew); elo[l]=rl-32*(1-ew);
+    LS.set('l2b_elo',elo); newPair(); renderDuel();
+  });
+  $('#skip').onclick=()=>{newPair();renderDuel()};
+}
+function renderNotes(){
+  const el=$('#notes');
+  const t=titles();
+  if(!t.length){el.innerHTML='<div class="card empty">Importe des données pour noter tes titres.</div>';return}
+  const by=stats().by;
+  el.innerHTML='<div class="card notes">'+t.sort((a,b)=>by[b]-by[a]).map(x=>{
+    const n=notes[x]||{r:0,m:''};
+    return `<div class="it"><b>${esc(x)}</b> <span class="pill">${by[x]} écoutes</span>
+    <div>${[1,2,3,4,5].map(i=>`<span data-t="${esc(x)}" data-r="${i}" style="cursor:pointer;font-size:20px;color:${i<=n.r?'var(--acc)':'#444'}">★</span>`).join('')}</div>
+    <textarea rows="2" data-t="${esc(x)}" placeholder="Ton souvenir, ton mood, ta phrase préférée...">${esc(n.m)}</textarea></div>`}).join('')+'</div>';
+  el.querySelectorAll('[data-r]').forEach(s=>s.onclick=()=>{const k=s.dataset.t;notes[k]={...(notes[k]||{m:''}),r:+s.dataset.r};LS.set('l2b_notes',notes);renderNotes()});
+  el.querySelectorAll('textarea').forEach(a=>a.oninput=()=>{const k=a.dataset.t;notes[k]={...(notes[k]||{r:0}),m:a.value};LS.set('l2b_notes',notes)});
+}
+function renderFrise(){
+  $('#frise').innerHTML='<div class="card"><div class="tl">'+DISCO.map(([y,t,d])=>`<div><b>${y}</b> · ${esc(t)}<br><small>${esc(d)}</small></div>`).join('')+'</div><small style="color:var(--mut)">Repères tirés de sources publiques (NRJ, Fnac, Apple Music, TIDAL). À compléter par toi.</small></div>';
+}
+function renderSync(){
+  $('#sync').innerHTML=`<div class="card"><h3 style="margin-top:0">Synchronisation automatique</h3>
+  <p>Apple ne propose aucun export automatique. La seule voie live est <b>MusicKit</b> (compte développeur Apple à 99 $/an), qui donne tes écoutes récentes et que l'appli utiliserait pour compléter ton historique en continu.</p>
+  <div class="note-box">Pour l'instant : demande un export sur privacy.apple.com (Apple Media Services), puis importe le fichier <i>Apple Music Play Activity.csv</i>. Tu peux le refaire chaque mois : les nouvelles écoutes sont ajoutées sans doublons.</div>
+  <p><span class="pill">À venir</span> connexion MusicKit si tu prends le compte développeur.</p>
+  <p><button class="btn ghost" id="reset">Effacer toutes mes données</button></p></div>`;
+  $('#reset').onclick=()=>{ if(confirm('Tout effacer ?')){plays=[];elo={};notes={};['l2b_plays','l2b_elo','l2b_notes'].forEach(k=>localStorage.removeItem(k));refresh()}};
+}
+function refresh(){
+  $('#status').textContent=plays.length?`${plays.length} écoutes de L2B chargées.`:"Aucune donnée pour l'instant. Importe ton export Apple Music ou essaie les données de test.";
+  renderDash();renderDuel();renderNotes();renderFrise();renderSync();
+}
+function merge(list){
+  const seen=new Set(plays.map(p=>p.t+'|'+p.d));
+  list.forEach(p=>{const k=p.t+'|'+p.d; if(p.d===null||!seen.has(k)){plays.push(p);seen.add(k)}});
+  LS.set('l2b_plays',plays);
+}
+
+/* ---------- Événements ---------- */
+$('#tabs').onclick=e=>{
+  const b=e.target.closest('.tab'); if(!b)return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['dash','duel','notes','frise','sync'].forEach(id=>$('#'+id).hidden=id!==b.dataset.p);
+};
+$('#demo').onclick=()=>{plays=demoData();LS.set('l2b_plays',plays);pair=null;refresh()};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    if(f.name.endsWith('.zip')) throw new Error('Dézippe d\'abord et choisis « Apple Music Play Activity.csv ».');
+    const list=importApple(await f.text());
+    if(!list.length) throw new Error('Aucune écoute de L2B trouvée dans ce fichier.');
+    merge(list); pair=null; refresh();
+  }catch(err){ alert(err.message) }
+  e.target.value='';
+};
+refresh();
+</script>
+</body>
+</html>
