@@ -66,25 +66,33 @@ function renderChat(){
 const ST={titre:null,studio:null,beat:null,qui:['KLN','iDS','D2'],n:1,avis:null};
 function renderStudio(){
  const dispo=M.titresDispos(S).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='programme');
- if(!dispo.find(t=>t.id===ST.titre))ST.titre=dispo[0]&&dispo[0].id;
+ if(!dispo.find(t=>t.id===ST.titre))ST.titre=dispo[0]&&dispo[0].id;window._stDispo=dispo;
  const studios=M.studiosDispos(S);if(!studios.find(s=>s.nom===ST.studio))ST.studio=studios[0].nom;
  const beats=M.beatmakersDispos(S);if(!beats.find(b=>b.nom===ST.beat))ST.beat=beats[0].nom;
  const st=studios.find(s=>s.nom===ST.studio),bm=beats.find(b=>b.nom===ST.beat),ts=ST.titre&&S.titres[ST.titre];
- const h=Math.max(st.heures_min||2,3),prix=st.prix_h*h*ST.n+(ts&&ts.beat===bm.nom?0:bm.prix);
- document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;const sc=M.scolarite(S);
- put('stuPlace',esc(st.nom)+' · '+esc((st.adresse||'').split(',').pop().trim()));put('stuTitle',ST.titre?esc(T(ST.titre).titre):'Aucun titre');
+ ST.n=1;const h=Math.max(st.heures_min||2,3),prixJour=st.prix_h*h,prixBeat=ts&&ts.beat?0:bm.prix,prix=prixJour+prixBeat;
+ document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;
+ put('stuPlace',esc(st.nom.replace(' (micro USB)',''))+' · '+(st.prix_h?st.prix_h+' €/h'+(st.estime?' (estimé)':'')+' · '+h+' h par journée':'gratuit'));put('stuTitle',ST.titre?esc(T(ST.titre).titre):'Aucun son à enregistrer');
+ if(!ST.titre){put('stuSheet','<p class="vide">Tous les sons du moment sont sortis ou programmés. De nouveaux sons arrivent avec le temps.</p>');return}
+ const q=ts?ts.q:0,niv=q<35?['Maquette','#ff453a']:q<50?['Brouillon','#ff9f0a']:q<65?['Propre','#ffd60a']:q<78?['Fort','#30d158']:['Tube en puissance','#0a84ff'];
+ const jours=S.semaine.creneaux,autres=dispo.filter(t=>t.id!==ST.titre);
  put('stuSheet',`
-  <div class="lbl">Le son</div>${chips('titre',dispo.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.seances} séance${x.seances>1?'s':''}</small>`:'')]}),ST.titre)}
-  <div class="li"><span style="color:#fff">${esc(st.nom.replace(' (micro USB)',''))}</span><span>${st.prix_h?st.prix_h+' €/h'+(st.estime?' (estimé)':'')+' · '+h+' h':'gratuit'}</span></div>${PHOTO[st.nom]?'':'<small class="mut">Photo d\'illustration</small>'}
-  <div class="lbl">Prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}
+  <div class="card son"><div class="sonT">${esc(T(ST.titre).titre)}</div>${ts?`<div style="display:flex;justify-content:space-between;align-items:baseline"><b>Où en est le son</b><span style="color:${niv[1]};font-weight:700">${niv[0]}</span></div>
+   <div class="qbar"><i style="width:${Math.max(4,q)}%;background:${niv[1]}"></i></div>
+   <div class="mut" style="font-size:12.5px">${ts.seances} journée${ts.seances>1?'s':''} de studio · prod ${esc(ts.beat)}</div>`
+   :`<b>Pas encore enregistré</b><div class="mut" style="font-size:13px;margin-top:2px">Une journée de studio pour l'enregistrer. Ensuite tu pourras le sortir, ou le retravailler pour l'améliorer.</div>`}</div>
+  <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts?esc(M.avisDA(q)):'Choisis la prod et qui pose dessus, et on y va.'}</p></div></div>
+  ${ts?'':`<div class="lbl">La prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}`}
   <div class="lbl">Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
-  <div class="lbl">Séances · ${S.semaine.creneaux} jour${S.semaine.creneaux>1?'s':''} de musique restant${S.semaine.creneaux>1?'s':''}${sc.fini?'':' · '+(sc.examen||(M.enVacances(S)?'vacances':sc.classe+' : cours la semaine'))}</div>${seg('n',[[1,'1 séance'],[2,'2 séances'],[3,'3 séances']],ST.n)}
-  <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts&&ts.seances?esc(M.avisDA(ts.q)):'On attaque quand tu veux. '+esc(st.note||'')}</p></div></div>
-  <div class="row2"><div class="btn" id="stuGo">Enregistrer · ${eu0(prix)}</div>${ts&&ts.etat==='pret'?'<div class="btn gray" id="stuRel">Préparer la sortie ›</div>':''}</div>
-  <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prods : estimations de marché.</p>`);
+  <div class="mut" style="font-size:12.5px;margin:10px 2px 0">${jours} jour${jours>1?'s':''} de musique restant${jours>1?'s':''} cette semaine</div>
+  ${ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">Le retravailler · 1 jour · ${prixJour?eu0(prixJour):'gratuit'}</div>`
+   :`<div class="btn" id="stuGo" style="margin-top:8px">Enregistrer le son · 1 jour · ${prix?eu0(prix):'gratuit'}</div>`}
+  ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
+  <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prix des prods : estimations de marché.</p>`);
 }
-function studioAction(){const r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:ST.n});
- if(!r.ok){wtoast(esc(r.msg));return}sauver();wtoast(`${ST.n} séance${ST.n>1?'s':''} · −${eu0(r.cout)} · DA : « ${esc(r.msg)} »`);renderStudio();majMonde();window.apresStudio&&apresStudio()}
+function studioAction(){const deja=S.titres[ST.titre],r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:1});
+ if(!r.ok){wtoast(esc(r.msg));return}sauver();wtoast(`${deja&&deja.seances>1?'Son retravaillé':'Son enregistré'} · ${r.cout?'−'+eu0(r.cout):'gratuit'}`);renderStudio();majMonde();window.apresStudio&&apresStudio();
+ const sh=document.querySelector('#wStudio .sheet');if(sh)sh.scrollTop=0}
 /* ---------- Sortie ---------- */
 const RL={titre:null,clip:'Au téléphone',teaser:true,tiktok:true,promo:0};
 function renderRelease(){
@@ -96,7 +104,7 @@ function renderRelease(){
  const deja=S.sorties.some(x=>x.t===S.t),fri=M.vendredi(S);
  put('relBody',navb('streams','Sortie')+`
   <div class="cover" style="background-image:url(https://i.ytimg.com/vi/${t.id}/hqdefault.jpg)"></div>
-  <div style="text-align:center"><b style="font-size:20px">${esc(t.titre)}</b><div class="mut">L2B · ${ts.seances} séance${ts.seances>1?'s':''} · ${esc(ts.beat||'')}</div></div>
+  <div style="text-align:center"><b style="font-size:20px">${esc(t.titre)}</b><div class="mut">L2B · ${ts.seances} journée${ts.seances>1?'s':''} de studio · ${esc(ts.beat||'')}</div></div>
   ${chips('rtitre',prets.map(x=>[x.id,esc(T(x.id).titre)]),RL.titre)}
   <div class="card">
    <div class="li"><span style="color:#fff">Date</span><span>vendredi ${fri.getUTCDate()} ${MOISL[fri.getUTCMonth()]} · 00:00</span></div>

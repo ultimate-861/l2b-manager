@@ -96,7 +96,7 @@ function appliquer(S,e){if(!e)return;const M=S.membres;
  if(e.journal)journal(S,e.journal,e.reel)}
 function beatmakersDispos(S){const y=annee(S);return DATA().beatmakers.filter(b=>b.des<=y+.5&&(b.nom!=='Dany Synthé'||S.producteurs.includes('Dany Synthé')))}
 function realsDispos(S){const y=annee(S);return DATA().reals.filter(r=>r.des<=y+.5)}
-function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. Une séance de plus ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
+function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. On le retravaille une fois ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
 
 /* ---------- ACTIONS ---------- */
 function seance(S,{titreId,studio,beat,qui,seances}){
@@ -114,8 +114,8 @@ function seance(S,{titreId,studio,beat,qui,seances}){
  const ms=membresQui(S,qui);
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=27+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
-  ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.75),0,100);ts.seances++;
+  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
+  ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.92),0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
  S.semaine.creneaux-=seances;ts.etat='pret';
@@ -129,14 +129,14 @@ function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S
  for(let i=0;i<N;i++){const p=calculPic(S,t,ts,opts,true);const k=p.peak/Math.max(1,attendu(S));if(p.viral)viral++;else if(k>1.6)hit++;else if(k<.55)flop++}
  S.rng=save;const f=x=>r0(x/N*100);const v=f(viral),h=f(hit),fl=f(flop);return {flop:fl,correct:100-v-h-fl,hit:h,viral:v}}
 /* Pic d'un son « moyen » (attrait 0,27, sans options) avec la même formule que calculPic : référence du flop/hit */
-function attendu(S){const a=.27;return S.fans*(1+2.5*a)+1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
+function attendu(S){const a=.27;return S.fans*(1+2.5*a)+1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
 
 function calculPic(S,t,ts,o,essai){
  const R=realsDispos(S).find(x=>x.nom===o.clip)||{bonus:0,prix:0};
  const pot=potentielReel(t);
  const a=clamp(Math.pow(clamp((ts.q-30)/55,0,1.2),1.15)*(0.55+0.45*pot)+gauss(S)*.08,0.02,1.25);   // attrait du son
  const fanStreams=S.fans*(1+2.5*a);
- let reach=1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
+ let reach=1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
  reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
  if(t.feat)reach*=1.35;
  const clash=o.clash||0;reach*=1-clash*.3;
