@@ -274,9 +274,91 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 #bilan{background:radial-gradient(70% 40% at 50% 0%,rgba(255,214,10,.18),transparent 70%),#000}
 .offre .li{padding:7px 0;font-size:14.5px}
 .chance{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 8px}
+
+/* ---------- Monde ---------- */
+#world{position:fixed;inset:0;background:#202326;overflow:hidden}
+#map{position:absolute;inset:0;overflow:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;cursor:grab}#map::-webkit-scrollbar{display:none}
+#mapIn{position:relative}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:2}
+.pin .b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.55);position:relative;transition:transform .15s}
+.pin:active .b{transform:scale(.88)}
+.pin small{margin-top:4px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000,0 0 8px #000,0 0 3px #000;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.pin.p-quartier .b{width:46px;height:46px;font-size:22px}.pin.p-quartier small{font-size:13px}
+.pin.lock{opacity:.5;z-index:1}.pin.lock .b{width:26px;height:26px;font-size:11px;background:#3a3a3c!important;border-width:1.5px}
+.pin .n{position:absolute;top:-7px;right:-9px;min-width:20px;height:20px;padding:0 5px;background:#ff3b30;border-radius:10px;font-size:11.5px;font-weight:800;display:grid;place-items:center;border:2px solid #202326;animation:pulse 1.3s ease-in-out infinite}
+.pin .n.g{background:#0a84ff;animation:none;font-size:10px}
+@keyframes pulse{50%{transform:scale(1.22)}}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:20;pointer-events:none;align-items:flex-start}
+.hcard{pointer-events:auto;background:rgba(22,22,26,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;padding:9px 12px;border:1px solid rgba(255,255,255,.08)}
+#hudMain{flex:1;min-width:0}#hudDate{font-weight:700;font-size:15px}#hudSco{font-size:12.5px;color:#aeaeb2;margin-top:1px}
+#hudJours{font-size:12px;margin-top:5px;display:flex;gap:4px;align-items:center}#hudJours span{margin-right:4px}#hudJours i{width:11px;height:11px;border-radius:50%;background:#3a3a3c;display:inline-block}#hudJours i.on{background:#30d158}
+#hudArgent{font-weight:800;font-size:16px;text-align:right}
+.mapbtns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 92px);display:flex;flex-direction:column;gap:6px;z-index:20}
+.mapbtns div{background:rgba(22,22,26,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:600;cursor:pointer;text-align:center}
+#bar{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:12px;right:12px;display:flex;gap:10px;z-index:20;max-width:520px;margin:0 auto}
+#finSem{flex:1;background:#0a84ff;border-radius:16px;padding:15px;text-align:center;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#finSem:active,#telBtn:active{transform:scale(.97)}
+#telBtn{width:60px;background:rgba(22,22,26,.9);backdrop-filter:blur(20px);border-radius:16px;display:grid;place-items:center;position:relative;cursor:pointer;border:1px solid rgba(255,255,255,.1)}
+#telBadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b30;font-size:12px;font-weight:700;display:grid;place-items:center}
+#wtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translate(-50%,-10px);max-width:min(92vw,460px);background:rgba(40,40,44,.95);backdrop-filter:blur(20px);border-radius:16px;padding:11px 15px;font-size:14px;line-height:1.35;z-index:60;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#wtoast.show{opacity:1;transform:translate(-50%,0)}
+#world #week{position:fixed;z-index:70}
+/* Scène */
+#scene,#wStudio{position:fixed;inset:0;z-index:30;display:none;background:#000;overflow:hidden}
+#scene.on,#wStudio.on{display:block;animation:scin .35s ease}
+@keyframes scin{from{opacity:0}to{opacity:1}}
+#scBg{position:absolute;inset:-4%;background-size:cover;background-position:center;animation:kb 22s ease-in-out infinite alternate}
+.sc-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.05) 28%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.92) 100%)}
+.sc-top{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;right:14px;display:flex;align-items:flex-start;gap:12px;z-index:3}
+.sc-back{background:rgba(30,30,34,.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px;padding:8px 14px;font-weight:600;font-size:15px;cursor:pointer;flex:none}
+.sc-top b{display:block;font-size:22px;font-weight:800;line-height:1.1;text-shadow:0 2px 10px #000}.sc-top small{color:rgba(255,255,255,.8);font-size:12.5px;text-shadow:0 1px 6px #000}
+#scPanel{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow-y:auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);scrollbar-width:none;max-width:560px;margin:0 auto}#scPanel::-webkit-scrollbar{display:none}
+.sc-p{font-size:15px;line-height:1.4;margin:0 2px 12px;text-shadow:0 1px 6px #000}
+.dl{display:flex;gap:9px;align-items:flex-end;margin-bottom:10px;animation:dlin .3s ease}
+@keyframes dlin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dl .bb{background:rgba(38,38,42,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px 18px 18px 6px;padding:9px 13px;font-size:15.5px;line-height:1.35;max-width:82%}
+.dl .bb small{display:block;font-size:12px;font-weight:700;margin-bottom:1px}
+.dl.nar{display:block;font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.92);font-style:italic;background:rgba(0,0,0,.45);border-radius:14px;padding:10px 13px}
+.dl.me{justify-content:flex-end}.dl.me .bb{background:#0a84ff;border-radius:18px 18px 6px 18px}
+.tap{text-align:center;font-size:12.5px;color:rgba(255,255,255,.6);padding:6px;animation:pulse2 1.6s infinite}@keyframes pulse2{50%{opacity:.35}}
+.chs{display:flex;flex-direction:column;gap:8px;margin-top:6px;animation:dlin .3s ease}
+.ch{background:rgba(255,255,255,.13);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.3;cursor:pointer;margin-bottom:8px}
+.chs .ch{margin:0}.ch small{display:block;color:rgba(255,255,255,.6);font-size:12px;margin-top:2px}
+.ch:active{background:rgba(255,255,255,.25)}.ch.dis{opacity:.4;pointer-events:none}
+.res{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.res span{background:rgba(0,0,0,.55);border-radius:10px;padding:4px 9px;font-size:13px;font-weight:600}.res .reel{color:#30d158}
+#wStudio .sheet{max-width:560px;margin:0 auto}
+#wStudio .scene-title{top:calc(env(safe-area-inset-top) + 58px)}
+#stuBack{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;z-index:5}
+/* Téléphone */
+#phoneWrap{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,calc(.55*var(--bd,1)))}
+#phoneWrap.off{display:none}
+#rangeBtn{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:90;background:rgba(60,60,66,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:14px;padding:5px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+body.mob #phoneWrap{display:block;background:#000}body.mob #phoneWrap.off{display:none}
+body.mob #rangeBtn{top:calc(env(safe-area-inset-top) + 13px);padding:4px 11px;font-size:12px}
+/* Dossier */
+.fico{width:60px;height:60px;border-radius:14px;background:rgba(255,255,255,.22);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:grid;grid-template-columns:repeat(3,13px);gap:4px;padding:8px;align-content:start;justify-content:center}
+.fico>div{box-shadow:none!important;border-radius:3px!important}
+#folder{position:absolute;inset:0;z-index:70;display:none;background:rgba(0,0,0,calc(.35*var(--o,1)));backdrop-filter:blur(calc(24px*var(--o,1)));-webkit-backdrop-filter:blur(calc(24px*var(--o,1)))}
+#folder.on{display:block}
+.fd-t{position:absolute;top:150px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;opacity:var(--o,1)}
+.fd-p{position:absolute;left:28px;right:28px;top:210px;background:rgba(255,255,255,.16);border-radius:36px;padding:22px 14px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:20px;justify-items:center}
+.fd-p .app span{font-size:11px;max-width:84px;text-align:center;line-height:1.15;white-space:normal}
+.pfh{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#000),#000);padding:62px 16px 14px}
+.pfh .bk{color:#fff;opacity:.85;cursor:pointer}.pfh b{font-size:19px}
 </style>
 <body>
 <!--DONNEES--><!--MOTEUR-->
+<div id="world">
+ <div id="map"><div id="mapIn"></div></div>
+ <div id="hud"><div class="hcard" id="hudMain"><div id="hudDate"></div><div id="hudSco"></div><div id="hudJours"></div></div><div class="hcard"><small class="mut" style="font-size:11px">Compte L2B</small><div id="hudArgent"></div></div></div>
+ <div class="mapbtns"><div id="recentre">🏠 Quartier</div><div id="versParis">🗼 Paris</div></div>
+ <div id="bar"><div id="finSem">Fin de la semaine ›</div><div id="telBtn"><svg width="22" height="34" viewBox="0 0 22 34"><rect x="1.5" y="1.5" width="19" height="31" rx="4.5" fill="none" stroke="#fff" stroke-width="2.2"/><rect x="7.5" y="4.5" width="7" height="2.2" rx="1.1" fill="#fff"/></svg><div id="telBadge"></div></div></div>
+ <div id="scene"><div id="scBg"></div><div class="sc-shade"></div><div class="sc-top"><div class="sc-back" id="scBack">‹ Carte</div><div><b id="scT"></b><small id="scS"></small></div></div><div id="scPanel"></div></div>
+ <div id="wStudio"><div class="photo-bg ph kb" id="stuBg"></div><div class="shade"></div><div class="sc-back" id="stuBack">‹ Carte</div><div class="scene-title"><small id="stuPlace"></small><b id="stuTitle"></b></div><div class="sheet"><div class="grab"></div><div id="stuSheet"></div></div></div>
+ <div id="week" class="ph" style="background-image:url({{rue-banlieue-nuit}})"><div class="shade"></div><div class="t"><small>BOIS-L'ABBÉ · CHAMPIGNY</small><b id="wkT">Semaine 5</b><p id="wkP">Février 2020. Le groupe se remet au travail.</p></div></div>
+ <div id="wtoast"></div>
+</div>
+<div id="phoneWrap" class="off"><div id="rangeBtn">⌄ Ranger le téléphone</div>
 <div class="stage" id="stage"><div class="phone"><div class="screen" id="screen">
 <div class="island"></div>
 <div class="status" id="status"><span id="clock"></span><div class="r" id="sbar"></div></div>
@@ -313,13 +395,11 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
   </div>
   <div class="grid" id="grid"></div>
  </div>
- <div class="pill" id="nextWeek">Semaine suivante ›</div>
  <div class="dock" id="dock"></div>
 </section>
 
 <section class="scr" id="msglist"><div class="pad"><div class="navb"><span class="bk" data-go="home">‹ Accueil</span><span>✎</span></div><h2 class="h2">Messages</h2><div id="convs"></div></div></section>
 <section class="scr" id="chat"><div class="chat-h" id="chatH"></div><div class="msgs" id="chatMsgs"></div></section>
-<section class="scr" id="studio"><div class="photo-bg ph kb" id="stuBg"></div><div class="shade"></div><div class="scene-title"><small id="stuPlace"></small><b id="stuTitle"></b></div><div class="sheet"><div class="grab"></div><div id="stuSheet"></div></div></section>
 <section class="scr" id="release"><div class="pad" id="relBody"></div></section>
 <section class="scr" id="streams"><div class="pad" id="stBody"></div></section>
 <section class="scr" id="insta"><div class="pad" id="instaBody"></div></section>
@@ -331,13 +411,20 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 <section class="scr" id="photos"><div class="pad" id="phBody"></div></section>
 <section class="scr" id="yt"><div class="pad" id="ytBody"></div></section>
 <section class="scr" id="reglages"><div class="pad" id="rgBody"></div></section>
+<section class="scr" id="pf-spotify"><div id="pfspotifyBody"></div></section>
+<section class="scr" id="pf-apple"><div id="pfappleBody"></div></section>
+<section class="scr" id="pf-deezer"><div id="pfdeezerBody"></div></section>
+<section class="scr" id="pf-amazon"><div id="pfamazonBody"></div></section>
+<section class="scr" id="pf-ytmusic"><div id="pfytmusicBody"></div></section>
+<section class="scr" id="pf-ytstudio"><div id="pfytstudioBody"></div></section>
 <section class="scr" id="bilan"><div id="bilBody"></div></section>
 <section class="scr" id="bank"><div id="bkBody"></div></section>
 <section class="scr" id="soon"><div class="pad" style="text-align:center;padding-top:200px"><div id="soonIc" style="display:flex;justify-content:center;margin-bottom:12px"></div><b style="font-size:20px" id="soonT"></b><p class="mut" style="font-size:14px;margin-top:6px">Pas d'appel pour l'instant. Tout passe par Messages.</p></div></section>
 
-<div id="week" class="ph" style="background-image:url({{rue-banlieue-nuit}})"><div class="shade"></div><div class="t"><small>BOIS-L'ABBÉ · CHAMPIGNY</small><b id="wkT">Semaine 5</b><p id="wkP">Février 2020. Le groupe se remet au travail.</p></div></div>
 <div class="home-ind" id="homeInd"></div>
+<div id="folder"></div>
 </div></div></div>
+</div>
 <script>
 /* ---------- Icônes iOS ---------- */
 let UID=0;
@@ -368,19 +455,23 @@ const ICONS={
 function icon(k,size){const u='g'+(UID++);const [defs,glyph]=ICONS[k](u);return `<div style="width:${size}px;height:${size}px;border-radius:${size*.225}px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35);flex:none"><svg viewBox="0 0 24 24" width="${size}" height="${size}" style="display:block"><defs>${defs}<linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="24" height="24" fill="url(#${u})"/><g transform="translate(2.4 2.4) scale(.8)">${glyph}</g><rect width="24" height="24" fill="url(#${u}h)"/></svg></div>`}
 document.querySelectorAll('i[data-ic]').forEach(e=>e.outerHTML=icon(e.dataset.ic,+e.dataset.s));
 
-const APPS=[['insta','Instagram','insta',0],['tiktok','TikTok','tiktok',0],['youtube','YouTube','yt',0],['snap','Snapchat','snap',0],['studio','Studio','studio',0],['billet','Billetterie','concert',0],['contrats','Contrats','contract',0],['agenda','Agenda','agenda',0],['photos','Journal','photos',0],['spotify','Spotify','streams',0],['reglages','Réglages','reglages',0]];
+ICONS.amazon=u=>[lin(u,'#2fd5f0','#1173ff'),'<path d="M7 9.6l5 2.4 5-2.4M12 12v5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M6.4 15.6c3.4 2.4 7.8 2.4 11.2 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>'];
+ICONS.ytmusic=u=>[lin(u,'#ff2d2d','#d50000'),'<circle cx="12" cy="12" r="6.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.3 9.4v5.2l4.4-2.6z" fill="#fff"/>'];
+ICONS.distrib=u=>[lin(u,'#5b5bf7','#2d1fa8'),'<path d="M12 4.5v9M8.2 8.3L12 4.5l3.8 3.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5v2.6c0 .8.6 1.4 1.4 1.4h11.2c.8 0 1.4-.6 1.4-1.4v-2.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>'];
+ICONS.ytstudio=u=>[lin(u,'#ffffff','#f1f1f1'),'<path d="M12 4.2l1.3 2.2 2.5-.4.4 2.5 2.2 1.3-1.1 2.2 1.1 2.2-2.2 1.3-.4 2.5-2.5-.4L12 19.8l-1.3-2.2-2.5.4-.4-2.5-2.2-1.3 1.1-2.2-1.1-2.2 2.2-1.3.4-2.5 2.5.4z" fill="#ff0033"/><path d="M10.6 9.6v4.8l4-2.4z" fill="#fff"/>'];
+const APPS=[['insta','Instagram','insta',0],['tiktok','TikTok','tiktok',0],['youtube','YouTube','yt',0],['snap','Snapchat','snap',0],['billet','Billetterie','concert',0],['contrats','Contrats','contract',0],['agenda','Agenda','agenda',0],['photos','Journal','photos',0],['reglages','Réglages','reglages',0]];
 const app=([k,n,go,b],lab=true)=>`<div class="app" data-go="${go}" data-ick="${k}">${icon(k,60)}${b?`<div class="badge">${b}</div>`:''}${lab?`<span>${n}</span>`:''}</div>`;
 document.getElementById('grid').innerHTML=APPS.map(a=>app(a)).join('');
 const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
 document.getElementById('sbar').innerHTML=sb;
 
-document.getElementById('dock').innerHTML=[['phone','Téléphone','soon:Téléphone',0],['messages','Messages','msglist',0],['streams','Streams','streams',0],['banque','Banque','bank',0]].map(a=>app(a,false)).join('');
+document.getElementById('dock').innerHTML=[['phone','Téléphone','soon:Téléphone',0],['messages','Messages','msglist',0],['distrib','Distrib','streams',0],['banque','Banque','bank',0]].map(a=>app(a,false)).join('');
 
 /* ---------- Navigation façon iOS : ressorts, ouverture depuis l'icône, gestes ---------- */
 const $=s=>document.querySelector(s);
 const SCREEN=document.getElementById('screen');
 let cur='lock', busy=null, dragged=false;
-const PARENT={chat:'msglist',release:'studio'};
+const PARENT={chat:'msglist',release:'streams'};
 const ROOT=id=>PARENT[id]||id;
 const scr=id=>document.getElementById(id);
 const W=()=>SCREEN.clientWidth, H=()=>SCREEN.clientHeight;
@@ -543,11 +634,12 @@ SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 /*INTERFACE*/
 renderLock();renderHome();setClock('lock');
+/*MONDE*/
 /* Mise à l'échelle pour tenir dans la fenêtre */
 function fit(){const st=$('#stage'),ph=st.firstElementChild,W=innerWidth,H=innerHeight,mob=W<600;
  document.body.classList.toggle('mob',mob);
  if(mob){/* plein écran : largeur et hauteur réelles de l'écran ; on ne réduit que si l'écran est trop petit */const s=Math.min(1,W/360,H/720);ph.style.width=(W/s)+'px';ph.style.height=(H/s)+'px';st.style.left='0';st.style.transform=`scale(${s})`}
- else{ph.style.height='';ph.style.width='';st.style.left='';const s=Math.min(1.35,(H-24)/868,(W-24)/414);st.style.transform=`scale(${s})`}}
+ else{ph.style.height='';ph.style.width='';st.style.left='';const s=Math.min(1.35,(H-64)/868,(W-24)/414);st.style.transform=`scale(${s})`}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
 </script>
 </body>

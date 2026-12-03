@@ -16,7 +16,8 @@ def photo(name):
 def construire(src, out):
     html = lire(src)
     if '/*INTERFACE*/' in html: html = html.replace('/*INTERFACE*/', lire('interface.js'))
-    noms = sorted(set(re.findall(r'\{\{([a-z0-9-]+)\}\}', html)))
+    if '/*MONDE*/' in html: html = html.replace('/*MONDE*/', lire('monde.js'))
+    noms = sorted(set(re.findall(r'\{\{([a-z0-9/-]+)\}\}', html)))
     for n in noms: html = html.replace('{{%s}}' % n, photo(n))
     for marque, f in (('<!--CATALOGUE-->', 'catalogue.js'), ('<!--DONNEES-->', 'donnees.js'), ('<!--MOTEUR-->', 'moteur.js')):
         if marque in html: html = html.replace(marque, '<script>%s</script>' % lire(f).replace('</script', '<\\/script'))

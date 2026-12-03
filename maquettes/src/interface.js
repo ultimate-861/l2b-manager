@@ -22,20 +22,21 @@ function semLabel(){return 'Sem. du '+M.libSemaine(S)}
 function seg(name,opts,val){return `<div class="seg" data-name="${name}">${opts.map(o=>`<div data-v="${esc(o[0])}" class="${String(o[0])===String(val)?'on':''}">${o[1]}</div>`).join('')}</div>`}
 function chips(name,opts,val){return `<div class="chips" data-name="${name}">${opts.map(o=>`<div data-v="${esc(o[0])}" class="${String(o[0])===String(val)?'on':''}${o[2]?' dis':''}">${o[1]}</div>`).join('')}</div>`}
 function bar(p,col){return `<div class="pbar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${col||'var(--blue)'}"></i></div>`}
-function navb(back,title,right){return `<div class="navb"><span class="bk" data-go="${back}">‹ ${back==='home'?'Accueil':back==='msglist'?'Messages':back==='studio'?'Studio':'Retour'}</span><b>${title}</b><span>${right||''}</span></div>`}
+function navb(back,title,right){return `<div class="navb"><span class="bk" data-go="${back}">‹ ${back==='home'?'Accueil':back==='msglist'?'Messages':back==='streams'?'Distrib':'Retour'}</span><b>${title}</b><span>${right||''}</span></div>`}
 function put(id,html){document.getElementById(id).innerHTML=html}
 
 /* ---------- Écran verrouillé ---------- */
-const APPNOTIF={messages:['messages','msglist'],streams:['streams','streams'],agenda:['agenda','agenda'],banque:['banque','bank'],contrats:['contrats','contract']};
+const APPNOTIF={messages:['messages','msglist'],streams:['distrib','streams'],agenda:['agenda','agenda'],banque:['banque','bank'],contrats:['contrats','contract']};
 function renderLock(){
  put('lkDate',dateLongue());
  const N=S.notifs.slice(-4).reverse();
- put('lkNotifs',N.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages;return `<div class="notif" data-go="${a[1]}">${icon(a[0],38)}<div class="tx"><div class="hd">${esc(n.titre)} <span>${n===N[0]?'maintenant':'cette semaine'}</span></div><p>${esc(n.texte)}</p></div></div>`}).join('')+(S.notifs.length>4?`<div class="notif-more">+${S.notifs.length-4} autres notifications</div>`:''));
+ put('lkNotifs',N.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages;return `<div class="notif" data-go="${n.go||a[1]}">${icon(a[0],38)}<div class="tx"><div class="hd">${esc(n.titre)} <span>${n===N[0]?'maintenant':'cette semaine'}</span></div><p>${esc(n.texte)}</p></div></div>`}).join('')+(S.notifs.length>4?`<div class="notif-more">+${S.notifs.length-4} autres notifications</div>`:''));
 }
 /* ---------- Accueil ---------- */
 function prochain(){const p=S.sorties.find(x=>x.t===S.t);if(p)return ['Vendredi','Sortie de '+T(p.id).titre];
  const c=S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').sort((a,b)=>a.t-b.t)[0];if(c)return [M.libSemaine(S,c.t).replace(/ \d{4}$/,''),c.salle.split(' (')[0]];
  return ['Rien de prévu','Studio, sortie ou concert ?']}
+window.prochain=prochain;
 function renderHome(){
  const p=prochain();
  put('hmWeek',semLabel());put('hmAud',kfmt(S.auditeurs||0));put('hmInsta',kfmt(S.insta));put('hmBuzz',Math.round(S.buzz));
@@ -66,34 +67,34 @@ const ST={titre:null,studio:null,beat:null,qui:['KLN','iDS','D2'],n:1,avis:null}
 function renderStudio(){
  const dispo=M.titresDispos(S).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='programme');
  if(!dispo.find(t=>t.id===ST.titre))ST.titre=dispo[0]&&dispo[0].id;
- const studios=M.studiosDispos(S);if(!studios.find(s=>s.nom===ST.studio))ST.studio=studios[Math.min(1,studios.length-1)].nom;
+ const studios=M.studiosDispos(S);if(!studios.find(s=>s.nom===ST.studio))ST.studio=studios[0].nom;
  const beats=M.beatmakersDispos(S);if(!beats.find(b=>b.nom===ST.beat))ST.beat=beats[0].nom;
  const st=studios.find(s=>s.nom===ST.studio),bm=beats.find(b=>b.nom===ST.beat),ts=ST.titre&&S.titres[ST.titre];
  const h=Math.max(st.heures_min||2,3),prix=st.prix_h*h*ST.n+(ts&&ts.beat===bm.nom?0:bm.prix);
- document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;
+ document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;const sc=M.scolarite(S);
  put('stuPlace',esc(st.nom)+' · '+esc((st.adresse||'').split(',').pop().trim()));put('stuTitle',ST.titre?esc(T(ST.titre).titre):'Aucun titre');
  put('stuSheet',`
   <div class="lbl">Le son</div>${chips('titre',dispo.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.seances} séance${x.seances>1?'s':''}</small>`:'')]}),ST.titre)}
-  <div class="lbl">Studio ${PHOTO[st.nom]?'':'<small>(photo d\'illustration)</small>'}</div>${chips('studio',studios.map(s=>[s.nom,esc(s.nom.replace(' (micro USB)',''))+` <small>${s.prix_h?s.prix_h+' €/h':'gratuit'}</small>`]),ST.studio)}
+  <div class="li"><span style="color:#fff">${esc(st.nom.replace(' (micro USB)',''))}</span><span>${st.prix_h?st.prix_h+' €/h'+(st.estime?' (estimé)':'')+' · '+h+' h':'gratuit'}</span></div>${PHOTO[st.nom]?'':'<small class="mut">Photo d\'illustration</small>'}
   <div class="lbl">Prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}
   <div class="lbl">Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
-  <div class="lbl">Séances (${S.semaine.creneaux} jour${S.semaine.creneaux>1?'s':''} dispo cette semaine${M.enVacances(S)?'':' · cours au collège'})</div>${seg('n',[[1,'1 séance'],[2,'2 séances'],[3,'3 séances']],ST.n)}
+  <div class="lbl">Séances · ${S.semaine.creneaux} jour${S.semaine.creneaux>1?'s':''} de musique restant${S.semaine.creneaux>1?'s':''}${sc.fini?'':' · '+(sc.examen||(M.enVacances(S)?'vacances':sc.classe+' : cours la semaine'))}</div>${seg('n',[[1,'1 séance'],[2,'2 séances'],[3,'3 séances']],ST.n)}
   <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts&&ts.seances?esc(M.avisDA(ts.q)):'On attaque quand tu veux. '+esc(st.note||'')}</p></div></div>
-  <div class="row2"><div class="btn" id="stuGo">Enregistrer · ${eu0(prix)}</div>${ts&&ts.etat==='pret'?'<div class="btn gray" data-go="release">Préparer la sortie ›</div>':''}</div>
+  <div class="row2"><div class="btn" id="stuGo">Enregistrer · ${eu0(prix)}</div>${ts&&ts.etat==='pret'?'<div class="btn gray" id="stuRel">Préparer la sortie ›</div>':''}</div>
   <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prods : estimations de marché.</p>`);
 }
 function studioAction(){const r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:ST.n});
- if(!r.ok){toast(`<span>${esc(r.msg)}</span>`);return}sauver();toast(icon('studio',30)+`<span>${ST.n} séance${ST.n>1?'s':''} · −${eu0(r.cout)}</span>`);renderStudio()}
+ if(!r.ok){wtoast(esc(r.msg));return}sauver();wtoast(`${ST.n} séance${ST.n>1?'s':''} · −${eu0(r.cout)} · DA : « ${esc(r.msg)} »`);renderStudio();majMonde();window.apresStudio&&apresStudio()}
 /* ---------- Sortie ---------- */
 const RL={titre:null,clip:'Au téléphone',teaser:true,tiktok:true,promo:0};
 function renderRelease(){
  const prets=Object.values(S.titres).filter(t=>t.etat==='pret');
  if(!prets.find(t=>t.id===RL.titre))RL.titre=prets[0]&&prets[0].id;
  const reals=M.realsDispos(S);if(!reals.find(r=>r.nom===RL.clip))RL.clip=reals[0].nom;
- if(!RL.titre){put('relBody',navb('studio','Sortie')+'<p class="vide">Aucun son prêt. Passe d\'abord au studio.</p>');return}
+ if(!RL.titre){put('relBody',navb('streams','Sortie')+'<p class="vide">Aucun son prêt. Va d\'abord dans un studio (sur la carte).</p>');return}
  const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo});
  const deja=S.sorties.some(x=>x.t===S.t),fri=M.vendredi(S);
- put('relBody',navb('studio','Sortie')+`
+ put('relBody',navb('streams','Sortie')+`
   <div class="cover" style="background-image:url(https://i.ytimg.com/vi/${t.id}/hqdefault.jpg)"></div>
   <div style="text-align:center"><b style="font-size:20px">${esc(t.titre)}</b><div class="mut">L2B · ${ts.seances} séance${ts.seances>1?'s':''} · ${esc(ts.beat||'')}</div></div>
   ${chips('rtitre',prets.map(x=>[x.id,esc(T(x.id).titre)]),RL.titre)}
@@ -111,20 +112,42 @@ function renderRelease(){
   <p class="src">Réalisateurs réels crédités sur la chaîne de L2B ; tarifs estimés.</p>`);
 }
 /* ---------- Streams ---------- */
-ICONS.amazon=u=>[lin(u,'#2fd5f0','#1173ff'),'<path d="M7 9.6l5 2.4 5-2.4M12 12v5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M6.4 15.6c3.4 2.4 7.8 2.4 11.2 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>'];
-ICONS.ytmusic=u=>[lin(u,'#ff2d2d','#d50000'),'<circle cx="12" cy="12" r="6.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.3 9.4v5.2l4.4-2.6z" fill="#fff"/>'];
 const PFI={spotify:'spotify',deezer:'deezer',apple:'streams',ytmusic:'ytmusic',amazon:'amazon'};
+/* ---------- Applis artistes de chaque plateforme (dossier Musique) ---------- */
+const PFA={spotify:['Spotify for Artists','spotify','#1ed760'],apple:['Apple Music for Artists','streams','#fa2d48'],deezer:['Deezer for Creators','deezer','#a238ff'],amazon:['Amazon Music for Artists','amazon','#1fa3ff'],ytmusic:['YouTube Music','ytmusic','#ff2d2d']};
+function partsPF(){const tot=DD.plateformes.map(()=>0);let all=0;S.hist.forEach(h=>(h.pf||[]).forEach((v,i)=>{tot[i]+=v;all+=v}));
+ return all?tot.map(v=>v/all):DD.plateformes.map(p=>p.part||p.share||.2)}
+function renderPF(pid){const i=DD.plateformes.findIndex(p=>p.id===pid),cfg=PFA[pid],part=partsPF()[i]||0,h=S.hist;
+ const sem=h.map(x=>x.pf?x.pf[i]:0),l7=sem[sem.length-1]||0,l28=sem.slice(-4).reduce((a,b)=>a+b,0),tot=sem.reduce((a,b)=>a+b,0);
+ const pts=sem.slice(-26),mx=Math.max(1,...pts),sp=pts.length>1?pts.map((v,k)=>`${(k/(pts.length-1)*340).toFixed(1)},${(100-v/mx*92).toFixed(1)}`).join(' '):'';
+ const top=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.total-a.total).slice(0,10);
+ put('pf'+pid+'Body',`<div class="pfh" style="--c:${cfg[2]}"><span class="bk" data-go="home">‹ Accueil</span><div style="display:flex;gap:10px;align-items:center;margin-top:10px">${icon(cfg[1],44)}<div><b>${cfg[0]}</b><div class="mut" style="font-size:12.5px">L2B · artiste</div></div></div></div><div class="pad" style="padding-top:12px">
+  ${pid==='spotify'?`<div class="mut" style="font-size:13px">Auditeurs mensuels</div><div class="big">${nf(S.auditeurs||0)}</div>`:''}
+  <div class="card kpis3"><div><b>${kfmt(l7)}</b><small>7 jours</small></div><div><b>${kfmt(l28)}</b><small>28 jours</small></div><div><b>${kfmt(tot)}</b><small>depuis le début</small></div></div>
+  ${sp?`<svg class="spark" viewBox="0 0 340 100" preserveAspectRatio="none"><polyline points="${sp}" fill="none" stroke="${cfg[2]}" stroke-width="2.5" stroke-linejoin="round"/></svg>`:''}
+  <div class="lbl">Titres sur ${esc(DD.plateformes[i].nom)}</div><div class="card">${top.map(t=>`<div class="li"><span style="color:#fff">${esc(T(t.id).titre)}</span><span>${kfmt(t.total*part)}</span></div>`).join('')||'<p class="vide">Pas encore de son sorti.</p>'}</div>
+  <p class="src">Chiffres de ta partie. Part de ${esc(DD.plateformes[i].nom)} : ${Math.round(part*100)} % des écoutes (estimation recoupée : Billboard France, iGen, Siècle Digital).</p></div>`)}
+function renderYtStudio(){const h=S.hist,l7=(h[h.length-1]||{}).yt||0,l28=h.slice(-4).reduce((a,x)=>a+(x.yt||0),0);
+ const L=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.yt-a.yt).slice(0,10),eur=DD.youtube_eur_1000_vues||1;
+ put('pfytstudioBody',`<div class="pfh" style="--c:#ff0033"><span class="bk" data-go="home">‹ Accueil</span><div style="display:flex;gap:10px;align-items:center;margin-top:10px">${icon('ytstudio',44)}<div><b>YouTube Studio</b><div class="mut" style="font-size:12.5px">Chaîne L2B</div></div></div></div><div class="pad" style="padding-top:12px">
+  <div class="mut" style="font-size:13px">Abonnés</div><div class="big">${nf(S.yt)}</div>
+  <div class="card kpis3"><div><b>${kfmt(l7)}</b><small>vues 7 j</small></div><div><b>${kfmt(l28)}</b><small>vues 28 j</small></div><div><b>${eu0(l28/1000*eur)}</b><small>revenus 28 j</small></div></div>
+  <div class="lbl">Meilleures vidéos</div><div class="card">${L.map(t=>`<div class="li"><span style="color:#fff">${esc(T(t.id).titre)}</span><span>${kfmt(t.yt)} vues</span></div>`).join('')||'<p class="vide">Aucune vidéo.</p>'}</div>
+  <p class="src">Revenus YouTube : environ ${eur} € pour 1 000 vues (estimation).</p></div>`)}
 function renderStreams(){
  const h=S.hist,last=h[h.length-1]||{streams:0,pf:[0,0,0,0,0],revenus:0},prev=h[h.length-2];
  const pts=h.slice(-26).map(x=>x.streams),mx=Math.max(1,...pts);
  const sp=pts.length>1?pts.map((v,i)=>`${(i/(pts.length-1)*340).toFixed(1)},${(100-v/mx*92).toFixed(1)}`).join(' '):'';
  const top=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.total-a.total).slice(0,12);
  const CE=['','🥇 Or','💿 Platine','💎 Diamant'];
- put('stBody',navb('home','Streams')+`
-  <div class="mut" style="font-size:13px">Auditeurs mensuels (Spotify)</div><div class="big">${nf(S.auditeurs||0)}</div>
-  <div class="mut" style="font-size:13px">Cette semaine : <b style="color:#fff">${nf(last.streams)}</b> écoutes${prev?` <span class="${last.streams>=prev.streams?'pos':'neg'}">${last.streams>=prev.streams?'↑':'↓'} ${prev.streams?Math.abs(Math.round((last.streams/prev.streams-1)*100)):0} %</span>`:''}</div>
-  ${sp?`<svg class="spark" viewBox="0 0 340 100" preserveAspectRatio="none"><polyline points="${sp}" fill="none" stroke="#fa2d48" stroke-width="2.5" stroke-linejoin="round"/></svg>`:'<div class="vide">Pas encore de son sorti.</div>'}
-  <div class="lbl">Par plateforme · semaine passée</div><div class="card">${DD.plateformes.map((p,i)=>`<div class="plat">${icon(PFI[p.id],28)}${p.nom}<b>${nf(last.pf?last.pf[i]:0)}</b></div>`).join('')}</div>
+ const prets=Object.values(S.titres).filter(t=>t.etat==='pret').length,prog=S.sorties.find(x=>x.t>=S.t);
+ put('stBody',navb('home','Distrib')+`
+  <div class="card" style="display:flex;gap:10px;align-items:center">${icon('distrib',40)}<div style="flex:1"><b>${S.contrat?esc(S.contrat.label):'Distributeur numérique'}</b><div class="mut" style="font-size:12.5px">${S.contrat?'Ton label envoie les sons sur toutes les plateformes':'Envoie tes sons sur toutes les plateformes · prend ~10 %'}</div></div></div>
+  ${prog?`<div class="card"><small class="mut">Sortie programmée</small><div style="font-weight:700">${esc(T(prog.id).titre)} · vendredi 00:00</div></div>`:`<div class="btn${prets?'':' gray'}" data-go="release" style="margin-bottom:12px">${prets?'Programmer une sortie ('+prets+' son'+(prets>1?'s':'')+' prêt'+(prets>1?'s':'')+')':'Aucun son prêt : passe au studio'}</div>`}
+  <div class="mut" style="font-size:13px">Écoutes, toutes plateformes · semaine passée</div><div class="big">${nf(last.streams)}</div>
+  <div class="mut" style="font-size:13px">Revenus de la semaine : <b style="color:#fff">${eu0(last.revenus||0)}</b>${prev?` <span class="${last.streams>=prev.streams?'pos':'neg'}">${last.streams>=prev.streams?'↑':'↓'} ${prev.streams?Math.abs(Math.round((last.streams/prev.streams-1)*100)):0} %</span>`:''}</div>
+  ${sp?`<svg class="spark" viewBox="0 0 340 100" preserveAspectRatio="none"><polyline points="${sp}" fill="none" stroke="#fa2d48" stroke-width="2.5" stroke-linejoin="round"/></svg>`:(top.length?'':'<div class="vide">Pas encore de son sorti.</div>')}
+  <div class="lbl">Par plateforme · semaine passée</div><div class="card">${DD.plateformes.map((p,i)=>`<div class="plat" data-go="pf-${p.id}">${icon(PFI[p.id],28)}${p.nom}<b>${nf(last.pf?last.pf[i]:0)} ›</b></div>`).join('')}</div>
   <div class="lbl">Tes titres</div><div class="card">${top.map(t=>`<div class="li"><span style="color:#fff">${esc(T(t.id).titre)} ${t.certif?`<small>${CE[t.certif]}</small>`:''}</span><span>${kfmt(t.total)}</span></div>`).join('')||'<p class="vide">Rien pour l\'instant.</p>'}</div>
   <p class="src">Répartition par plateforme et taux : estimations recoupées (SNEP, Apple, Muzisecur). Certifications : seuils SNEP réels.</p>`);
 }
@@ -142,6 +165,7 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Pas de vrai clip.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
+ S.dernierVerdict={t:S.t,v:verdict,id:sor.id};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}
 /* ---------- Réseaux ---------- */
 function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.insta,'abonnés','Publier une photo'],tiktok:['TikTok','tiktok','l2b',S.tiktok,'abonnés','Poster un extrait'],snap:['Snapchat','snap','l2b.gang',null,'','Poster une story']}[id];
@@ -177,10 +201,18 @@ function renderConcert(){const sal=DD.salles;if(!CC.salle)CC.salle=sal[0].nom;co
  (fait.length?'<div class="lbl">Déjà faits</div><div class="card">'+fait.map(c=>`<div class="li"><span style="color:#fff">${esc(c.salle.split(' (')[0])}</span><span>${nf(c.vendus)} / ${nf(c.jauge)}</span></div>`).join('')+'</div>':'')+
  '<p class="src">Jauges réelles (Wikipédia, Paris.fr). Coûts de salle non publics : estimations. Billetterie : TVA 5,5 %, Sacem 8,8 %, CNM 3,5 %.</p>')}
 /* ---------- Agenda ---------- */
+function prochainesVacances(){const k=M.iso(M.dateOf(S)),v=DD.vacances.find(x=>x[0]>k);if(!v)return null;return [v[2].replace('Vacances de la ','').replace('Vacances d\'','').replace('Vacances de ',''),Math.max(1,Math.round((Date.parse(v[0])-M.dateOf(S).getTime())/6048e5))]}
 function renderAgenda(){const vac=M.enVacances(S);
- put('agBody',navb('home','Agenda')+`<h2 class="h2">${esc(dateLongue())}</h2><div class="card"><div class="li"><span style="color:#fff">${M.iso(M.dateOf(S))>='2022-07-01'?'Plus de cours : 100 % musique':vac?'Vacances scolaires':'Semaine de cours'}</span><span>${S.semaine.creneaux} jour${S.semaine.creneaux>1?'s':''} dispo</span></div>
-  ${S.sorties.filter(x=>x.t>=S.t).map(x=>`<div class="li"><span style="color:#fff">Ven. 00:00 · Sortie</span><span>${esc(T(x.id).titre)}</span></div>`).join('')}
-  ${S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').map(c=>`<div class="li"><span style="color:#fff">${M.libSemaine(S,c.t)}</span><span>${esc(c.salle.split(' (')[0])}</span></div>`).join('')}</div>
+ const sc=M.scolarite(S),pv=prochainesVacances();
+ put('agBody',navb('home','Agenda')+`<h2 class="h2">${esc(dateLongue())}</h2>
+  <div class="card"><div class="li"><span style="color:#fff">Jours pour la musique</span><span>${S.semaine.creneaux} restant${S.semaine.creneaux>1?'s':''} sur ${M.creneaux(S)}</span></div>
+  ${sc.fini?'<div class="li"><span style="color:#fff">Plus de cours</span><span>100 % musique</span></div>':`
+  <div class="li"><span style="color:#fff">KLN, iDS et D2</span><span>${esc(sc.texte)}</span></div>
+  <div class="li"><span style="color:#fff">${sc.examen?'Examen':vac?'Vacances':'Semaine de cours'}</span><span>${sc.examen?esc(sc.examen):vac?'5 jours de musique':'mer. après-midi + week-end'}</span></div>
+  ${!vac&&pv?`<div class="li"><span style="color:#fff">Prochaines vacances</span><span>${esc(pv[0])} · ${pv[1]===1?'la semaine prochaine':'dans '+pv[1]+' sem.'}</span></div>`:''}
+  ${S.malus&&S.t<S.malus.jusqu?`<div class="li"><span style="color:#ff453a">Parents fâchés</span><span>−${S.malus.creneaux} jour encore ${S.malus.jusqu-S.t} sem.</span></div>`:''}`}</div>
+  ${sc.fini?'':'<p class="src" style="margin-top:0">Ils sont nés en 2004 : en 2017 ils sont en 4e. Classe supposée sans redoublement. Brevet 2019 et bac 2022 aux vraies dates.</p>'}
+  ${(()=>{const L=S.sorties.filter(x=>x.t>=S.t).map(x=>`<div class="li"><span style="color:#fff">Ven. 00:00 · Sortie</span><span>${esc(T(x.id).titre)}</span></div>`).join('')+S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').map(c=>`<div class="li"><span style="color:#fff">${M.libSemaine(S,c.t)}</span><span>${esc(c.salle.split(' (')[0])}</span></div>`).join('');return L?'<div class="lbl">À venir</div><div class="card">'+L+'</div>':''})()}
   <div class="lbl">Le groupe</div><div class="card">${S.membres.map(m=>`<div class="memrow">${av(m.id)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${m.id}</b><small class="mut">niveau ${Math.round(m.niveau)}</small></div><small class="mut">Énergie ${Math.round(m.energie)} %</small>${bar(m.energie,m.energie<30?'#ff453a':'#30d158')}<small class="mut">Moral ${Math.round(m.moral)} %</small>${bar(m.moral,'#0a84ff')}</div></div>`).join('')}</div>
   <div class="btn" id="agRepos">Semaine off : tout le monde se repose</div>
   <p class="src">Vacances scolaires officielles de l'académie de Créteil (data.education.gouv.fr).</p>`)}
@@ -197,10 +229,10 @@ function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="car
  <div class="lbl">Sources</div><div class="card src" style="margin:0">Vrais titres, vues et crédits : chaîne YouTube officielle de L2B. Écoutes réelles : kworb (Spotify), API Deezer. Certifications et marché : SNEP. Taux Apple : lettre officielle 2021. Salles : Wikipédia, Paris.fr. Studios : sites des studios et Studiomap. Vacances : Éducation nationale. Ce qui est estimé est indiqué dans chaque appli.</div>`)}
 
 /* ---------- Rendu à l'ouverture d'un écran ---------- */
-const RENDUS={lock:renderLock,home:renderHome,msglist:renderMsglist,chat:renderChat,studio:renderStudio,release:renderRelease,streams:renderStreams,bilan:renderBilan,
+const RENDUS={'pf-spotify':()=>renderPF('spotify'),'pf-apple':()=>renderPF('apple'),'pf-deezer':()=>renderPF('deezer'),'pf-amazon':()=>renderPF('amazon'),'pf-ytmusic':()=>renderPF('ytmusic'),'pf-ytstudio':renderYtStudio,lock:renderLock,home:renderHome,msglist:renderMsglist,chat:renderChat,studio:renderStudio,release:renderRelease,streams:renderStreams,bilan:renderBilan,
  insta:()=>renderReseau('insta'),tiktok:()=>renderReseau('tiktok'),snap:()=>renderReseau('snap'),bank:renderBank,contract:renderContract,concert:renderConcert,agenda:renderAgenda,photos:renderPhotos,yt:renderYt,reglages:renderReglages};
 window.RENDER=id=>{const f=RENDUS[id];if(f)f()};
-function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome()}
+function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome();window.majMonde&&majMonde()}
 
 /* ---------- Interactions ---------- */
 document.addEventListener('click',e=>{
@@ -213,22 +245,16 @@ document.addEventListener('click',e=>{
  const q=e.target.closest('[data-qui]');if(q){const id=q.dataset.qui;ST.qui=ST.qui.includes(id)?ST.qui.filter(x=>x!==id):ST.qui.concat(id);if(!ST.qui.length)ST.qui=[id];renderStudio();return}
  const tg=e.target.closest('[data-tog]');if(tg){RL[tg.dataset.tog]=!RL[tg.dataset.tog];renderRelease();return}
  if(e.target.closest('#stuGo'))return studioAction();
+ if(e.target.closest('#stuRel'))return ouvrirTel('release');
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}
  const p=e.target.closest('[data-post]');if(p){const r=M.poster(S,p.dataset.post);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const of=e.target.closest('[data-offre]');if(of){const o=S.offres.find(x=>x.id===of.dataset.offre);if(!o)return;const rep=of.dataset.rep;
-  if(rep!=='non'&&(o.type==='label')){const v=vote(o),pour=v.filter(x=>x.pour).length;toast(`<span>Vote du groupe : ${v.map(x=>x.id+(x.pour?' ✓':' ✗')).join(' · ')}</span>`,2600);if(pour<2){S.offres=S.offres.filter(x=>x!==o);sauver();setTimeout(()=>toast('<span>Le groupe a dit non (majorité). L\'offre est refusée.</span>'),2700);rafraichir();return}}
-  const r=M.repondre(S,o.id,rep!=='non',rep==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);sauver();setTimeout(()=>toast(`<span>${esc(r.msg||'OK')}</span>`),o.type==='label'&&rep!=='non'?2700:0);rafraichir();return}
+  if(rep!=='non'&&(o.type==='label')){const v=vote(o),pour=v.filter(x=>x.pour).length;toast(`<span>Vote du groupe : ${v.map(x=>x.id+(x.pour?' ✓':' ✗')).join(' · ')}</span>`,2600);if(pour<2){S.offres=S.offres.filter(x=>x!==o);sauver();setTimeout(()=>toast('<span>Le groupe a dit non (majorité). L\'offre est refusée.</span>'),2700);rafraichir();window.majMonde&&majMonde();return}}
+  const r=M.repondre(S,o.id,rep!=='non',rep==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);sauver();setTimeout(()=>toast(`<span>${esc(r.msg||'OK')}</span>`),o.type==='label'&&rep!=='non'?2700:0);rafraichir();window.majMonde&&majMonde();return}
  if(e.target.closest('#ccGo')){const r=M.reserver(S,{salle:CC.salle,semaines:CC.sem,prix:CC.prix.v});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
  if(e.target.closest('#agRepos')){const r=M.repos(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const y=e.target.closest('[data-yt]');if(y){YTP=y.dataset.yt;renderYt();document.getElementById('yt').scrollTop=0;return}
  if(e.target.closest('#rgNew')){if(confirm('Effacer la partie en cours et recommencer en 2017 ?')){S=M.nouvellePartie((Math.random()*2**31)|0);sauver();BILAN=null;go('lock')}return}
 },true);
 
-/* ---------- Semaine suivante ---------- */
-document.getElementById('nextWeek').addEventListener('click',e=>{e.stopPropagation();
- const r=M.semaineSuivante(S);faireBilan(r);sauver();
- const w=document.getElementById('week'),d=M.dateOf(S);
- put('wkT',dateLongue().replace(/^\w+ /,''));put('wkP',(BILAN?BILAN.sous+' · ':'')+nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
- w.classList.add('on');setTimeout(()=>{w.classList.remove('on');if(BILAN){go('bilan')}else go('lock')},1900);
-},true);

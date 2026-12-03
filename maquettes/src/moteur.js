@@ -24,7 +24,16 @@ function vendredi(S,t){return new Date(Date.parse(DATA().debut)+((t==null?S.t:t)
 function enVacances(S){const d=dateOf(S),k=iso(d),fin=iso(new Date(d.getTime()+4*DAY));
  if(k>='2022-07-01')return true;
  return DATA().vacances.some(([a,b])=>fin>=a&&k<=b)}
-function creneaux(S){return iso(dateOf(S))>='2022-07-01'?6:enVacances(S)?5:2}  // réglage : jours dispo pour la musique
+/* Scolarité supposée d'après l'âge (nés en 2004, parcours sans redoublement) : 4e en 2017-2018, brevet 2019, bac 2022 */
+function scolarite(S){const d=iso(dateOf(S));
+ const C=[['2017-09-01','2018-07-07','4e','collège'],['2018-09-01','2019-07-06','3e','collège'],['2019-09-01','2020-07-04','Seconde','lycée'],['2020-09-01','2021-07-06','Première','lycée'],['2021-09-01','2022-07-01','Terminale','lycée']];
+ const c=C.find(x=>d>=x[0]&&d<=x[1])||(d<'2022-07-01'?C.find(x=>d<x[0]):null);
+ if(!c)return {fini:true,classe:null,ecole:null,examen:null,texte:'Plus de cours : 100 % musique'};
+ /* Vraies dates : brevet 2019 décalé aux 1er et 2 juillet (canicule) ; bac 2022 : philosophie le 15 juin, grand oral jusqu'au 1er juillet */
+ const examen=d>='2019-06-24'&&d<='2019-07-02'?'Brevet (1er et 2 juillet 2019)':d>='2022-06-06'&&d<='2022-06-27'?'Bac (philo le 15 juin, grand oral fin juin)':null;
+ return {fini:false,classe:c[2],ecole:c[3],examen,texte:c[2]+' au '+c[3]}}
+function creneaux(S){const sc=scolarite(S);if(sc.fini)return 6;let n=sc.examen?1:enVacances(S)?5:2;  // réglage : jours dispo pour la musique (mercredi après-midi + week-end en période de cours)
+ if(S.malus&&S.t<S.malus.jusqu)n=Math.max(0,n-S.malus.creneaux);return n}
 
 /* Volume du streaming en France (SNEP, milliards d'écoutes/an). 2025 = 165 (vérifié) ; années précédentes : estimation interpolée. */
 const MARCHE={2017:47,2018:58,2019:72,2020:89,2021:108,2022:125,2023:140,2024:153,2025:165,2026:172,2027:178};
@@ -63,7 +72,28 @@ function titresDispos(S){const lim=iso(new Date(dateOf(S).getTime()+150*DAY));
 function potentielReel(t){/* les vrais succès ont un plafond plus haut : log des vraies vues YouTube */
  const v=Math.max(2e5,t.vues||2e5);return clamp((Math.log10(v)-5.3)/(7.7-5.3),0,1)}
 const CHAMBRE={palier:0,nom:'Chambre de D2 (micro USB)',adresse:'Bois-l\'Abbé, Champigny',prix_h:0,heures_min:3,note:'Gratuit, mais ça s\'entend (inventé)'};
-function studiosDispos(S){return [CHAMBRE].concat(DATA().studios.filter(s=>s.palier<=S.palierStudio&&s.prix_h))}
+const PRIX_ESTIME={'Desmarest Studios':90,'Studio Guillaume Tell':160};  // tarifs non publics : estimations
+function tousStudios(){return DATA().studios.map(s=>s.prix_h?s:Object.assign({},s,{prix_h:PRIX_ESTIME[s.nom]||100,heures_min:3,estime:true}))}
+function studiosDispos(S){return [CHAMBRE].concat(tousStudios().filter(s=>s.palier<=S.palierStudio))}
+/* Paliers de studio : conditions du tableau des studios */
+function majPalier(S){const T=Object.values(S.titres),av=S.palierStudio;
+ if(T.some(t=>(t.yt||0)>=1e5))S.palierStudio=Math.max(S.palierStudio,2);
+ if(S.contrat&&T.some(t=>t.certif>=1))S.palierStudio=Math.max(S.palierStudio,3);
+ if(T.some(t=>t.certif>=2))S.palierStudio=Math.max(S.palierStudio,4);
+ if(T.some(t=>t.certif>=3)&&S.concerts.some(c=>c.etat==='fait'&&/Accor/.test(c.salle)))S.palierStudio=5;
+ if(S.palierStudio>av){const n=DATA().studios.find(x=>x.palier===S.palierStudio);notif(S,'messages','DA','Nouveaux studios accessibles : '+(n?n.nom_palier:'palier '+S.palierStudio)+'.');journal(S,'Nouveau palier de studios : '+(n?n.nom_palier:S.palierStudio)+'.')}}
+/* Effets d'un choix de scène */
+function appliquer(S,e){if(!e)return;const M=S.membres;
+ if(e.argent)payer(S,'groupe',e.lib||'Dépense',e.argent);
+ if(e.buzz)S.buzz=clamp(S.buzz+e.buzz,0,100);
+ if(e.fans)S.fans=Math.max(0,r0(S.fans+e.fans));
+ if(e.insta)S.insta+=r0(e.insta);
+ ['moral','energie','confiance','niveau'].forEach(k=>{const v=e[k];if(v==null)return;M.forEach(m=>{const d=typeof v==='number'?v:(v[m.id]||0);m[k]=clamp(m[k]+d,0,100)})});
+ if(e.creneaux)S.semaine.creneaux=Math.max(0,S.semaine.creneaux+e.creneaux);
+ if(e.malus)S.malus={creneaux:e.malus[0],jusqu:S.t+e.malus[1]};
+ if(e.levee)S.malus=null;
+ if(e.q){const t=Object.values(S.titres).find(x=>x.etat==='pret'||x.etat==='studio');if(t)t.q=clamp(t.q+e.q,0,100)}
+ if(e.journal)journal(S,e.journal,e.reel)}
 function beatmakersDispos(S){const y=annee(S);return DATA().beatmakers.filter(b=>b.des<=y+.5&&(b.nom!=='Dany Synthé'||S.producteurs.includes('Dany Synthé')))}
 function realsDispos(S){const y=annee(S);return DATA().reals.filter(r=>r.des<=y+.5)}
 function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. Une séance de plus ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
@@ -84,7 +114,7 @@ function seance(S,{titreId,studio,beat,qui,seances}){
  const ms=membresQui(S,qui);
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=34+niv*.6+b.bonus*1.6+(st.palier-1)*4+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
+  const cible=27+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
   ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.75),0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
@@ -98,8 +128,8 @@ function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S
  let hit=0,viral=0,flop=0;const N=300,save=S.rng;S.rng=(S.rng^0x5bd1e995)|0;
  for(let i=0;i<N;i++){const p=calculPic(S,t,ts,opts,true);const k=p.peak/Math.max(1,attendu(S));if(p.viral)viral++;else if(k>1.6)hit++;else if(k<.55)flop++}
  S.rng=save;const f=x=>r0(x/N*100);const v=f(viral),h=f(hit),fl=f(flop);return {flop:fl,correct:100-v-h-fl,hit:h,viral:v}}
-/* Pic d'un son « moyen » (attrait 0,35, sans options) avec la même formule que calculPic : référence du flop/hit */
-function attendu(S){const a=.35;return S.fans*(1+2.5*a)+1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
+/* Pic d'un son « moyen » (attrait 0,27, sans options) avec la même formule que calculPic : référence du flop/hit */
+function attendu(S){const a=.27;return S.fans*(1+2.5*a)+1400000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
 
 function calculPic(S,t,ts,o,essai){
  const R=realsDispos(S).find(x=>x.nom===o.clip)||{bonus:0,prix:0};
@@ -172,7 +202,7 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
 
 /* ---------- SEMAINE SUIVANTE ---------- */
 function semaineSuivante(S){
- S.notifs=[];const D=DATA(),PL=D.platforms||D.plateformes;
+ S.notifs=[];majPalier(S);const D=DATA(),PL=D.platforms||D.plateformes;
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rival=rnd(S)<.18?pick(S,D.concurrents.slice(0,25)):null;ts.opts.clash=rival?.6+rnd(S)*.4:0;
@@ -263,7 +293,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
