@@ -35,8 +35,8 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 .btn:active{opacity:.7}
 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none}
 .pos{color:var(--green)}.neg{color:var(--red)}
-.toast{position:absolute;top:58px;left:12px;right:12px;z-index:70;background:rgba(40,40,46,.92);backdrop-filter:blur(30px);border-radius:20px;padding:12px 14px;display:flex;gap:10px;align-items:center;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);font-size:14.5px}
-.toast.show{transform:none}
+.toast{position:absolute;top:58px;left:12px;right:12px;z-index:70;background:rgba(40,40,46,.92);backdrop-filter:blur(30px);border-radius:20px;padding:12px 14px;display:flex;gap:10px;align-items:center;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .2s;font-size:14.5px;opacity:0;visibility:hidden}
+.toast.show{transform:none;opacity:1;visibility:visible}
 
 /* Verrouillé */
 #lock .date{position:absolute;top:70px;width:100%;text-align:center;font-size:19px;font-weight:600;color:rgba(255,255,255,.9)}
@@ -154,9 +154,9 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 .bank-top small{color:#a7f3d0;font-size:13px}
 .bank-top b{display:block;font-size:38px;font-weight:700;margin:2px 0 12px}
 .acc{display:flex;gap:8px}.acc div{flex:1;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;font-size:12px}.acc div b{font-size:16px;margin:2px 0 0}
-.tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep)}
-.tx .ti{width:36px;height:36px;border-radius:50%;background:var(--g2);display:grid;place-items:center;font-size:15px;flex:none}
-.tx div{flex:1;font-size:15px}.tx div small{display:block;color:var(--mut);font-size:12.5px}.tx b{font-size:15px}
+.btx{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.btx .ti{width:36px;height:36px;border-radius:50%;background:var(--g2);display:grid;place-items:center;font-size:15px;flex:none}
+.btx div{flex:1;font-size:15px}.btx div small{display:block;color:var(--mut);font-size:12.5px}.btx b{font-size:15px}
 
 /* Contrat */
 .slider{height:6px;border-radius:3px;background:#3a3a3c;position:relative;margin:14px 0 6px;cursor:pointer}
@@ -188,6 +188,15 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 #week b{display:block;font-size:40px;font-weight:800;line-height:1.05;margin-top:6px}
 #week p{color:rgba(255,255,255,.8);margin-top:8px;font-size:15px}
 
+body.mob{display:block;overflow:hidden;background:#000}
+body.mob .stage{position:fixed;top:0;left:0;transform-origin:0 0}
+body.mob .phone{width:390px;border-radius:0;padding:0;box-shadow:none}
+body.mob .screen{border-radius:0}
+body.mob .island,body.mob .help{display:none}
+body.mob .scr{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body.mob .scr::-webkit-scrollbar{display:none}
+body.mob .home{padding-top:54px}body.mob .smalls{margin:10px 0 12px}body.mob .w-small{height:88px}body.mob .grid{row-gap:12px}body.mob .dock{bottom:14px;height:80px}
+body.mob .pill{position:relative;bottom:auto;left:auto;transform:none;display:table;margin:14px auto 0}
 .help{position:fixed;left:16px;bottom:14px;color:#6b6b72;font-size:12px;max-width:260px;line-height:1.4}
 </style>
 </head>
@@ -205,7 +214,7 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
  <div class="notifs">
   <div class="notif" data-go="streams"><i data-ic="streams" data-s="38"></i><div class="tx"><div class="hd">Streams <span>maintenant</span></div><p><b>Trahison</b> est en ligne. Les premiers chiffres arrivent.</p></div></div>
   <div class="notif" data-go="chat"><i data-ic="messages" data-s="38"></i><div class="tx"><div class="hd">iDS <span>1 min</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
-  <div class="notif" data-go="bank"><i data-ic="banque" data-s="38"></i><div class="tx"><div class="hd">Banque · Compte L2B <span>hier</span></div><p>Paiement Studio · −450,00 €. Solde : 3 946,80 €</p></div></div>
+  <div class="notif" data-go="bank"><i data-ic="banque" data-s="38"></i><div class="tx"><div class="hd">Banque · Compte L2B <span>hier</span></div><p>Paiement Studio LaChambre · −315,00 €. Solde : 3 946,80 €</p></div></div>
  </div>
  <div class="swipe" data-go="home">Touche pour déverrouiller ⌃</div>
 </section>
@@ -405,11 +414,11 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
  </div>
  <div style="padding:4px 16px">
   <div class="lbl">Cette semaine</div>
-  <div class="tx"><div class="ti">♫</div><div>Distributeur · streams<small>Semaine passée</small></div><b class="pos">+1 420,00 €</b></div>
-  <div class="tx"><div class="ti">🎤</div><div>Showcase Créteil<small>Cachet net</small></div><b class="pos">+900,00 €</b></div>
-  <div class="tx"><div class="ti">%</div><div>Ta commission<small>Vers ton compte perso</small></div><b class="neg">−284,00 €</b></div>
-  <div class="tx"><div class="ti">🎬</div><div>Tournage clip<small>Réalisateur + lieu</small></div><b class="neg">−2 400,00 €</b></div>
-  <div class="tx"><div class="ti">🎚</div><div>Studio · 3 séances<small>Trahison</small></div><b class="neg">−450,00 €</b></div>
+  <div class="btx"><div class="ti">♫</div><div>Distributeur · streams<small>Semaine passée</small></div><b class="pos">+1 420,00 €</b></div>
+  <div class="btx"><div class="ti">🎤</div><div>Showcase Créteil<small>Cachet net</small></div><b class="pos">+900,00 €</b></div>
+  <div class="btx"><div class="ti">%</div><div>Ta commission<small>Vers ton compte perso</small></div><b class="neg">−284,00 €</b></div>
+  <div class="btx"><div class="ti">🎬</div><div>Tournage clip<small>Réalisateur + lieu</small></div><b class="neg">−2 400,00 €</b></div>
+  <div class="btx"><div class="ti">🎚</div><div>Studio · 3 séances<small>Trahison</small></div><b class="neg">−315,00 €</b></div>
  </div>
 </section>
 
@@ -681,7 +690,10 @@ $('#vac').onclick=()=>{$('#d2bar').style.width='95%';$('#d2bar').style.backgroun
 let wk=4;$('#nextWeek').onclick=()=>{wk++;const w=$('#week');$('#wkT').textContent='Semaine '+wk;$('#wkP').textContent=wk===5?'Février 2020. Le groupe se remet au travail.':'La carrière continue.';w.classList.add('on');$('#weekLabel').textContent='Semaine '+wk+' · févr. 2020';setTimeout(()=>{w.classList.remove('on');toast(icon('messages',30)+'<span><b>Tonton · 172 Records</b> : faut qu\'on parle d\'une offre.</span>',3200)},2300)};
 
 /* Mise à l'échelle pour tenir dans la fenêtre */
-function fit(){const s=Math.min(1,(innerHeight-24)/868,(innerWidth-24)/414);$('#stage').style.transform=`scale(${s})`}
+function fit(){const st=$('#stage'),ph=st.firstElementChild,W=innerWidth,H=innerHeight,mob=W<600;
+ document.body.classList.toggle('mob',mob);
+ if(mob){const s=Math.min(W/390,H/740);ph.style.height=(H/s)+'px';st.style.left=((W-390*s)/2)+'px';st.style.transform=`scale(${s})`}
+ else{ph.style.height='';st.style.left='';const s=Math.min(1,(H-24)/868,(W-24)/414);st.style.transform=`scale(${s})`}}
 addEventListener('resize',fit);fit();
 </script>
 </body>
