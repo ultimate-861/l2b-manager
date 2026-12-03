@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
 <title>L2B Manager · Prototype</title>
 <style>
 :root{--ios:-apple-system,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;--blue:#0a84ff;--green:#30d158;--red:#ff453a;--sep:#2c2c2e;--g1:#1c1c1e;--g2:#2c2c2e;--mut:#8e8e93}
@@ -37,6 +40,7 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 .pos{color:var(--green)}.neg{color:var(--red)}
 .toast{position:absolute;top:58px;left:12px;right:12px;z-index:70;background:rgba(40,40,46,.92);backdrop-filter:blur(30px);border-radius:20px;padding:12px 14px;display:flex;gap:10px;align-items:center;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .2s;font-size:14.5px;opacity:0;visibility:hidden}
 .toast.show{transform:none;opacity:1;visibility:visible}
+.toast{pointer-events:none}
 
 /* Verrouillé */
 #lock .date{position:absolute;top:70px;width:100%;text-align:center;font-size:19px;font-weight:600;color:rgba(255,255,255,.9)}
@@ -197,6 +201,39 @@ body.mob .scr{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch
 body.mob .scr::-webkit-scrollbar{display:none}
 body.mob .home{padding-top:54px}body.mob .smalls{margin:10px 0 12px}body.mob .w-small{height:88px}body.mob .grid{row-gap:12px}body.mob .dock{bottom:14px;height:80px}
 body.mob .pill{position:relative;bottom:auto;left:auto;transform:none;display:table;margin:14px auto 0}
+/* ---------- Couche iOS ---------- */
+html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.scr.on{animation:none}
+.screen{isolation:isolate}
+.scr{will-change:transform;backface-visibility:hidden}
+.scr.anim{display:block}
+.ios-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40}
+.ios-shadow{box-shadow:-12px 0 30px rgba(0,0,0,.45)}
+.ios-icon-ghost{position:absolute;left:0;pointer-events:none;z-index:99}
+.ios-icon-ghost>div{width:100%!important;height:100%!important;border-radius:0!important;box-shadow:none!important}
+.ios-icon-ghost svg{width:100%;height:100%}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:95}
+.home-ind{height:34px;touch-action:none}
+.lk-top{position:absolute;top:0;left:0;right:0;text-align:center}
+.padlock{position:absolute;top:58px;left:50%;margin-left:-11px}
+.padlock .shackle{transition:transform .35s cubic-bezier(.3,1.6,.5,1);transform-origin:16.5px 13px}
+.padlock.open .shackle{transform:translate(0,-2.5px) rotate(28deg)}
+#lock .date{top:94px;font-size:20px;font-weight:600;letter-spacing:.2px}
+#lock .time{top:112px;font-size:104px;font-weight:700;letter-spacing:-3px;font-variant-numeric:tabular-nums;line-height:1.1}
+#lock .notifs{top:auto;bottom:118px}
+.notif{transition:transform .15s,filter .15s}
+.notif:active{transform:scale(.97);filter:brightness(1.25)}
+.lk-btn{position:absolute;bottom:44px;width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.28);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:grid;place-items:center;transition:transform .2s}
+.lk-btn:active{transform:scale(1.15);background:rgba(255,255,255,.25)}
+.lk-btn.l{left:46px}.lk-btn.r{right:46px}
+.swipe{bottom:14px;font-size:14px;font-weight:500;color:rgba(255,255,255,.85);animation:none;opacity:0;transition:opacity .3s}
+.swipe.show{opacity:1}
+.app>div:first-child{transition:filter .12s}
+.app:active{transform:none}.app:active>div:first-child{filter:brightness(.62)}
+.widget{transition:filter .12s}.widget:active{filter:brightness(.8)}
+.conv:active,.li:active,.plat:active,.btx:active{background:rgba(255,255,255,.08)}
+.navb .bk,.chat-h .back{transition:opacity .12s}.navb .bk:active,.chat-h .back:active{opacity:.35}
+.btn{transition:opacity .12s,transform .12s}.btn:active{opacity:.75;transform:scale(.98)}
 .help{position:fixed;left:16px;bottom:14px;color:#6b6b72;font-size:12px;max-width:260px;line-height:1.4}
 @media (max-width:1000px){.help{display:none}}
 </style>
@@ -207,17 +244,23 @@ body.mob .pill{position:relative;bottom:auto;left:auto;transform:none;display:ta
 <div class="island"></div>
 <div class="status" id="status"><span id="clock"></span><div class="r" id="sbar"></div></div>
 <div class="toast" id="toast"></div>
+<div id="black"></div>
 
 <!-- ============ ÉCRAN VERROUILLÉ ============ -->
 <section class="scr ph on" id="lock" style="background-image:url({{fond-ecran-nuit}})">
- <div class="date">vendredi</div>
- <div class="time">0:02</div>
+ <div class="lk-top">
+  <svg class="padlock" id="padlock" width="22" height="30" viewBox="0 0 22 30"><path class="shackle" d="M5.5 13V8.5a5.5 5.5 0 0 1 11 0V13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="1.5" y="12.5" width="19" height="15.5" rx="3.6" fill="#fff"/></svg>
+  <div class="date">vendredi 24 janvier</div>
+  <div class="time">0:02</div>
+ </div>
  <div class="notifs">
   <div class="notif" data-go="streams"><i data-ic="streams" data-s="38"></i><div class="tx"><div class="hd">Streams <span>maintenant</span></div><p><b>Trahison</b> est en ligne. Les premiers chiffres arrivent.</p></div></div>
   <div class="notif" data-go="chat"><i data-ic="messages" data-s="38"></i><div class="tx"><div class="hd">iDS <span>1 min</span></div><p>Frérooot t'as vu ?? ça part trop fort là ⭕️🧨</p></div></div>
   <div class="notif" data-go="bank"><i data-ic="banque" data-s="38"></i><div class="tx"><div class="hd">Banque · Compte L2B <span>hier</span></div><p>Paiement Studio LaChambre · −315,00 €. Solde : 3 946,80 €</p></div></div>
  </div>
- <div class="swipe" data-go="home">Touche pour déverrouiller ⌃</div>
+ <div class="lk-btn l"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 2h8v3l-2 4v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9L8 5z" fill="#fff"/><rect x="11" y="11" width="2" height="3" rx="1" fill="#000" opacity=".5"/></svg></div>
+ <div class="lk-btn r"><svg width="24" height="22" viewBox="0 0 24 22"><path d="M8.5 3h7l1.6 2.4H21a1.5 1.5 0 0 1 1.5 1.5v11.6A1.5 1.5 0 0 1 21 20H3a1.5 1.5 0 0 1-1.5-1.5V6.9A1.5 1.5 0 0 1 3 5.4h3.9z" fill="#fff"/><circle cx="12" cy="12.4" r="4.2" fill="#000" opacity=".55"/><circle cx="12" cy="12.4" r="3" fill="#fff"/></svg></div>
+ <div class="swipe" id="swipeHint">Balayez vers le haut pour ouvrir</div>
 </section>
 
 <!-- ============ ACCUEIL ============ -->
@@ -615,18 +658,171 @@ document.getElementById('dock').innerHTML=[['phone','Téléphone','soon:Téléph
 const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
 document.getElementById('sbar').innerHTML=sb;
 
-/* ---------- Navigation ---------- */
+/* ---------- Navigation façon iOS : ressorts, ouverture depuis l'icône, gestes ---------- */
 const $=s=>document.querySelector(s);
-let cur='lock';
-function go(id){
+const SCREEN=document.getElementById('screen');
+let cur='lock', busy=null, dragged=false;
+const PARENT={chat:'msglist',release:'studio',bilan:'streams',vacances:'agenda'};
+const ROOT=id=>PARENT[id]||id;
+const scr=id=>document.getElementById(id);
+const W=()=>SCREEN.clientWidth, H=()=>SCREEN.clientHeight;
+const SCALE=()=>SCREEN.getBoundingClientRect().width/W()||1;
+const isMob=()=>document.body.classList.contains('mob');
+const RAD=()=>isMob()?0:47;
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* Ressort physique (réponse / amortissement comme UIKit) */
+function spring({from=0,to=1,v=0,response=.42,damping=.86,onUpdate,onDone}){
+ const k=Math.pow(2*Math.PI/response,2), c=4*Math.PI*damping/response;
+ let x=from,vel=v,last=performance.now(),id,stopped=false;
+ const step=now=>{if(stopped)return;let dt=Math.min(.064,(now-last)/1000);last=now;
+  while(dt>0){const h=Math.min(dt,1/240);const a=-k*(x-to)-c*vel;vel+=a*h;x+=vel*h;dt-=h}
+  if(Math.abs(x-to)<.0008&&Math.abs(vel)<.01){onUpdate(to);onDone&&onDone();return}
+  onUpdate(x);id=requestAnimationFrame(step)};
+ id=requestAnimationFrame(step);
+ return {stop(){stopped=true;cancelAnimationFrame(id)}};
+}
+function finishBusy(){if(busy){const b=busy;busy=null;b.stop();b.end&&b.end()}}
+function relRect(el){const r=el.getBoundingClientRect(),s=SCREEN.getBoundingClientRect(),k=SCALE();
+ return {x:(r.left-s.left)/k,y:(r.top-s.top)/k,w:r.width/k,h:r.height/k}}
+function show(id,z){const e=scr(id);e.classList.add('on');e.style.zIndex=z||'';return e}
+function hideAll(except){document.querySelectorAll('.scr').forEach(s=>{if(s.id!==except){s.classList.remove('on')}})}
+function clean(e){if(!e)return;e.style.transform='';e.style.clipPath='';e.style.webkitClipPath='';e.style.zIndex='';e.style.opacity='';e.style.filter='';e.classList.remove('ios-shadow');e.querySelectorAll(':scope>.ios-dim,:scope>.ios-icon-ghost').forEach(x=>x.remove())}
+function dim(e){let d=e.querySelector(':scope>.ios-dim');if(!d){d=document.createElement('div');d.className='ios-dim';e.appendChild(d)}return d}
+function setClock(id){$('#clock').textContent=id==='lock'?'':'0:02'}
+function after(id){
  if(id.startsWith('soon:')){$('#soonT').textContent=id.slice(5);const a=APPS.find(x=>x[2]===id)||['phone'];$('#soonIc').innerHTML=icon(a[0],80);id='soon'}
- document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
- cur=id; $('#clock').textContent= id==='lock'?'':'0:02';
  if(id==='streams') startStreams();
  if(id==='release') renderChances();
+ return id;
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){go(t.dataset.go)}});
-$('#homeInd').onclick=()=>{if(cur!=='lock')go('home')};
+
+/* Cadre "carte d'appli" : centre, échelle, hauteur visible, rayon (repère écran) */
+function frame(e,st){const w=W(),h=H(),s=st.s,top=(h-st.hv)/2,r=st.rad/s;
+ e.style.transformOrigin='0 0';
+ e.style.transform=`translate(${st.cx-w/2*s}px,${st.cy-h/2*s}px) scale(${s})`;
+ const cp=`inset(${top}px 0 ${top}px 0 round ${r}px)`;e.style.clipPath=cp;e.style.webkitClipPath=cp;
+ const g=e.querySelector(':scope>.ios-icon-ghost');if(g){g.style.top=top+'px';g.style.width=w+'px';g.style.height=st.hv+'px';g.style.opacity=st.ghost}}
+const FULL=()=>({cx:W()/2,cy:H()/2,s:1,hv:H(),rad:RAD(),ghost:0});
+function fromRect(r,rad){return {cx:r.x+r.w/2,cy:r.y+r.h/2,s:r.w/W(),hv:W()*r.h/r.w,rad:rad,ghost:1}}
+function mix(a,b,t){const o={};for(const k in a)o[k]=lerp(a[k],b[k],t);o.ghost=clamp(lerp(a.ghost,b.ghost,t*2.6-(b.ghost>a.ghost?1.6:0)),0,1);return o}
+function originOf(root){
+ const el=[...document.querySelectorAll('#home .app[data-go],#home .widget[data-go]')].find(a=>ROOT(after_id(a.dataset.go))===root);
+ return el||null}
+function after_id(g){return g.startsWith('soon:')?'soon':g}
+function iconRectOf(el){const ic=el.classList.contains('app')?el.firstElementChild:el;const r=relRect(ic);
+ const rad=parseFloat(getComputedStyle(ic).borderTopLeftRadius)||r.w*.225;return [r,rad,ic]}
+function ghostFrom(e,ic){if(!ic||!ic.querySelector('svg'))return;const g=document.createElement('div');g.className='ios-icon-ghost';g.appendChild(ic.cloneNode(true));e.appendChild(g)}
+let lastOrigin={};
+
+/* Accueil derrière une appli */
+function homeBehind(t){const hm=scr('home');hm.style.transform=`scale(${lerp(1,1.1,t)})`;hm.style.transformOrigin='50% 50%';dim(hm).style.opacity=lerp(0,.45,t)}
+
+/* Ouvrir une appli depuis une icône / un widget / une notification */
+function openApp(id,originEl){
+ const target=scr(id);let r,rad,ic;
+ if(originEl){[r,rad,ic]=iconRectOf(originEl)}else{const w=W()*.18;r={x:W()/2-w/2,y:H()/2-w/2,w:w,h:w};rad=w*.225}
+ lastOrigin[ROOT(id)]=originEl&&originEl.closest('#home')?originEl:null;
+ const fromLock=cur==='lock';
+ show(id,30);if(!fromLock)show('home',1);
+ if(ic&&originEl.classList.contains('app'))ghostFrom(target,ic);
+ const A=fromRect(r,rad),B=FULL();const lk=scr('lock');
+ frame(target,A);
+ const prev=cur;cur=id;setClock(id);
+ busy=spring({response:.5,damping:.82,onUpdate:t=>{frame(target,mix(A,B,t));if(fromLock){lk.style.transform=`translateY(${-H()*clamp(t,0,1)*.25}px)`;lk.style.opacity=1-clamp(t,0,1)}else homeBehind(clamp(t,0,1.05))},
+  onDone:()=>busy&&busy.end()});
+ busy.end=()=>{clean(target);clean(lk);clean(scr('home'));hideAll(id);busy=null};
+}
+/* Refermer l'appli vers son icône (st0 = état de départ si geste) */
+function closeApp(st0,v){
+ const e=scr(cur),root=ROOT(cur);let el=lastOrigin[root]||originOf(root);
+ show('home',1);e.style.zIndex=30;
+ let B;if(el){const [r,rad,ic]=iconRectOf(el);B=fromRect(r,rad);if(el.classList.contains('app')&&!e.querySelector('.ios-icon-ghost'))ghostFrom(e,ic)}
+ else{const w=W()*.2;B={cx:W()/2,cy:H()*.45,s:.2,hv:w,rad:w*.225,ghost:0}}
+ const A=st0||FULL();cur='home';setClock('home');
+ const startHome=st0?1-clamp((1-st0.s)/.5,0,1):1;
+ busy=spring({v:v||0,response:.44,damping:.9,onUpdate:t=>{const st=mix(A,B,t);frame(e,st);e.style.opacity=t>.92?1-(t-.92)/.08*1:1;homeBehind(lerp(startHome,0,clamp(t,0,1)))},onDone:()=>busy&&busy.end()});
+ busy.end=()=>{clean(e);clean(scr('home'));hideAll('home');busy=null;flyIcons(1)};
+}
+/* Pousser / revenir dans une appli (slide + parallaxe) */
+function push(id,back){
+ const a=scr(cur),b=scr(id),w=W();show(id,back?1:30);a.style.zIndex=back?30:1;
+ const top=back?a:b,under=back?b:a;top.classList.add('ios-shadow');const d=dim(under);
+ cur=id;setClock(id);
+ const f=t=>{const x=back?t:1-t;top.style.transform=`translateX(${x*w}px)`;under.style.transform=`translateX(${-(1-x)*w*.3}px)`;d.style.opacity=(1-x)*.25};
+ busy=spring({response:.42,damping:1,onUpdate:f,onDone:()=>busy&&busy.end()});
+ busy.end=()=>{clean(a);clean(b);hideAll(id);busy=null};
+}
+/* Éteindre l'écran (retour au verrouillage) */
+function sleep(){const bl=$('#black');bl.style.transition='opacity .18s';bl.style.opacity=1;
+ setTimeout(()=>{hideAll('lock');show('lock');cur='lock';setClock('lock');$('#padlock').classList.remove('open');flyIcons(1);
+  setTimeout(()=>{bl.style.transition='opacity .45s';bl.style.opacity=0},250)},200)}
+
+/* Icônes qui arrivent en zoom au déverrouillage */
+let FLY=null;
+function flyPrep(){const hm=scr('home'),was=hm.classList.contains('on');hm.classList.add('on');
+ const c={x:W()/2,y:H()/2};
+ FLY=[...hm.querySelectorAll('.widget,.app,.pill,.dock')].filter(e=>!e.closest('.dock')||e.classList.contains('dock')).map(e=>{e.style.transform='';const r=relRect(e);return [e,r.x+r.w/2-c.x,r.y+r.h/2-c.y]});
+ if(!was)hm.classList.remove('on')}
+function flyIcons(q){if(!FLY)return;q=clamp(q,0,1.1);FLY.forEach(([e,dx,dy])=>{const k=1-q;
+ e.style.transform=k>0.001||q>1?`translate(${dx*.45*k}px,${dy*.45*k}px) scale(${1+.35*k})`:'';e.style.opacity=clamp(q*1.4,0,1)})}
+
+/* Déverrouiller (geste ou tap) */
+function unlockTo(p0,v){const lk=scr('lock'),hm=show('home',1);lk.style.zIndex=30;flyPrep();$('#padlock').classList.add('open');$('#swipeHint').classList.remove('show');
+ cur='home';setClock('home');const h=H();
+ busy=spring({from:p0||0,to:1,v:v||0,response:.45,damping:.9,onUpdate:t=>{lk.style.transform=`translateY(${-t*h}px)`;flyIcons(t)},onDone:()=>busy&&busy.end()});
+ busy.end=()=>{clean(lk);hideAll('home');flyIcons(1);busy=null};
+}
+function lockHop(){if(busy)return;const lk=scr('lock');$('#swipeHint').classList.add('show');
+ if(lockHop.s)lockHop.s.stop();lockHop.s=spring({from:0,to:0,v:-900,response:.45,damping:.62,onUpdate:x=>lk.style.transform=`translateY(${x*0.12}px)`,onDone:()=>{lk.style.transform='';lockHop.s=null}});
+ clearTimeout(lockHop.t);lockHop.t=setTimeout(()=>$('#swipeHint').classList.remove('show'),2200)}
+
+/* Point d'entrée unique */
+function go(id,originEl){
+ finishBusy();
+ const real=after(id);if(real===cur)return;
+ if(real==='lock')return sleep();
+ if(cur==='lock'&&real==='home')return unlockTo(0,0);
+ if(cur==='lock')return openApp(real,originEl);
+ if(real==='home')return closeApp();
+ if(cur==='home')return openApp(real,originEl);
+ if(PARENT[cur]===real)return push(real,true);
+ return push(real,false);
+}
+document.addEventListener('click',e=>{if(dragged){dragged=false;return}const t=e.target.closest('[data-go]');if(t){go(t.dataset.go,t.closest('.notif,.app,.widget')||null)}});
+
+/* ---------- Gestes tactiles ---------- */
+function track(e0,onMove,onEnd){const k=SCALE(),x0=e0.clientX,y0=e0.clientY;let pts=[[performance.now(),0,0]],moved=false;
+ const mv=e=>{const dx=(e.clientX-x0)/k,dy=(e.clientY-y0)/k;if(!moved&&Math.hypot(dx,dy)>6)moved=true;pts.push([performance.now(),dx,dy]);if(pts.length>6)pts.shift();if(moved)onMove(dx,dy)};
+ const up=e=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+  const a=pts[0],b=pts[pts.length-1],dt=Math.max(1,b[0]-a[0]);if(moved)dragged=true,setTimeout(()=>dragged=false,50);onEnd(moved,b[1],b[2],(b[1]-a[1])/dt*1000,(b[2]-a[2])/dt*1000)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+
+/* Écran verrouillé : glisser vers le haut */
+scr('lock').addEventListener('pointerdown',e=>{if(busy||cur!=='lock'||e.target.closest('.notif,.lk-btn'))return;if(lockHop.s){lockHop.s.stop();lockHop.s=null}
+ const lk=scr('lock'),h=H();let shown=false;
+ track(e,(dx,dy)=>{if(!shown){show('home',1);lk.style.zIndex=30;flyPrep();shown=true}const y=Math.min(0,dy);lk.style.transform=`translateY(${y}px)`;flyIcons(-y/h)},
+  (moved,dx,dy,vx,vy)=>{if(!moved){lockHop();return}const p=clamp(-dy/h,0,1);
+   if(p>.22||vy<-500)unlockTo(p,-vy/h);
+   else busy=spring({from:p,to:0,v:-vy/h,response:.4,damping:.9,onUpdate:t=>{lk.style.transform=`translateY(${-t*h}px)`;flyIcons(t)},onDone:()=>{busy=null;clean(lk);hideAll('lock');flyIcons(1)}}),busy.end=()=>{clean(lk);hideAll('lock')}})});
+document.querySelectorAll('.lk-btn').forEach(b=>b.addEventListener('click',()=>toast('<span>Pas maintenant : ton téléphone sert au business 😅</span>',1800)));
+
+/* Barre d'accueil : glisser vers le haut pour fermer l'appli (ou toucher) */
+$('#homeInd').onclick=null;
+$('#homeInd').addEventListener('pointerdown',e=>{if(busy||cur==='lock'||cur==='home')return;e.preventDefault();
+ const ap=scr(cur),h=H(),w=W();show('home',1);ap.style.zIndex=30;let st=FULL();
+ track(e,(dx,dy)=>{const up=Math.max(0,-dy),k=clamp(1-up/h*1.1,.35,1);st={cx:w/2+dx*.6,cy:h/2-up*.75,s:k,hv:h,rad:lerp(RAD(),40,clamp((1-k)*5,0,1)),ghost:0};frame(ap,st);homeBehind(clamp((k-.35)/.65,0,1))},
+  (moved,dx,dy,vx,vy)=>{if(!moved||-dy>60||vy<-400)closeApp(moved?st:null,moved?clamp(-vy/h,0,6):0);
+   else{const A=st,B=FULL();busy=spring({response:.4,damping:.85,onUpdate:t=>{frame(ap,mix(A,B,t));homeBehind(1)},onDone:()=>{busy=null;clean(ap);clean(scr('home'));hideAll(cur)}});busy.end=()=>{clean(ap);clean(scr('home'));hideAll(cur)}}})});
+
+/* Bord gauche : glisser pour revenir */
+SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=(e.clientX-SCREEN.getBoundingClientRect().left)/SCALE();if(lx>24)return;
+ const a=scr(cur),bid=PARENT[cur],b=show(bid,1),w=W();a.style.zIndex=30;a.classList.add('ios-shadow');const d=dim(b);let p=0;
+ const f=x=>{a.style.transform=`translateX(${x*w}px)`;b.style.transform=`translateX(${-(1-x)*w*.3}px)`;d.style.opacity=(1-x)*.25};f(0);
+ track(e,(dx)=>{p=clamp(dx/w,0,1);f(p)},(moved,dx,dy,vx)=>{if(!moved){clean(a);clean(b);hideAll(cur);return}
+  if(p>.4||vx>500){cur=bid;setClock(bid);busy=spring({from:p,to:1,v:vx/w,response:.38,damping:1,onUpdate:f,onDone:()=>{busy=null;clean(a);clean(b);hideAll(bid)}});busy.end=()=>{clean(a);clean(b);hideAll(bid)}}
+  else{busy=spring({from:p,to:0,v:vx/w,response:.38,damping:1,onUpdate:f,onDone:()=>{busy=null;clean(a);clean(b);hideAll(a.id)}});busy.end=()=>{clean(a);clean(b);hideAll(a.id)}}})});
+
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 
 /* Vote */
