@@ -34,8 +34,8 @@ const N=(t)=>['',t];
 const SCENES=[
  {id:'intro',lieu:'quartier',quand:()=>S.t===0,photo:'{{banque/cites/cite-banlieue-01}}',titre:'Bois-l\'Abbé · octobre 2017',
   lignes:[N('Un soir d\'octobre 2017, dans la chambre de D2. Ils ont 13 ans. Toi, tu es le grand frère d\'iDS.'),['iDS','Écoute ça frérot. Guette le flow. On l\'a enregistré au téléphone cet après-midi ⭕️'],['KLN','Le refrain il tue, dis-moi pas le contraire 🐐'],['D2','Il nous faut un vrai micro… et quelqu\'un qui gère tout. Toi.']],
-  choix:[{t:'« Ok, je vous manage. On fait ça sérieusement. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','C\'est validé ⭕️🧨'],['KLN','On va faire du bruit dans le 94.']]},
-   {t:'« Le son est bon. Mais on le réenregistre au studio. »',eff:{confiance:{KLN:6,iDS:3,D2:3},journal:'Premier conseil : passer par un vrai studio.'},rep:[['KLN','Le studio LaChambre, avenue des Grands Godets. 35 € de l\'heure.'],N('Le studio LaChambre est sur la carte, tout près du quartier.')]},
+  choix:[{t:'« Ok, je vous manage. On fait ça sérieusement. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','C\'est validé ⭕️🧨'],['KLN','On va faire du bruit dans le 94.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Première étape : enregistrer Guette le flow dans un vrai studio et le sortir.')]},
+   {t:'« Le son est bon. Mais on le réenregistre au studio. »',eff:{confiance:{KLN:6,iDS:3,D2:3},journal:'Premier conseil : passer par un vrai studio.'},rep:[['KLN','Le studio LaChambre, avenue des Grands Godets. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94. Première étape : enregistrer Guette le flow au studio LaChambre et le sortir.')]},
    {t:'« D\'abord on bosse les textes, ensemble. »',eff:{niveau:2,energie:-5,creneaux:-1},rep:[['D2','Vas-y, on réécrit mon couplet ⏳']]}]},
  {id:'paris',lieu:'quartier',quand:()=>!!S.carte,titre:'Direction Paris',duree:30,
   lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias.'),['KLN','Le 94 c\'est la base. Mais maintenant faut conquérir Paris 🐐']],
@@ -135,10 +135,21 @@ function construireCarte(){
 function majPins(){const L=lieux();window._L=L;
  document.getElementById('pins').innerHTML=L.map(l=>{const n=enAttente(l.id).length,lock=l.type==='studio'&&!l.ouvert,prog=l.type==='salle'&&S.concerts.some(c=>c.salle===l.salle.nom&&(c.etat==='vente'||c.etat==='invite'));
   return `<div class="pin p-${l.type}${lock?' lock':''}" data-lieu="${esc(l.id)}" style="left:${l.x.toFixed(0)}px;top:${l.y.toFixed(0)}px"><div class="b" style="background:${COUL[l.type]}">${lock?'🔒':l.ic}${n?`<div class="n">${n}</div>`:prog?'<div class="n g">📅</div>':''}</div>${lock?'':`<small>${esc(l.nom)}</small>`}</div>`}).join('')}
-function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.creneaux,tot=Math.max(c,M.creneaux(S));
- put('hudDate',esc(semLabel()));
- put('hudSco',sc.fini?'Plus de cours · 100 % musique':esc(sc.examen?sc.examen:(vac?'Vacances · '+sc.classe:sc.classe+' · cours la semaine')));
- put('hudJours',`<span class="mut">Jours musique</span> ${Array.from({length:tot},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}`);
+/* ---------- Les journées : chaque action prend un vrai jour de la semaine ---------- */
+const JN=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+function joursLibres(){const sc=M.scolarite(S),base=sc.fini?[0,1,2,3,4,5]:sc.examen?[5]:M.enVacances(S)?[0,1,2,3,4]:[2,5];
+ const n=Math.min(base.length,M.creneaux(S));return base.slice(base.length-n)}
+function jourCourant(){const L=joursLibres(),c=Math.min(S.semaine.creneaux,L.length);return c>0?L[L.length-c]:null}
+function dateJour(j){const d=new Date(M.dateOf(S).getTime()+(j==null?6:j)*864e5);return d.getUTCDate()+' '+MOISL[d.getUTCMonth()]+' '+d.getUTCFullYear()}
+function libJour(){const j=jourCourant(),sc=M.scolarite(S);if(j==null)return 'Dimanche '+dateJour(6);return JN[j]+(j===2&&!sc.fini&&!M.enVacances(S)?' après-midi':'')+' '+dateJour(j)}
+function passerJour(av0){const j=jourCourant();majMonde();const el=document.getElementById('dayT');
+ put('dayT',j==null?'<small>Fin de la semaine</small><b>Plus de journée libre</b>':`<small>Le jour suivant</small><b>${esc(libJour())}</b>`);el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+window.apresStudio=()=>passerJour();
+function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.creneaux,L=joursLibres(),jc=jourCourant(),prog=S.sorties.some(x=>x.t===S.t);
+ put('hudDate',esc(libJour()));
+ put('hudSco',sc.fini?'Plus de cours · 100 % musique':esc(sc.examen?sc.examen:(vac?'Vacances scolaires · '+sc.classe:sc.classe+' · cours en semaine')));
+ put('hudJours',JN.map((n,i)=>{const libre=L.includes(i),passe=libre&&(jc==null||i<jc),cl=i===jc?'auj':libre&&!passe?'libre':libre?'fait':(!sc.fini&&!vac&&i<5)?'cours':'off';
+  return `<i class="${cl}" title="${n}">${n[0]}${i===4&&prog?'<u>♪</u>':''}</i>`}).join('')+`<span class="leg">${c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':''):'semaine finie'}</span>`);
  put('hudArgent',eu0(S.groupe));
  const u=S.inbox.filter(m=>!m.lu).length+S.offres.length;const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
@@ -150,17 +161,17 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(!S.scenes.fait.includes('intro'))return ['Écoute le son des petits','Ils t\'attendent dans la chambre de D2.',()=>ouvrirLieu('quartier')];
  if(pend&&pend.id==='quartier'&&S.scenes.attente.some(p=>p.id==='paris'))return ['Paris s\'ouvre','Passe au quartier : la carte se débloque.',()=>ouvrirLieu('quartier')];
  if(!T0.length)return S.groupe>=135?['Enregistre ton premier son','Studio LaChambre (35 €/h, 3 h minimum) ou gratuitement dans la chambre de D2.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Enregistre ton premier son','Dans la chambre de D2 : gratuit.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
- if(prog)return ['Termine la semaine','La sortie est programmée pour vendredi minuit. Touche « Fin de la semaine ».',null];
+ if(prog&&!S.semaine.creneaux)return ['Vendredi, ça sort','La sortie est programmée. Touche « Semaine suivante ».',null];
  if(pret&&!sortis)return ['Sors ton son','Sors le téléphone › Distrib › Programmer une sortie.',()=>ouvrirTel('release')];
  if(pend)return ['On t\'attend : '+pend.nom,'Touche le lieu avec la pastille rouge.',()=>ouvrirLieu(pend.id)];
  if(S.membres.some(m=>m.energie<25))return ['Le groupe est épuisé','Laisse-les souffler : téléphone › Agenda › Semaine off.',()=>ouvrirTel('agenda')];
  if(pret)return ['Un son est prêt','Programme-le dans Distrib, ou fais une séance de plus pour l\'améliorer.',()=>ouvrirTel('release')];
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
- return ['Passe à la semaine suivante','Plus de jour de musique cette semaine.',null]}
+ return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
 let OBJ=null;
-function majObjectif(){const o=objectif();OBJ=o;put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}`);document.getElementById('finSem').classList.toggle('glow',!o[2])}
+function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}`);document.getElementById('finSem').classList.toggle('glow',!o[2])}
 document.getElementById('obj').onclick=()=>{if(OBJ&&OBJ[2])OBJ[2]()};
-function majHub(){const L=(window._L||lieux()).filter(dansHub);
+function majHub(){const L=(window._L||lieux()).filter(dansHub);put('hubQ',S.semaine.creneaux?esc(libJour())+' · qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
  put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;return `<div class="tile" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.type==='studio'?l.nom:l.nom)}</b><small>${esc(l.type==='studio'?l.studio.prix_h+' €/h · '+l.sous.replace(/^.*?(\d{5})/,'$1'):l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
@@ -185,9 +196,9 @@ function ouvrirLieu(id){const l=(window._L||lieux()).find(x=>x.id===id);if(!l)re
 function act(lib,dispo,id,sous){return `<div class="ch${dispo?'':' dis'}" data-act="${id}">${lib}${sous?`<small>${sous}</small>`:''}</div>`}
 function menuLieu(l){ouvrirScene(l.photo,l.nom,l.sous,l.ill);const c=S.semaine.creneaux,fait=a=>S.semaine.actions.includes(a);let h='';
  if(l.type==='quartier'){h=`<p class="sc-p">Le quartier. C'est ici que tout a commencé.</p>
-  ${act('Passer la soirée avec le groupe',c>0&&!fait('soiree'),'soiree',fait('soiree')?'Déjà fait cette semaine':'1 jour · moral et énergie')}
-  ${act('Filmer un freestyle au téléphone',c>0&&!fait('freestyle'),'freestyle',fait('freestyle')?'Déjà fait cette semaine':'1 jour · un peu de buzz')}
-  ${act('Enregistrer dans la chambre de D2',true,'chambre','Gratuit · micro USB')}`}
+  ${act('Traîner ensemble au quartier',c>0&&!fait('soiree'),'soiree',fait('soiree')?'Déjà fait cette semaine':'Prend la journée · moral et énergie')}
+  ${act('Filmer un freestyle au téléphone',c>0&&!fait('freestyle'),'freestyle',fait('freestyle')?'Déjà fait cette semaine':'Prend la journée · un peu de buzz')}
+  ${act('Enregistrer dans la chambre de D2',c>0,'chambre','Prend la journée · gratuit · micro USB')}`}
  else if(l.type==='ecole'){const sc=M.scolarite(S),pv=prochainesVacances();h=`<p class="sc-p"><b>${esc(sc.texte)}</b>. Ils sont nés en 2004 : en 2017 ils entrent en 4e. Classe supposée sans redoublement.</p>
   <div class="card"><div class="li"><span style="color:#fff">Semaine de cours</span><span>mer. après-midi + week-end = 2 jours</span></div><div class="li"><span style="color:#fff">Vacances</span><span>5 jours de musique</span></div>${pv?`<div class="li"><span style="color:#fff">Prochaines vacances</span><span>${esc(pv[0])} · ${pv[1]} sem.</span></div>`:''}<div class="li"><span style="color:#fff">Examens</span><span>brevet 2019 · bac 2022</span></div></div>
   ${S.malus&&S.t<S.malus.jusqu?act('Faire les devoirs ensemble pour calmer les parents',c>0,'devoirs','1 jour · lève la punition'):''}
@@ -204,12 +215,12 @@ function menuLieu(l){ouvrirScene(l.photo,l.nom,l.sous,l.ill);const c=S.semaine.c
 document.getElementById('scPanel').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||a.classList.contains('dis'))return;const k=a.dataset.act,l=LIEU;
  if(k==='chambre')return ouvrirStudio(M.studiosDispos(S)[0].nom);
  if(k==='reserver'){CC.salle=l.salle.nom;CC.prix=null;fermerScene();return ouvrirTel('concert')}
- if(S.semaine.creneaux<1)return wtoast('Plus de jour libre cette semaine.');
+ if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
  const av0=snap();S.semaine.creneaux--;S.semaine.actions.push(k);
  if(k==='soiree')M.appliquer(S,{moral:7,energie:4});
  if(k==='freestyle'){M.appliquer(S,{buzz:(1.5+M.alea(S)*2)*(1-S.buzz/110),insta:S.insta*.01+S.fans*.004,energie:-6})}
  if(k==='devoirs')M.appliquer(S,{levee:1,moral:-2});
- sauver();wtoast(diff(av0).map(x=>x[0]).join(' · ')||'Fait.');menuLieu(l);majHud()});
+ sauver();wtoast(diff(av0).map(x=>x[0]).join(' · ')||'Fait.');menuLieu(l);passerJour()});
 
 /* ---------- Dialogue ---------- */
 function snap(){return {groupe:S.groupe,buzz:S.buzz,fans:S.fans,insta:S.insta,moral:moyM('moral'),energie:moyM('energie'),confiance:moyM('confiance'),jours:S.semaine.creneaux}}
@@ -297,4 +308,21 @@ const FAPPS=[['spotify','Spotify for Artists','pf-spotify'],['streams','Apple Mu
 
 /* ---------- Démarrage ---------- */
 construireCarte();planifier();majMonde();
-requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);if(S.t===0&&!S.scenes.fait.includes('intro'))ouvrirLieu('quartier')});
+/* ---------- Ouverture : le Zénith en 2025, puis retour en 2017 ---------- */
+const COLD=[
+ {ph:'{{reel/zenith/zenith-01}}',cap:'Photo réelle : le Zénith de Paris (Commons)',l:['28 novembre 2025.','Zénith de Paris. 6 804 places. Complet.','Toute la salle chante chaque mot.','Sur scène : KLN, iDS et D2. L2B.']},
+ {ph:'{{reel/l2b/l2b-01}}',cap:'Photo réelle : L2B en concert (Beauregard 2026, Commons CC BY-SA)',l:['Trois gars de Bois-l\'Abbé, à Champigny.','Des centaines de millions d\'écoutes.','Mais tout a commencé dans une chambre.']},
+ {ph:'{{rue-banlieue-nuit}}',cap:'',l:['Huit ans plus tôt.','Champigny-sur-Marne, octobre 2017.','Ils ont 13 ans. Toi, tu es le grand frère d\'iDS.','Ton téléphone vibre.']}];
+function ouverture(fin){const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null;
+ const fini=()=>{clearTimeout(tm);C.classList.remove('on');S.scenes.fait.push('cold');sauver();fin()};
+ const notif=()=>{put('coldTx','');document.getElementById('coldBg').style.opacity=.35;put('coldCap','');
+  document.getElementById('coldTx').innerHTML=`<div class="cnotif">${icon('messages',38)}<div><div class="hd">iDS <span>maintenant</span></div><p>Frérot viens chez D2 vite. Faut que t'écoutes un truc 😭⭕️</p></div></div><div class="ctap">Touche pour ouvrir</div>`;
+  C.onclick=fini};
+ const ligne=()=>{const F=COLD[f];if(i<F.l.length){document.getElementById('coldTx').insertAdjacentHTML('beforeend',`<p class="cl">${esc(F.l[i++])}</p>`);tm=setTimeout(ligne,1500)}
+  else{f++;i=0;if(f<COLD.length)tm=setTimeout(cadre,1300);else tm=setTimeout(notif,900)}};
+ const cadre=()=>{const F=COLD[f],bg=document.getElementById('coldBg');bg.style.opacity=0;
+  setTimeout(()=>{bg.style.backgroundImage=`url(${F.ph})`;bg.style.opacity=.75;put('coldCap',esc(F.cap));put('coldTx','');ligne()},500)};
+ C.onclick=e=>{if(e.target.id==='coldSkip')return;clearTimeout(tm);ligne()};
+ document.getElementById('coldSkip').onclick=e=>{e.stopPropagation();fini()};cadre()}
+requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);
+ if(S.t===0&&!S.scenes.fait.includes('intro')){if(!S.scenes.fait.includes('cold'))ouverture(()=>ouvrirLieu('quartier'));else ouvrirLieu('quartier')}});
