@@ -269,14 +269,14 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 
 <!-- ============ STUDIO (scène photo) ============ -->
 <section class="scr" id="studio">
- <div class="photo-bg ph kb" id="stuBg" style="background-image:url({{studio-cabine}})"></div><div class="shade"></div>
+ <div class="photo-bg ph kb" id="stuBg" style="background-image:url({{studio-lachambre}})"></div><div class="shade"></div>
  <div class="scene-title"><small id="stuPlace">Studio LaChambre · Champigny · 23:40</small><b>Séance 2 sur 3</b></div>
  <div class="sheet">
   <div class="grab"></div>
   <div class="stu-tiers" id="stuTiers">
-   <div data-t="0">🛏️ Chambre</div><div data-t="1" class="on">🎙️ Quartier</div><div data-t="2">🎛️ Pro</div><div data-t="3" class="lock">🔒 Paris</div>
+   <div data-t="0">🛏️ Chambre</div><div data-t="1" class="on">🎙️ Champigny</div><div data-t="2" class="lock">🔒 Pro</div><div data-t="3" class="lock">🔒 Légende</div>
   </div>
-  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:19px">Trahison</b><span style="color:var(--mut);font-size:13px" id="stuPrice">150 € / séance</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:19px">Trahison</b><span style="color:var(--mut);font-size:13px" id="stuPrice">3 h × 35 € = 105 €</span></div>
   <div class="lbl" style="margin-top:8px">Producteur</div>
   <div class="seg" data-seg><div class="on">KidOcean Beats</div><div>Stunnah Beatz</div><div>Wavekid</div></div>
   <div style="color:var(--mut);font-size:11.5px;margin:-4px 0 6px">Beatmakers réels des sons de L2B en 2019-2020</div>
@@ -287,7 +287,7 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
    <div class="card pose"><div class="av" style="background:#d97706">D2</div><span style="font-size:13px">Couplet 2</span></div>
   </div>
   <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p id="daText">Le refrain de KLN il est lourd. Le couplet de D2 par contre, il manque un truc, je le referais.</p></div></div>
-  <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1" id="redo">Refaire D2 · 150 €</div><div class="btn" style="flex:1" data-go="release">Valider le son</div></div>
+  <div style="display:flex;gap:10px"><div class="btn gray" style="flex:1" id="redo">Refaire D2 · 105 €</div><div class="btn" style="flex:1" data-go="release">Valider le son</div></div>
  </div>
  <style>
   .stu-tiers{display:flex;gap:6px;margin:0 0 10px}
@@ -297,23 +297,23 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
  </style>
  <script>
  (function(){
-  // Lieux : seuls les noms marqués "réel" existent vraiment ; aucun n'est confirmé comme studio de L2B.
+  // Vrais studios d'Île-de-France, vrais prix (donnees/studios.csv). Aucun n'est confirmé comme studio de L2B.
   var T=[
-   {place:'Chambre de D2 · Bois-l\'Abbé · 23:40',price:0,bg:'{{studio-micro}}',q:0},
-   {place:'Studio LaChambre · Champigny · 23:40',price:150,bg:'{{studio-cabine}}',q:1},
-   {place:'Studio pro · Paris 11e · 23:40',price:600,bg:'{{studio-console}}',q:2},
-   {place:'Studio Ferber · Paris 20e',lock:'Se débloque après le premier disque d\'or'}
+   {place:'Chambre de D2 · Bois-l\'Abbé · 23:40',price:0,txt:'Gratuit',bg:'{{studio-micro}}',q:0},
+   {place:'Studio LaChambre · Champigny · 23:40',price:105,txt:'3 h × 35 € = 105 €',bg:'{{studio-lachambre}}',q:1},
+   {place:'Desmarest Studios · Saint-Cloud',bg:'{{studio-desmarest}}',lock:'🔒 Desmarest Studios (Saint-Cloud) : se débloque après la signature en label et le premier disque d\'or'},
+   {place:'Studio Guillaume Tell · Suresnes',bg:'{{studio-guillaume-tell}}',lock:'🔒 Studio Guillaume Tell (Suresnes, ancien cinéma) : se débloque avec un disque de diamant et une Accor Arena'}
   ];
   var box=document.getElementById('stuTiers');
   box.addEventListener('click',function(e){
    var d=e.target.closest('[data-t]'); if(!d) return;
    var t=T[+d.dataset.t];
-   if(t.lock){ if(window.toast) toast(t.lock); return; }
+   if(t.lock){ if(window.toast) toast(t.lock); document.getElementById('stuPlace').textContent=t.place+' · aperçu'; document.getElementById('stuBg').style.backgroundImage='url('+t.bg+')'; return; }
    [].forEach.call(box.children,function(c){c.classList.toggle('on',c===d)});
    document.getElementById('stuPlace').textContent=t.place;
    document.getElementById('stuBg').style.backgroundImage='url('+t.bg+')';
    window.stuPrice=t.price;
-   var p=t.price?t.price+' € / séance':'Gratuit';
+   var p=t.txt;
    document.getElementById('stuPrice').textContent=p;
    var r=document.getElementById('redo'); if(r) r.textContent='Refaire D2'+(t.price?' · '+t.price+' €':'');
   });
@@ -627,7 +627,7 @@ $('#voteNo').onclick=()=>{toast('<span>iDS : « Frérot on a voté, c\'est 3 con
 document.querySelectorAll('[data-seg]').forEach(seg=>seg.addEventListener('click',e=>{const d=e.target.closest('div:not([data-seg])');if(!d)return;seg.querySelectorAll('div').forEach(x=>x.classList.toggle('on',x===d))}));
 document.querySelectorAll('.pose').forEach(p=>p.onclick=()=>p.classList.toggle('off'));
 let redone=false;
-$('#redo').onclick=()=>{if(redone)return;redone=true;$('#daText').textContent='Là c\'est carré. D2 a tout donné, le son est prêt.';$('#redo').textContent='Couplet refait ✓';var pr=window.stuPrice==null?150:window.stuPrice;toast(icon('banque',30)+'<span>Studio · '+(pr?'−'+pr+',00 €':'gratuit')+'</span>')};
+$('#redo').onclick=()=>{if(redone)return;redone=true;$('#daText').textContent='Là c\'est carré. D2 a tout donné, le son est prêt.';$('#redo').textContent='Couplet refait ✓';var pr=window.stuPrice==null?105:window.stuPrice;toast(icon('banque',30)+'<span>Studio · '+(pr?'−'+pr+',00 €':'gratuit')+'</span>')};
 
 /* Sortie : options et chances */
 const opt={clip:true,teaser:true,promo:true};
