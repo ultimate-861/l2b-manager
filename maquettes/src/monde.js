@@ -12,12 +12,28 @@ const P=(lat,lon)=>[mx(lon)-X0,my(lat)-Y0];
 const MW=Math.round(mx(LON1)-X0),MH=Math.round(my(LAT1)-Y0);
 const ligne=(pts,attr)=>`<polyline points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
 const poly=(pts,attr)=>`<polygon points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
-const SEINE=[[48.770,2.415],[48.790,2.408],[48.805,2.405],[48.817,2.400],[48.826,2.386],[48.835,2.377],[48.846,2.366],[48.852,2.355],[48.856,2.343],[48.858,2.333],[48.863,2.320],[48.862,2.305],[48.858,2.293],[48.851,2.282],[48.843,2.272],[48.833,2.262],[48.826,2.250],[48.832,2.234],[48.845,2.225],[48.860,2.222],[48.873,2.228],[48.885,2.243],[48.896,2.262],[48.906,2.280],[48.913,2.300],[48.918,2.320],[48.922,2.335]];
-const MARNE=[[48.817,2.400],[48.815,2.420],[48.818,2.440],[48.822,2.462],[48.818,2.478],[48.806,2.482],[48.795,2.487],[48.788,2.500],[48.792,2.515],[48.803,2.521],[48.816,2.521],[48.830,2.512],[48.840,2.515],[48.850,2.528],[48.858,2.545],[48.862,2.580]];
-const PERIPH=[[48.878,2.282],[48.894,2.313],[48.898,2.359],[48.897,2.386],[48.880,2.400],[48.864,2.409],[48.847,2.411],[48.828,2.392],[48.819,2.360],[48.823,2.325],[48.832,2.287],[48.838,2.257],[48.848,2.258],[48.871,2.274]];
-const VINC=[[48.845,2.414],[48.843,2.445],[48.831,2.470],[48.822,2.462],[48.826,2.430],[48.833,2.412]],BOUL=[[48.877,2.255],[48.873,2.272],[48.858,2.262],[48.846,2.255],[48.850,2.238],[48.866,2.240]];
-const A4=[[48.828,2.392],[48.825,2.420],[48.821,2.448],[48.824,2.475],[48.830,2.497],[48.833,2.525],[48.836,2.575]];
-const VILLES=[['PARIS',48.858,2.345,22],['Champigny-sur-Marne',48.818,2.508,12],['Créteil',48.789,2.455,12],['Saint-Maur',48.800,2.493,11],['Vincennes',48.849,2.438,11],['Montreuil',48.862,2.443,11],['Nanterre',48.892,2.205,11],['Suresnes',48.874,2.222,11],['Saint-Cloud',48.841,2.215,11],['Boulogne',48.835,2.240,11],['Charenton',48.822,2.413,11],['Noisy-le-Grand',48.848,2.553,11],['Chennevières',48.795,2.545,11],['Saint-Denis',48.910,2.355,11],['Ivry',48.812,2.385,11]];
+/* ---------- Géographie (vraies coordonnées, tracées à la main : précision ~200 m) ---------- */
+const SEINE=[[48.770,2.414],[48.782,2.411],[48.795,2.407],[48.806,2.405],[48.8165,2.4120],[48.822,2.398],[48.8285,2.3825],[48.8340,2.3755],[48.8395,2.3700],[48.8445,2.3655],[48.8490,2.3600],[48.8515,2.3545],[48.8545,2.3480],[48.8570,2.3415],[48.8585,2.3355],[48.8605,2.3290],[48.8635,2.3215],[48.8642,2.3125],[48.8640,2.3020],[48.8610,2.2950],[48.8565,2.2885],[48.8515,2.2820],[48.8460,2.2760],[48.8395,2.2705],[48.8340,2.2625],[48.8290,2.2530],[48.8265,2.2420],[48.8300,2.2310],[48.8385,2.2240],[48.8500,2.2210],[48.8620,2.2225],[48.8730,2.2275],[48.8820,2.2370],[48.8880,2.2490],[48.8950,2.2620],[48.9030,2.2760],[48.9100,2.2900],[48.9160,2.3050],[48.9200,2.3220],[48.9230,2.3360]];
+const ILES=[[[48.8565,2.3405],[48.8555,2.3450],[48.8535,2.3510],[48.8520,2.3530],[48.8530,2.3480],[48.8548,2.3425]],[[48.8530,2.3545],[48.8517,2.3575],[48.8505,2.3600],[48.8500,2.3585],[48.8515,2.3555]]];
+const MARNE=[[48.8165,2.4120],[48.8152,2.4230],[48.8175,2.4370],[48.8210,2.4520],[48.8215,2.4650],[48.8160,2.4730],[48.8075,2.4700],[48.7985,2.4620],[48.7900,2.4660],[48.7860,2.4790],[48.7880,2.4950],[48.7950,2.5060],[48.8060,2.5110],[48.8170,2.5150],[48.8260,2.5170],[48.8360,2.5220],[48.8440,2.5310],[48.8510,2.5440],[48.8560,2.5600],[48.8600,2.5750]];
+const LAC=[[48.7800,2.4515],[48.7795,2.4555],[48.7775,2.4570],[48.7760,2.4545],[48.7768,2.4508],[48.7785,2.4500]];
+const PERIPH=[[48.8780,2.2795],[48.8865,2.2915],[48.8920,2.3045],[48.8990,2.3200],[48.9010,2.3370],[48.8990,2.3590],[48.8985,2.3700],[48.8960,2.3880],[48.8870,2.3990],[48.8775,2.4070],[48.8650,2.4105],[48.8530,2.4110],[48.8460,2.4155],[48.8370,2.4110],[48.8300,2.3960],[48.8250,2.3790],[48.8200,2.3600],[48.8180,2.3460],[48.8215,2.3270],[48.8270,2.3080],[48.8320,2.2930],[48.8360,2.2780],[48.8410,2.2600],[48.8480,2.2550],[48.8580,2.2580],[48.8690,2.2650]];
+const VINC=[[48.8460,2.4160],[48.8455,2.4330],[48.8430,2.4470],[48.8385,2.4640],[48.8320,2.4730],[48.8240,2.4670],[48.8215,2.4500],[48.8260,2.4330],[48.8310,2.4180],[48.8370,2.4120]],BOUL=[[48.8790,2.2560],[48.8735,2.2680],[48.8650,2.2715],[48.8560,2.2650],[48.8465,2.2570],[48.8480,2.2420],[48.8570,2.2340],[48.8690,2.2390],[48.8770,2.2470]];
+const PARCS=[[48.8800,2.3830,9],[48.8935,2.3905,11],[48.8465,2.3370,9],[48.8635,2.3270,8],[48.8215,2.3380,8],[48.8580,2.2980,7],[48.8410,2.3600,6],[48.8220,2.5230,10],[48.8400,2.4880,8]];
+const AUTO={A4:[[48.8330,2.3940],[48.8260,2.4060],[48.8210,2.4250],[48.8205,2.4450],[48.8230,2.4620],[48.8285,2.4800],[48.8320,2.5000],[48.8335,2.5250],[48.8360,2.5500],[48.8380,2.5750]],
+ A86:[[48.7700,2.4380],[48.7830,2.4480],[48.7960,2.4560],[48.8100,2.4600],[48.8230,2.4620],[48.8400,2.4790],[48.8560,2.4880],[48.8720,2.4880],[48.8880,2.4800],[48.9050,2.4600]],
+ A3:[[48.8640,2.4100],[48.8700,2.4300],[48.8800,2.4550],[48.8920,2.4800],[48.9050,2.5100]],A1:[[48.8990,2.3590],[48.9100,2.3600],[48.9250,2.3630]],A6:[[48.8200,2.3600],[48.8050,2.3640],[48.7900,2.3700],[48.7720,2.3760]],A13:[[48.8470,2.2560],[48.8440,2.2400],[48.8400,2.2200],[48.8380,2.1950]],
+ N4:[[48.8430,2.4380],[48.8330,2.4560],[48.8225,2.4700],[48.8190,2.4900],[48.8150,2.5100],[48.8095,2.5280],[48.8050,2.5450],[48.8000,2.5700]]};
+const BLVD=[[[48.8738,2.2950],[48.8700,2.3070],[48.8656,2.3212],[48.8620,2.3320],[48.8590,2.3420],[48.8565,2.3550],[48.8532,2.3690],[48.8500,2.3830],[48.8483,2.3960],[48.8470,2.4100]],
+ [[48.8700,2.3250],[48.8715,2.3320],[48.8710,2.3430],[48.8700,2.3530],[48.8675,2.3630],[48.8600,2.3670],[48.8532,2.3690]],
+ [[48.8615,2.3180],[48.8565,2.3270],[48.8538,2.3330],[48.8515,2.3420],[48.8495,2.3520],[48.8475,2.3580]],
+ [[48.8760,2.3580],[48.8690,2.3530],[48.8600,2.3490],[48.8535,2.3440],[48.8440,2.3400],[48.8340,2.3320],[48.8230,2.3250]],
+ [[48.8738,2.2950],[48.8810,2.3150],[48.8840,2.3330],[48.8840,2.3500],[48.8830,2.3700],[48.8770,2.3700],[48.8675,2.3630]],
+ [[48.8738,2.2950],[48.8640,2.2880],[48.8560,2.2780],[48.8470,2.2700]],[[48.8320,2.3550],[48.8330,2.3700],[48.8370,2.3850],[48.8483,2.3960]]];
+const ARR=[[1,48.8625,2.3365],[2,48.8682,2.3430],[3,48.8630,2.3600],[4,48.8545,2.3570],[5,48.8445,2.3500],[6,48.8490,2.3330],[7,48.8565,2.3120],[8,48.8727,2.3120],[9,48.8770,2.3375],[10,48.8762,2.3605],[11,48.8590,2.3800],[12,48.8350,2.3960],[13,48.8285,2.3620],[14,48.8290,2.3265],[15,48.8400,2.2930],[16,48.8600,2.2620],[17,48.8870,2.3070],[18,48.8925,2.3480],[19,48.8870,2.3850],[20,48.8635,2.4010]];
+const MONU=[['Tour Eiffel',48.8584,2.2945,'▲'],['Arc de Triomphe',48.8738,2.2950,'◆'],['Notre-Dame',48.8530,2.3499,'✚'],['Sacré-Cœur',48.8867,2.3431,'✚'],['Château de Vincennes',48.8427,2.4366,'♜'],['La Défense',48.8920,2.2380,'▮']];
+const A4=AUTO.A4;
+const VILLES=[['PARIS',48.8590,2.3470,26],['Champigny-sur-Marne',48.8210,2.5050,13],['Créteil',48.7900,2.4520,12],['Saint-Maur-des-Fossés',48.8030,2.4880,11],['Vincennes',48.8500,2.4390,11],['Montreuil',48.8620,2.4460,12],['Nanterre',48.8920,2.2050,11],['Suresnes',48.8720,2.2180,10],['Saint-Cloud',48.8420,2.2130,10],['Boulogne',48.8360,2.2420,11],['Charenton',48.8215,2.4160,10],['Noisy-le-Grand',48.8480,2.5560,11],['Chennevières',48.7970,2.5400,10],['Saint-Denis',48.9130,2.3560,12],['Ivry',48.8130,2.3850,11],['Vitry',48.7880,2.3950,11],['Joinville',48.8250,2.4700,10],['Nogent',48.8380,2.4820,10],['Fontenay',48.8500,2.4750,10],['Bry',48.8390,2.5230,10],['Villiers',48.8300,2.5450,10],['Bagnolet',48.8700,2.4220,10],['Pantin',48.8940,2.4080,10],['Neuilly',48.8850,2.2680,10],['Levallois',48.8950,2.2870,10],['Issy',48.8240,2.2700,10],['Maisons-Alfort',48.8060,2.4380,10],['Bobigny',48.9060,2.4400,10],['Rosny',48.8730,2.4870,10]];
 const STC={'Studio LaChambre':[48.8115,2.5285],'Home studio dans une chambre':[48.864,2.398],'Vibes Studio':[48.784,2.463],'Studio Ice':[48.792,2.447],'Studio immersif':[48.823,2.497],'Amsem Records':[48.872,2.360],'SaintZer Studio':[48.896,2.352],'Studio Minuit':[48.841,2.296],'Studio Feenix':[48.884,2.379],'Studios des frères Emara':[48.822,2.418],'Studio console analogique':[48.889,2.346],'Studio Saint-Germain-des-Prés':[48.853,2.333],'Desmarest Studios':[48.845,2.219],'Studio Guillaume Tell':[48.871,2.226]};
 const SAL={"Salle des fêtes du quartier (Bois-l'Abbé)":[48.8035,2.5395,'{{salle-petite}}',0],'La Place (Châtelet, Paris 1er)':[48.8622,2.3466,'{{salle-petite}}',0],'Élysée Montmartre':[48.8834,2.3436,'{{salle-petite}}',0],'La Cigale':[48.8822,2.3405,'{{salle-petite}}',0],'Bataclan':[48.8631,2.3708,'{{reel/bataclan/bataclan-02}}',1],'Olympia':[48.8702,2.3283,'{{reel/olympia/olympia-02}}',1],'Zénith Paris – La Villette':[48.8941,2.3933,'{{reel/zenith/zenith-01}}',1],'Accor Arena (Bercy)':[48.8386,2.3786,'{{reel/bercy/bercy-06}}',1],'Plenitude Arena (ex-Paris La Défense Arena)':[48.8957,2.2295,'{{reel/defense-arena/defense-arena-01}}',1],'Stade de France':[48.9245,2.3601,'{{reel/stade-de-france/stade-de-france-03}}',1]};
 function lieux(){const sc=M.scolarite(S),L=[
@@ -131,15 +147,36 @@ function lieuOffre(o){return o.type==='label'?'label':o.type==='media'||o.type==
 /* ---------- Monde : rendu ---------- */
 const WL=document.getElementById('world');
 function construireCarte(){
+ const pth=(pts,attr)=>ligne(pts,attr),F='font-family="-apple-system,Segoe UI,Roboto,Arial"',kmPx=1000/(156543.03*Math.cos(48.85*Math.PI/180)/2**ZT);
+ const txt=(t,la,lo,sz,fill,extra='')=>{const[x,y]=P(la,lo);return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="${sz}" fill="${fill}" text-anchor="middle" ${F} ${extra}>${t}</text>`};
  const svg=`<svg width="${MW}" height="${MH}" viewBox="0 0 ${MW} ${MH}" class="carte">
-  <rect width="${MW}" height="${MH}" fill="#202326"/>
-  ${poly(PERIPH,'fill="#272b30" stroke="#5d5640" stroke-width="5" stroke-linejoin="round"')}
-  ${poly(VINC,'fill="#1f3326"')}${poly(BOUL,'fill="#1f3326"')}
-  ${ligne(A4,'fill="none" stroke="#5d5640" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"')}
-  ${ligne(SEINE,'fill="none" stroke="#1f4466" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"')}
-  ${ligne(MARNE,'fill="none" stroke="#1f4466" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"')}
-  ${VILLES.map(([n,la,lo,f])=>{const[x,y]=P(la,lo);return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="${f}" fill="${f>14?'rgba(255,255,255,.18)':'rgba(255,255,255,.4)'}" text-anchor="middle" font-weight="${f>14?800:600}" letter-spacing="${f>14?8:.5}" font-family="-apple-system,Segoe UI,Arial">${n}</text>`}).join('')}
-  <text x="${MW-10}" y="${MH-10}" font-size="10" fill="rgba(255,255,255,.3)" text-anchor="end" font-family="-apple-system,Arial">Plan schématique · positions réelles approximatives</text></svg>`;
+  <defs>
+   <radialGradient id="cgBg" cx="45%" cy="45%" r="75%"><stop offset="0" stop-color="#1d222b"/><stop offset="1" stop-color="#101318"/></radialGradient>
+   <pattern id="cgRues" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M0 0H22M0 0V22" stroke="rgba(255,255,255,.035)" stroke-width="1"/></pattern>
+   <pattern id="cgRuesP" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M0 0H12M0 0V12" stroke="rgba(255,255,255,.05)" stroke-width="1"/></pattern>
+   <filter id="cgGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+   <linearGradient id="cgEau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e4f7d"/><stop offset="1" stop-color="#173f66"/></linearGradient>
+  </defs>
+  <rect width="${MW}" height="${MH}" fill="url(#cgBg)"/><rect width="${MW}" height="${MH}" fill="url(#cgRues)"/>
+  ${poly(PERIPH,'fill="#1e232c"')}${poly(PERIPH,'fill="url(#cgRuesP)"')}
+  ${poly(VINC,'fill="#1b3a29" stroke="#24503a" stroke-width="2"')}${poly(BOUL,'fill="#1b3a29" stroke="#24503a" stroke-width="2"')}
+  ${PARCS.map(([la,lo,r])=>{const[x,y]=P(la,lo);return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r*1.6}" fill="#1b3a29" stroke="#24503a" stroke-width="1.5"/>`}).join('')}
+  ${ARR.map(([n,la,lo])=>txt(n+(n===1?'er':'e'),la,lo,15,'rgba(255,255,255,.13)','font-weight="800"')).join('')}
+  ${BLVD.map(b=>pth(b,'fill="none" stroke="#343c49" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"')).join('')}
+  ${Object.entries(AUTO).map(([n,a])=>pth(a,'fill="none" stroke="#2a2618" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"')+pth(a,`fill="none" stroke="${n==='N4'?'#6f6448':'#9c7f3a'}" stroke-width="${n==='N4'?2.5:3}" stroke-linecap="round" stroke-linejoin="round"`)).join('')}
+  ${poly(PERIPH,'fill="none" stroke="#e0b040" stroke-width="10" stroke-linejoin="round" opacity=".35" filter="url(#cgGlow)"')}${poly(PERIPH,'fill="none" stroke="#e0b040" stroke-width="4.5" stroke-linejoin="round"')}
+  ${pth(SEINE,'fill="none" stroke="#2c6aa3" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity=".35" filter="url(#cgGlow)"')}
+  ${pth(SEINE,'fill="none" stroke="url(#cgEau)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"')}
+  ${pth(MARNE,'fill="none" stroke="url(#cgEau)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"')}${poly(LAC,'fill="#1e4f7d"')}
+  ${ILES.map(il=>poly(il,'fill="#1e232c"')).join('')}
+  ${Object.entries(AUTO).map(([n,a])=>{const m=a[Math.floor(a.length*.6)],[x,y]=P(m[0],m[1]);return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><rect x="-15" y="-9" width="30" height="17" rx="4" fill="${n==='N4'?'#6b6046':'#b8411f'}" stroke="#fff" stroke-width="1.2"/><text y="4" font-size="10.5" font-weight="800" fill="#fff" text-anchor="middle" ${F}>${n}</text></g>`}).join('')}
+  ${txt('Seine',48.8130,2.4030,12,'rgba(120,180,240,.75)','font-style="italic" font-weight="600"')}${txt('Marne',48.8300,2.5180,12,'rgba(120,180,240,.75)','font-style="italic" font-weight="600"')}
+  ${txt('Bois de Vincennes',48.8340,2.4420,11,'rgba(120,210,150,.6)','font-style="italic"')}${txt('Bois de Boulogne',48.8630,2.2520,11,'rgba(120,210,150,.6)','font-style="italic"')}
+  ${MONU.map(([n,la,lo,ic])=>{const[x,y]=P(la,lo);return `<g opacity=".85"><text x="${x.toFixed(0)}" y="${(y+5).toFixed(0)}" font-size="14" fill="#f2d27a" text-anchor="middle" ${F}>${ic}</text><text x="${x.toFixed(0)}" y="${(y+19).toFixed(0)}" font-size="9.5" fill="rgba(242,210,122,.75)" text-anchor="middle" font-weight="600" ${F}>${n}</text></g>`}).join('')}
+  ${VILLES.map(([n,la,lo,f])=>txt(n,la,lo,f,f>14?'rgba(255,255,255,.16)':'rgba(255,255,255,.55)',`font-weight="${f>14?900:700}" letter-spacing="${f>14?12:.4}" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="${f>14?0:3}"`)).join('')}
+  <g transform="translate(${MW-70},${MH-90})"><circle r="26" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.25)"/><path d="M0 -20 L6 0 L0 -4 L-6 0Z" fill="#ff453a"/><path d="M0 20 L6 0 L0 4 L-6 0Z" fill="rgba(255,255,255,.6)"/><text y="-30" font-size="11" font-weight="800" fill="#fff" text-anchor="middle" ${F}>N</text></g>
+  <g transform="translate(${MW-30-kmPx*2},${MH-28})"><rect x="-6" y="-16" width="${kmPx*2+12}" height="26" rx="6" fill="rgba(0,0,0,.35)"/><path d="M0 0H${(kmPx*2).toFixed(0)}" stroke="#fff" stroke-width="2"/><path d="M0 -5V0M${kmPx.toFixed(0)} -3V0M${(kmPx*2).toFixed(0)} -5V0" stroke="#fff" stroke-width="2"/><text x="${(kmPx*2).toFixed(0)}" y="-6" font-size="9.5" fill="#fff" text-anchor="end" ${F}>2 km</text></g>
+  <text x="12" y="${MH-12}" font-size="10" fill="rgba(255,255,255,.35)" ${F}>Paris et Val-de-Marne · tracé d'après les vraies coordonnées</text></svg>`;
  document.getElementById('mapIn').innerHTML=svg+'<div id="pins"></div>';
  document.getElementById('mapIn').style.cssText=`width:${MW}px;height:${MH}px`;
 }

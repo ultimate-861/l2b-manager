@@ -22,7 +22,7 @@ const eu=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fr-FR',{minimumFractionDi
 const eu0=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('fr-FR')+' €';
 const kfmt=n=>n>=1e9?(n/1e9).toFixed(2).replace('.',',')+' Md':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.',',')+' M':n>=1e4?Math.round(n/1e3)+' k':n>=1e3?(n/1e3).toFixed(1).replace('.',',')+' k':String(Math.round(n));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const T=id=>DD.titres.find(t=>t.id===id);
+const T=id=>DD.titres.find(t=>t.id===id)||(S.inedits||[]).find(t=>t.id===id)||{id,titre:'Son inédit',date:'',type:'inedit',artiste:'L2B',feat:'',vues:1e6,inedit:true};
 const MEM={KLN:'#e11d48',iDS:'#2563eb',D2:'#d97706'};
 const av=(id,sz)=>`<div class="av" style="background:${MEM[id]||'#4b5563'};${sz?`width:${sz}px;height:${sz}px;font-size:${sz*.33}px`:''}">${esc(id.length>4?id.split(/[ ·]/)[0].slice(0,3).toUpperCase():id)}</div>`;
 /* Vraies photos de L2B sur scène (sources dans photos/reel/credits.csv) */
@@ -88,7 +88,8 @@ function renderChat(){
 }
 /* ---------- Studio ---------- */
 const ST={titre:null,studio:null,beat:null,qui:['KLN','iDS','D2'],n:1,avis:null};
-function renderStudio(){
+function renderStudio(){try{renderStudio0()}catch(e){console.error(e);ST.titre=null;ST.beat=null;try{renderStudio0()}catch(e2){put('stuSheet','<div class="card">Petit bug d\'affichage. Reviens au quartier et réessaie.</div>')}}}
+function renderStudio0(){
  const dispo=M.titresDispos(S).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='programme');
  if(!dispo.find(t=>t.id===ST.titre))ST.titre=dispo[0]&&dispo[0].id;window._stDispo=dispo;
  const studios=M.studiosDispos(S);if(!studios.find(s=>s.nom===ST.studio))ST.studio=studios[0].nom;
@@ -313,7 +314,7 @@ function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="car
 /* ---------- Rendu à l'ouverture d'un écran ---------- */
 const RENDUS={'pf-spotify':()=>renderPF('spotify'),'pf-apple':()=>renderPF('apple'),'pf-deezer':()=>renderPF('deezer'),'pf-amazon':()=>renderPF('amazon'),'pf-ytmusic':()=>renderPF('ytmusic'),'pf-ytstudio':renderYtStudio,lock:renderLock,home:renderHome,msglist:renderMsglist,chat:renderChat,studio:renderStudio,release:renderRelease,streams:renderStreams,bilan:renderBilan,
  insta:()=>renderReseau('insta'),tiktok:()=>renderReseau('tiktok'),snap:()=>renderReseau('snap'),bank:renderBank,contract:renderContract,concert:renderConcert,agenda:renderAgenda,photos:renderPhotos,notifs:renderNotifs,yt:renderYt,reglages:renderReglages};
-window.RENDER=id=>{const f=RENDUS[id];if(f)f()};
+window.RENDER=id=>{const f=RENDUS[id];if(!f)return;try{f()}catch(e){console.error(e);try{ST.titre=null;RL.titre=null;f()}catch(e2){(window.wtoast||toast)('Petit bug d\'affichage : réessaie.')}}};
 /* Solde : se met à jour tout seul partout dès qu'il change (téléphone, carte, appli Banque) */
 let _solde=null;function majSolde(){const k=S.groupe+'|'+S.perso;if(k===_solde)return;const prem=_solde===null;_solde=k;
  put('hmCash',eu0(S.groupe));put('hmPerso','Ton compte : '+eu0(S.perso));const h=document.getElementById('hudArgent');if(h)h.textContent=eu0(S.groupe);
