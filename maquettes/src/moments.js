@@ -317,7 +317,7 @@ function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),di
   dialogue([['KLN','Frérot… on l\'a fait. Number one partout 🐐'],['iDS','Je suis dynamique ⭕️ On est tous dynamiques.'],['D2','Bois-l\'Abbé c\'est le noyau. On a level up jusqu\'en haut ⏳'],['','Il reste une seule décision. Elle est à toi.']],
    ()=>choix([{t:'Prendre la retraite, en légendes',o:1},{t:'Continuer encore',o:0}],c=>{
     if(!c.o){fermerScene();return wtoast('Vous continuez. La carrière ne s\'arrête pas là.',3200)}
-    S.legende='retraite';sauver();fermerScene();
+    S.legende='retraite';sauver();fermerScene();document.getElementById('chap').classList.add('fin');setTimeout(()=>document.getElementById('chap').classList.remove('fin'),12000);
     carteChap('Fin','L2B · Légendes',(dia>1?dia+' singles de diamant':'Un single de diamant')+' · '+nf(S.fans)+' fans. Trois petits de Bois-l\'Abbé, partis du téléphone. Merci, manager.',()=>{},9000)}))},6500)}
 
 /* Scène : toucher n'importe où fait avancer le dialogue (pas seulement la bulle) */
