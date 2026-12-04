@@ -47,7 +47,7 @@ const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
   ok:()=>!!ctx&&!muet,
   now:()=>ctx?ctx.currentTime:performance.now()/1000,
   lat:()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0,
-  basculer(){muet=!muet;try{localStorage.setItem('l2b-son',muet?'0':'1')}catch(e){}if(out)out.gain.value=muet?0:.8;return muet},
+  basculer(){muet=!muet;try{localStorage.setItem('l2b-son',muet?'0':'1')}catch(e){}if(out)out.gain.value=muet?0:.8;setTimeout(()=>window.RADIO&&RADIO.son(),0);return muet},
   stop(){if(out){const g=out;g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0.0001,ctx.currentTime+.25);
    out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);setTimeout(()=>g.disconnect(),400)}},
   jouer(fn){if(!ctx||muet)return;try{fn(I,ctx.currentTime+.02)}catch(e){}}}})();
@@ -59,7 +59,7 @@ function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.
   :`<div class="btn" id="tiNew">Commencer</div>`)+`<div id="tiSon">${AU.muet?'🔇 Son coupé':'🔊 Joue avec le son'}</div>`);
  E.classList.add('on');
  document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',AU.muet?'🔇 Son coupé':'🔊 Joue avec le son')};
- const partir=fn=>{AU.init();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
+ const partir=fn=>{AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
  document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.innerHTML='Touche encore : la partie en cours sera effacée';b.style.background='#ff453a';return}
   if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
@@ -70,7 +70,7 @@ function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite()
 COLD.length=0;COLD.push(
  {ph:'',cap:'',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
  {ph:'{{rue-banlieue-nuit}}',cap:'Photo d\'illustration',son:'nuit',l:['Huit ans plus tôt · Champigny-sur-Marne','Ils ont 13 ans. Pas de studio. Pas d\'argent.','Juste un son enregistré au téléphone.']});
-function ouverture(fin){const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null,stop=false;
+function ouverture(fin0){RADIO.suspendre();const fin=()=>{RADIO.reprendre();fin0()};const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null,stop=false;
  const fini=()=>{if(stop)return;stop=true;clearTimeout(tm);AU.stop();C.classList.remove('on');if(!S.scenes.fait.includes('cold'))S.scenes.fait.push('cold');sauver();fin()};
  const notif=()=>{put('coldTx','');document.getElementById('coldBg').style.opacity=.3;put('coldCap','');AU.jouer((I,t)=>I.ding(t));navigator.vibrate&&navigator.vibrate([40,60,40]);
   document.getElementById('coldTx').innerHTML=`<div class="cnotif">${icon('messages',38)}<div><div class="hd">iDS <span>maintenant</span></div><p>Frérot viens chez D2 vite. Faut que t'écoutes un truc 😭⭕️</p></div></div><div class="ctap">Touche pour y aller</div>`;
@@ -111,7 +111,7 @@ function finChapitre1(){S.chap1='fini';sauver();majMonde();
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
 const ADLIB={KLN:'🐐',iDS:'⭕️',D2:'⏳'};
-function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
+function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
  const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length));
  const notes=[],parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});for(let m=m0;m<m0+parMembre[k];m++){const f=FLOWS[Math.floor(Math.random()*FLOWS.length)];f.forEach(st=>{if(m===m0+parMembre[k]-1&&st>=12)return;notes.push({t:m*16*s+st*s,id,etat:0})})}m0+=parMembre[k]});
  let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0,bulles=null;
@@ -168,7 +168,7 @@ const COMM={FLOP:[['D2','La VAR est négative… ça bouge pas trop 👀'],['Un 
  CORRECT:[['iDS','Ça tourne tranquille. Faut dynamiser la promo ⭕️'],['Un fan','le refrain reste dans la tête, c\'est dynamique'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit. On reste dynamiques.']],
  HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Toute la fami l\'écoute 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son. C\'est le movie 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon bigo arrête pas de vibrer ⏳']]};
-function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
+function nuitSortie(B,sor,fin0){RADIO.suspendre();const fin=()=>{RADIO.reprendre();fin0()};const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
  put('nuit',`<div class="nu-bg" id="nuBg" style="background-image:${img}"></div><div class="nu-sh"></div>
   <div class="nu-skip" id="nuSkip">Passer ›</div>
@@ -249,6 +249,26 @@ function tutoHub(){if(S.tuto)return;S.tuto=1;sauver();
   {sel:'#telBtn',t:'Ton téléphone',p:'C\'est ton outil de manager : les messages du groupe, sortir un son, les réseaux, les contrats, les concerts. La pastille rouge = du nouveau.'},
   {sel:'#finSem',t:'Finir la semaine',p:'Quand tes jours sont utilisés, finis la semaine : les écoutes tombent, l\'argent arrive, et une nouvelle semaine commence.'}])}
 window.tutoHub=tutoHub;
+
+/* ---------- Radio L2B : les vrais sons en fond, via le lecteur YouTube officiel (visible, comme l'exigent les conditions YouTube) ---------- */
+const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false;
+ const ids=()=>{const L=DD.titres.filter(t=>t.artiste==='L2B'&&t.vues).sort((a,b)=>b.vues-a.vues).slice(0,30).map(t=>t.id);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
+ const el=document.createElement('div');el.id='radio';el.innerHTML='<div id="rdPl"></div><div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
+ const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
+ const maj=()=>{el.classList.toggle('on',veut&&!ferme);pill.classList.toggle('on',ferme&&!!yt)};
+ const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
+ window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
+  events:{onReady:()=>{pret=true;yt.setVolume(55);if(veut&&!pause&&!AU.muet)jouer()},
+   onStateChange:e=>{if(e.data===1)titre();if(e.data===0)yt.nextVideo()},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
+ let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo()}catch(e){}},arret=()=>{if(pret)try{yt.pauseVideo()}catch(e){}};
+ document.getElementById('rdN').onclick=e=>{e.stopPropagation();if(pret){yt.nextVideo()}};
+ document.getElementById('rdX').onclick=e=>{e.stopPropagation();ferme=true;arret();maj()};
+ pill.onclick=e=>{e.stopPropagation();ferme=false;maj();jouer()};
+ return {demarrer(){veut=true;maj();jouer()},
+  suspendre(){pause++;arret()},reprendre(){pause=Math.max(0,pause-1);if(!pause)jouer()},
+  son(){AU.muet?arret():jouer()},etat(){try{return [pret?yt.getPlayerState():-9,pause,veut,ferme,AU.muet].join(',')}catch(e){return 'err '+e.message}}}})();
+window.RADIO=RADIO;
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});
