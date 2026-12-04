@@ -196,7 +196,10 @@ function poster(S,type,idee){if(S.semaine.posts[type])return {ok:false,msg:'Déj
  return {ok:true,msg:{insta:'Post Instagram publié.',tiktok:'TikTok publié.',snap:'Story Snapchat publiée.'}[type]}}
 
 /* Vacances : le temps passe plusieurs semaines d'un coup (les sons sortis continuent de rapporter) */
-function vacances(S,n){n=clamp(n|0,1,12);const fin=S.t+n,dans=t=>t>=S.t&&t<fin;
+/* Semaines avant que le prochain vrai son de L2B devienne disponible (null s'il n'y en a plus) */
+function prochainSon(S){const lim=dateOf(S).getTime()+150*DAY,L=DATA().titres.filter(t=>!t.inedit&&!S.titres[t.id]&&Date.parse(t.date)>lim).map(t=>Date.parse(t.date));
+ if(!L.length)return null;return Math.max(1,Math.ceil((Math.min(...L)-lim)/(7*DAY)))}
+function vacances(S,n){n=clamp(n|0,1,26);const fin=S.t+n,dans=t=>t>=S.t&&t<fin;
  const s=S.sorties.find(x=>dans(x.t));if(s)return {ok:false,msg:'Une sortie est prévue pendant ces semaines. Pars après.'};
  const c=S.concerts.find(x=>(x.etat==='vente'||x.etat==='invite')&&dans(x.t));if(c)return {ok:false,msg:'Vous avez un concert ('+c.salle.split(' (')[0]+') pendant ces semaines.'};
  if(S.projet&&dans(S.projet.t))return {ok:false,msg:'Ton '+S.projet.type+' sort pendant ces semaines. Repousse-le ou pars moins longtemps.'};
@@ -372,7 +375,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
