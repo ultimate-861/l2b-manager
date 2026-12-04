@@ -85,9 +85,9 @@ function renderStudio(){
    <div class="mut" style="font-size:12.5px">${ts.seances} journée${ts.seances>1?'s':''} de studio · prod ${esc(ts.beat)}</div>`
    :`<b>Pas encore enregistré</b><div class="mut" style="font-size:13px;margin-top:2px">Une journée de studio pour l'enregistrer. Ensuite tu pourras le sortir, ou le retravailler pour l'améliorer.</div>`}</div>
   <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts?esc(M.avisDA(q)):'Choisis la prod et qui pose dessus, et on y va.'}</p></div></div>
-  <div class="lbl">① La prod (l'instru) · <span style="color:#fff">${esc(bm.nom)}</span></div><div class="hs">${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${ts&&ts.beat===b.nom?'actuelle':b.prix?b.prix+' €':'gratuit'}</small>`]),ST.beat)}</div>
+  <div class="lbl">① La prod (l'instru) · <span style="color:#fff">${esc(bm.nom)}</span><span class="hs-h">glisse →</span></div><div class="hs">${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${ts&&ts.beat===b.nom?'actuelle':b.prix?b.prix+' €':'gratuit'}</small>`]),ST.beat)}</div>
   <div class="mut" style="font-size:12.5px;margin:2px 2px 0">${ts&&ts.beat===bm.nom?'Tu gardes la prod actuelle. Touche une autre prod pour refaire le son dessus (il faudra la payer).':ts?'Nouvelle prod : '+esc(bm.nom)+', niveau '+nivB(bm)+'. Le son sera refait dessus.':esc(bm.nom)+' : prod de niveau '+nivB(bm)+'. Meilleure prod = meilleur son.'}</div>
-  ${studios.length>1?`<div class="lbl">② Le studio · <span style="color:#fff">${esc(st.nom.replace(' (micro USB)',''))}</span></div><div class="hs">${chips('studio',studios.map(s=>[s.nom,esc(s.nom.replace(' (micro USB)',''))+` <small>${s.prix_h?s.prix_h+' €/h':'gratuit'}</small>`]),ST.studio)}</div>`:''}
+  ${studios.length>1?`<div class="lbl">② Le studio · <span style="color:#fff">${esc(st.nom.replace(' (micro USB)',''))}</span><span class="hs-h">glisse →</span></div><div class="hs">${chips('studio',studios.map(s=>[s.nom,esc(s.nom.replace(' (micro USB)',''))+` <small>${s.prix_h?s.prix_h+' €/h':'gratuit'}</small>`]),ST.studio)}</div>`:''}
   <div class="lbl">③ Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
   <div class="mut" style="font-size:12.5px;margin:10px 2px 0">${jours} jour${jours>1?'s':''} de musique restant${jours>1?'s':''} cette semaine</div>
   <div class="card" style="margin-top:10px;font-size:13px;padding:10px 12px"><div class="li" style="padding:0"><span>Séance de ${h} h${st.prix_h?' ('+st.prix_h+' €/h × '+h+')':''}</span><span>${prixJour?eu0(prixJour):'gratuit'}</span></div>${prixBeat?`<div class="li" style="padding:4px 0 0"><span>Prod ${esc(bm.nom)}</span><span>${eu0(prixBeat)}</span></div>`:''}<div class="li" style="padding:4px 0 0;font-weight:700;color:#fff"><span>Total</span><span>${prix?eu0(prix):'gratuit'}</span></div><div class="mut" style="font-size:11.5px;margin-top:4px">Une journée de studio = une séance de ${h} h minimum, comme dans les vrais studios.</div></div>
@@ -273,6 +273,8 @@ window.RENDER=id=>{const f=RENDUS[id];if(f)f()};
 function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome();window.majMonde&&majMonde()}
 
 /* ---------- Interactions ---------- */
+/* lignes qui défilent : plus de fondu quand on arrive au bout */
+document.addEventListener('scroll',e=>{const h=e.target;if(h.classList&&h.classList.contains('hs'))h.classList.toggle('fin',h.scrollLeft+h.clientWidth>=h.scrollWidth-4)},true);
 document.addEventListener('click',e=>{
  const c=e.target.closest('.chips>div,.seg>div');
  if(c&&!c.classList.contains('dis')){const n=c.parentElement.dataset.name,v=c.dataset.v;
