@@ -107,7 +107,7 @@ const SC_STUDIO=[
   choix:[{t:'Le refrain à KLN',eff:{moral:{KLN:6,iDS:-7},q:2},rep:[['iDS','Je capte cette VAR… mais le prochain il est pour moi.']]},{t:'Le refrain à iDS',eff:{moral:{iDS:6,KLN:-7},q:1},rep:[['KLN','Ok je reste dans mon coin. On verra bien ce que ça donne.']]},{t:'Enregistrer les deux et garder le meilleur (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('La version de KLN gagne de peu. Tout le monde l\'accepte.')]}]},
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
-function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
+function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(A.fait.includes(p.cle))return false;if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
  SCENES.forEach(sc=>{try{if(!sc.quand())return}catch(e){return}const k=cleDe(sc);if(A.fait.includes(k)||A.attente.some(p=>p.cle===k))return;A.attente.push({id:sc.id,cle:k,lieu:sc.lieu,exp:S.t+(sc.duree||3),ctx:sc.ctx?sc.ctx():undefined})})}
 function enAttente(lid){const L=[];
  S.scenes.attente.filter(p=>p.lieu===lid).sort((a,b)=>(b.id==='paris')-(a.id==='paris')).forEach(p=>L.push({k:'scene',p}));
