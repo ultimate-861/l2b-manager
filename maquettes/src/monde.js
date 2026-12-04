@@ -250,7 +250,7 @@ function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le l
    if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
 function jouerConcert(c,l){c.vu=true;const plein=c.vendus>=c.jauge*.97,gros=c.jauge>=6000;
- ouvrirScene(gros?'{{reel/l2b/l2b-01}}':'{{loge-concert}}',c.salle.split(' (')[0]+' · après le concert',gros?'Photo réelle : L2B au Beauregard 2026 (Commons, CC BY-SA)':l.nom,false);
+ ouvrirScene(gros?'{{reel/l2b/l2b-01-hd}}':'{{loge-concert}}',c.salle.split(' (')[0]+' · après le concert',gros?'Photo réelle : L2B au Beauregard 2026 (Commons, CC BY-SA)':l.nom,false);
  dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
   ()=>choix([{t:'Remercier les fans en story',eff:{insta:c.vendus*.3,buzz:2}},{t:'Fêter ça avec le groupe (200 €)',eff:{moral:8,argent:-200,lib:'Soirée après concert'}},{t:'Débrief : préparer la prochaine date',eff:{confiance:3,niveau:.5}}],
    x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false)}))}
@@ -310,5 +310,5 @@ construireCarte();planifier();majMonde();
 /* ---------- Ouverture : le Zénith en 2025, puis retour en 2017 ---------- */
 const COLD=[
  {ph:'{{reel/zenith/zenith-01}}',cap:'Photo réelle : le Zénith de Paris (Commons)',l:['28 novembre 2025.','Zénith de Paris. 6 804 places. Complet.','Toute la salle chante chaque mot.','Sur scène : KLN, iDS et D2. L2B.']},
- {ph:'{{reel/l2b/l2b-01}}',cap:'Photo réelle : L2B en concert (Beauregard 2026, Commons CC BY-SA)',l:['Trois gars de Bois-l\'Abbé, à Champigny.','Des centaines de millions d\'écoutes.','Mais tout a commencé dans une chambre.']},
+ {ph:'{{reel/l2b/l2b-01-hd}}',cap:'Photo réelle : L2B en concert (Beauregard 2026, Commons CC BY-SA)',l:['Trois gars de Bois-l\'Abbé, à Champigny.','Des centaines de millions d\'écoutes.','Mais tout a commencé dans une chambre.']},
  {ph:'{{rue-banlieue-nuit}}',cap:'',l:['Huit ans plus tôt.','Champigny-sur-Marne, octobre 2017.','Ils ont 13 ans. Toi, tu es le grand frère d\'iDS.','Ton téléphone vibre.']}];

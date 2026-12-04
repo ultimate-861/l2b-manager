@@ -443,6 +443,13 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .nu-stamp{display:inline-block;margin:18px auto 10px;font-size:46px;font-weight:900;letter-spacing:4px;border:5px solid;border-radius:12px;padding:2px 18px;transform:rotate(-6deg);animation:stamp .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes stamp{from{transform:rotate(-6deg) scale(2.4);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
 .nu-r{text-align:left;font-size:14px;margin:4px 0 14px}.nu-r div{padding:3px 0}.nu-r .pos:before{content:'✓ ';color:#30d158}.nu-r .neg:before{content:'✗ ';color:#ff453a}
+/* ---------- PC : photo nette à sa taille, la même floutée sur les côtés (pas d'agrandissement flou) ---------- */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+ #scBg,#stuBg,#coldBg,#titre .ti-bg{background-size:0 0!important;animation:none!important;transform:none!important;inset:0!important}
+ #scBg::before,#stuBg::before,#coldBg::before,#titre .ti-bg::before{content:'';position:absolute;inset:-60px;background-image:inherit;background-size:cover;background-position:center;filter:blur(38px) brightness(.45) saturate(1.2)}
+ #scBg::after,#stuBg::after,#coldBg::after,#titre .ti-bg::after{content:'';position:absolute;inset:0;background-image:inherit;background-size:contain;background-repeat:no-repeat;background-position:center;animation:kbpc 24s ease-in-out infinite alternate}
+ @keyframes kbpc{from{transform:scale(1)}to{transform:scale(1.04)}}
+}
 </style>
 <body>
 <!--DONNEES--><!--MOTEUR-->
@@ -460,7 +467,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
  <div id="dayT"></div>
  <div id="cold"><div id="coldBg"></div><div class="cshade"></div><div id="coldSkip">Passer ›</div><div id="coldTx"></div><div id="coldCap"></div></div>
  <div id="chap"></div><div id="take"></div><div id="nuit"></div>
- <div id="titre"><div class="ti-bg" style="background-image:url({{reel/l2b/l2b-01}})"></div><div class="ti-sh"></div><div class="ti-cap">Photo réelle : L2B sur scène (Beauregard 2026, Wikimedia Commons, CC BY-SA)</div>
+ <div id="titre"><div class="ti-bg" style="background-image:url({{reel/l2b/l2b-01-hd}})"></div><div class="ti-sh"></div><div class="ti-cap">Photo réelle : L2B sur scène (Beauregard 2026, Wikimedia Commons, CC BY-SA)</div>
   <div class="ti-c"><div class="ti-l">L2B</div><div class="ti-m">MANAGER</div><p class="ti-p">Trois petits de Bois-l'Abbé. Un son enregistré au téléphone.<br>Toi, tu les emmènes jusqu'au Zénith.</p><div id="tiBtns"></div></div></div>
 </div>
 <div id="phoneWrap" class="off"><div id="rangeBtn">⌄ Ranger le téléphone</div>

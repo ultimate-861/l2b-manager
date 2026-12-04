@@ -9,8 +9,8 @@ cache = {}
 def photo(name):
     if name not in cache:
         im = Image.open(os.path.join(photos, name + '.jpg')).convert('RGB')
-        w = min(1170, im.width); h = int(im.height * w / im.width)
-        buf = io.BytesIO(); im.resize((w, h), Image.LANCZOS).save(buf, 'JPEG', quality=82, optimize=True, progressive=True)
+        w = min(1920 if name.endswith('-hd') else 1170, im.width); h = int(im.height * w / im.width)
+        buf = io.BytesIO(); im.resize((w, h), Image.LANCZOS).save(buf, 'JPEG', quality=90, optimize=True, progressive=True)
         cache[name] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
     return cache[name]
 def pochettes():
