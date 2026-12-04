@@ -164,6 +164,8 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(pret&&!sortis)return ['Sors ton son','Sors le téléphone › Distrib › Programmer une sortie.',()=>ouvrirTel('release')];
  if(pend)return ['On t\'attend : '+pend.nom,'Touche le lieu avec la pastille rouge.',()=>ouvrirLieu(pend.id)];
  if(S.membres.some(m=>m.energie<25))return ['Le groupe est épuisé','Laisse-les souffler : téléphone › Agenda › Semaine off.',()=>ouvrirTel('agenda')];
+ if(S.projet){const P=S.projet,man=M.PROJ[P.type].min-T0.filter(t=>t.etat==='pret').length,d=P.t-S.t;if(man>0&&S.semaine.creneaux>0)return ['Ton '+P.type+' sort dans '+d+' sem.','Il manque '+man+' son'+(man>1?'s':'')+' prêt'+(man>1?'s':'')+'. Va au studio.',()=>ouvrirLieu('studio:Studio LaChambre')]}
+ if(!S.projet&&!S.projetVu&&M.projetsDispos(S).length){return ['Prépare un EP','Avec du buzz, faut s\'organiser : annonce un EP (Distrib › Sortie) et enregistre les sons d\'ici la date.',()=>{S.projetVu=true;sauver();ouvrirTel('release')}]}
  if(pret)return ['Un son est prêt','Programme-le dans Distrib, ou fais une séance de plus pour l\'améliorer.',()=>ouvrirTel('release')];
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}

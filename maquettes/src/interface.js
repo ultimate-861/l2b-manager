@@ -101,8 +101,9 @@ function renderRelease(){
  const prets=Object.values(S.titres).filter(t=>t.etat==='pret');
  if(!prets.find(t=>t.id===RL.titre))RL.titre=prets[0]&&prets[0].id;
  const reals=M.realsDispos(S);if(!reals.find(r=>r.nom===RL.clip))RL.clip=reals[0].nom;
- if(!RL.titre){put('relBody',navb('streams','Sortie')+'<p class="vide">Aucun son prêt. Va d\'abord dans un studio (sur la carte).</p>');return}
- const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo});
+ if(!RL.titre){put('relBody',navb('streams','Sortie')+'<p class="vide">Aucun son prêt. Va d\'abord dans un studio (sur la carte).</p>'+blocProjet());return}
+ const rv=M.rivalDu(S,S.t),rv1=M.rivalDu(S,S.t+1);
+ const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo,clash:rv?rv.poids:0});
  const deja=S.sorties.some(x=>x.t===S.t),fri=M.vendredi(S);
  put('relBody',navb('streams','Sortie')+`
   <div class="cover" style="background-image:url(${poch(t.id)})"></div>
@@ -110,6 +111,7 @@ function renderRelease(){
   ${chips('rtitre',prets.map(x=>[x.id,esc(T(x.id).titre)]),RL.titre)}
   <div class="card">
    <div class="li"><span style="color:#fff">Date</span><span>vendredi ${fri.getUTCDate()} ${MOISL[fri.getUTCMonth()]} · 00:00</span></div>
+   ${rv?`<div class="rvw">⚠️ <b>${esc(rv.nom)}</b> sort aussi ce vendredi (${rv.type==='album'?'album':'nouveau son'}, teasé). Tu vas perdre des écoutes la première semaine.${rv1?'':' Attends une semaine si tu peux.'}</div>`:rv1?`<div class="rvw ok">La semaine prochaine, ${esc(rv1.nom)} sort un ${rv1.type}. Ce vendredi, la voie est libre.</div>`:''}
    <div class="lbl" style="margin-top:8px">Clip</div>${chips('clip',reals.map(r=>[r.nom,esc(r.nom)+` <small>${r.prix?eu0(r.prix):'gratuit'}</small>`]),RL.clip)}
    <div class="li"><span style="color:#fff">Teasers 5 jours avant <small class="mut">150 €</small></span><div class="tog${RL.teaser?'':' off'}" data-tog="teaser"></div></div>
    <div class="li"><span style="color:#fff">Extrait TikTok</span><div class="tog${RL.tiktok?'':' off'}" data-tog="tiktok"></div></div>
@@ -119,8 +121,26 @@ function renderRelease(){
    <div class="chance"><i style="width:${ch.flop}%;background:#ff453a"></i><i style="width:${ch.correct}%;background:#8e8e93"></i><i style="width:${ch.hit}%;background:#30d158"></i><i style="width:${ch.viral}%;background:#ffd60a"></i></div>
    <div class="legend"><span><i style="background:#ff453a"></i>Flop ${ch.flop} %</span><span><i style="background:#8e8e93"></i>Correct ${ch.correct} %</span><span><i style="background:#30d158"></i>Hit ${ch.hit} %</span><span><i style="background:#ffd60a"></i>Viral ${ch.viral} %</span></div></div>
   <div class="btn" id="relGo"${deja?' style="opacity:.4"':''}>${deja?'Un son sort déjà vendredi':'Programmer la sortie · '+eu0(cout)}</div>
-  <p class="src">Réalisateurs réels crédités sur la chaîne de L2B ; tarifs estimés.</p>`);
+  ${blocProjet()}
+  <p class="src">Réalisateurs réels crédités sur la chaîne de L2B ; tarifs estimés. Dates de sortie des autres rappeurs : inventées pour le jeu.</p>`);
 }
+/* Projet : EP ou album annoncé à l'avance, les sons prêts sortent tous ensemble à la date */
+const PJ={type:'EP',sem:6};
+function blocProjet(){const P=S.projet,D=M.projetsDispos(S),prets=Object.values(S.titres).filter(t=>t.etat==='pret').length;
+ if(P){const min=M.PROJ[P.type].min,d=P.t-S.t,rv=M.rivalDu(S,P.t);
+  return `<div class="lbl">Ton projet</div><div class="card"><div class="li"><span style="color:#fff">${esc(P.type)} « ${esc(P.nom)} »</span><span>${esc(M.venTxt(S,P.t))}</span></div>
+   <div class="li"><span>Sons prêts</span><span class="${prets>=min?'pos':'neg'}">${prets} / ${min} minimum</span></div>${bar(Math.min(100,prets/min*100),prets>=min?'#30d158':'#ff9f0a')}
+   <div class="li"><span>Singles sortis avant</span><span>${P.singles} ${P.singles<3?'<small class="mut">(chaque single fait monter l\'attente)</small>':''}</span></div>
+   ${rv?`<div class="rvw">⚠️ ${esc(rv.nom)} a teasé un ${rv.type} le même vendredi.</div>`:''}
+   <div class="mut" style="font-size:13px;margin:6px 0">${d<=0?'Sort ce vendredi.':'Dans '+d+' semaine'+(d>1?'s':'')+'.'} À la date, tous les sons prêts sortent ensemble (audio). S'il en manque, il est repoussé et les fans râlent.</div>
+   <div class="btn gray" id="prjRep">Repousser d'une semaine</div></div>`}
+ if(!D.length)return `<div class="lbl">Projets</div><div class="card mut" style="font-size:13.5px">EP et album se débloquent quand le groupe a du buzz : EP après 3 sons sortis, album après 6. Plus ça grossit, plus faut s'organiser.</div>`;
+ if(!D.includes(PJ.type))PJ.type=D[0];const min=M.PROJ[PJ.type].min;
+ return `<div class="lbl">Préparer un projet</div><div class="card">${seg('ptype',D.map(k=>[k,k+' · '+M.PROJ[k].min+' sons']),PJ.type)}
+  <div class="lbl">Sortie dans</div>${seg('psem',[[4,'4 sem.'],[6,'6 sem.'],[8,'8 sem.']],PJ.sem)}
+  <input id="prjNom" class="prj-in" maxlength="40" placeholder="Nom du projet (${esc(PJ.type)} ${(S.projets||[]).length+1})">
+  <div class="mut" style="font-size:13px;margin:6px 0">Tu annonces la date, puis tu enregistres au moins ${min} sons d'ici là (tu en as ${prets} prêt${prets>1?'s':''}). Sortir 1 à 3 singles avant fait monter l'attente. Regarde l'Agenda : évite les vendredis où les gros sortent.</div>
+  <div class="btn" id="prjGo">Annoncer ${PJ.type==='EP'?'l\'EP':'l\'album'} · ${esc(M.venTxt(S,S.t+PJ.sem))}</div></div>`}
 /* ---------- Streams ---------- */
 const PFI={spotify:'spotify',deezer:'deezer',apple:'streams',ytmusic:'ytmusic',amazon:'amazon'};
 /* ---------- Applis artistes de chaque plateforme (dossier Musique) ---------- */
@@ -176,6 +196,7 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
  S.dernierVerdict={t:S.t,v:verdict,id:sor.id};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
+ if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}
 /* ---------- Réseaux ---------- */
 function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.insta,'abonnés','Publier une photo'],tiktok:['TikTok','tiktok','l2b',S.tiktok,'abonnés','Poster un extrait'],snap:['Snapchat','snap','l2b.gang',null,'','Poster une story']}[id];
@@ -222,7 +243,8 @@ function renderAgenda(){const vac=M.enVacances(S);
   ${!vac&&pv?`<div class="li"><span style="color:#fff">Prochaines vacances</span><span>${esc(pv[0])} · ${pv[1]===1?'la semaine prochaine':'dans '+pv[1]+' sem.'}</span></div>`:''}
   ${S.malus&&S.t<S.malus.jusqu?`<div class="li"><span style="color:#ff453a">Parents fâchés</span><span>−${S.malus.creneaux} jour encore ${S.malus.jusqu-S.t} sem.</span></div>`:''}`}</div>
   ${sc.fini?'':'<p class="src" style="margin-top:0">Ils sont nés en 2004 : en 2017 ils sont en 4e. Classe supposée sans redoublement. Brevet 2019 et bac 2022 aux vraies dates.</p>'}
-  ${(()=>{const L=S.sorties.filter(x=>x.t>=S.t).map(x=>`<div class="li"><span style="color:#fff">Ven. 00:00 · Sortie</span><span>${esc(T(x.id).titre)}</span></div>`).join('')+S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').map(c=>`<div class="li"><span style="color:#fff">${M.libSemaine(S,c.t)}</span><span>${esc(c.salle.split(' (')[0])}</span></div>`).join('');return L?'<div class="lbl">À venir</div><div class="card">'+L+'</div>':''})()}
+  ${(()=>{const L=S.sorties.filter(x=>x.t>=S.t).map(x=>`<div class="li"><span style="color:#fff">Ven. 00:00 · Sortie</span><span>${esc(T(x.id).titre)}</span></div>`).join('')+(S.projet?`<div class="li"><span style="color:#fff">${esc(M.venTxt(S,S.projet.t))}</span><span>Ton ${esc(S.projet.type)} « ${esc(S.projet.nom)} »</span></div>`:'')+S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').map(c=>`<div class="li"><span style="color:#fff">${M.libSemaine(S,c.t)}</span><span>${esc(c.salle.split(' (')[0])}</span></div>`).join('');return L?'<div class="lbl">À venir</div><div class="card">'+L+'</div>':''})()}
+  <div class="lbl">Sorties teasées par les autres</div><div class="card">${(S.rivaux||[]).filter(r=>r.t>=S.t).sort((a,b)=>a.t-b.t).map(r=>`<div class="li"><span style="color:#fff">${esc(M.venTxt(S,r.t))}</span><span>${esc(r.nom)} · ${r.type==='album'?'album':'son'}</span></div>`).join('')||'<div class="mut" style="font-size:13.5px">Personne n\'a teasé de sortie pour l\'instant.</div>'}<div class="mut" style="font-size:12.5px;margin-top:6px">Ils teasent 2 à 4 semaines avant. Sortir le même vendredi qu'un gros te coûte des écoutes.</div></div>
   <div class="lbl">Le groupe</div><div class="card">${S.membres.map(m=>`<div class="memrow">${av(m.id)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${m.id}</b><small class="mut">niveau ${Math.round(m.niveau)}</small></div><small class="mut">Énergie ${Math.round(m.energie)} %</small>${bar(m.energie,m.energie<30?'#ff453a':'#30d158')}<small class="mut">Moral ${Math.round(m.moral)} %</small>${bar(m.moral,'#0a84ff')}</div></div>`).join('')}</div>
   <div class="btn" id="agRepos">Semaine off : tout le monde se repose</div>
   <p class="src">Vacances scolaires officielles de l'académie de Créteil (data.education.gouv.fr).</p>`)}
@@ -250,6 +272,7 @@ document.addEventListener('click',e=>{
  if(c&&!c.classList.contains('dis')){const n=c.parentElement.dataset.name,v=c.dataset.v;
   if(n==='titre')ST.titre=v;if(n==='studio')ST.studio=v;if(n==='beat')ST.beat=v;if(n==='n')ST.n=+v;
   if(n==='rtitre')RL.titre=v;if(n==='clip')RL.clip=v;if(n==='promo')RL.promo=+v;
+  if(n==='ptype')PJ.type=v;if(n==='psem')PJ.sem=+v;
   if(n==='salle'){CC.salle=v;CC.prix=null}if(n==='prix')CC.prix.v=+v;if(n==='sem')CC.sem=+v;
   rafraichir();return}
  const q=e.target.closest('[data-qui]');if(q){const id=q.dataset.qui;ST.qui=ST.qui.includes(id)?ST.qui.filter(x=>x!==id):ST.qui.concat(id);if(!ST.qui.length)ST.qui=[id];renderStudio();return}
@@ -257,6 +280,8 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#stuGo'))return window.lancerPrise?lancerPrise():studioAction();
  if(e.target.closest('#stuQuick'))return studioAction();
  if(e.target.closest('#stuRel'))return ouvrirTel('release');
+ if(e.target.closest('#prjGo')){const i=document.getElementById('prjNom'),r=M.annoncerProjet(S,{type:PJ.type,semaines:PJ.sem,nom:i&&i.value});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
+ if(e.target.closest('#prjRep')){const r=M.repousserProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}
  const p=e.target.closest('[data-post]');if(p){const r=M.poster(S,p.dataset.post);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}

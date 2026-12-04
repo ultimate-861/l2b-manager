@@ -139,6 +139,7 @@ function calculPic(S,t,ts,o,essai){
  let reach=1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
  reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
  if(t.feat)reach*=1.35;
+ if(o.projet)reach*=o.projet;
  const clash=o.clash||0;reach*=1-clash*.3;
  let viral=false,v=1;
  const pv=clamp(.008+.09*Math.pow(clamp(a,0,1),3)+(o.tiktok?.03*a:0)+(S.buzz>60?.015:0)+.06*Math.pow(pot,3)*a,0,.3);
@@ -151,6 +152,7 @@ function sortir(S,opts){
  const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];
  if(!t||!ts||ts.etat!=='pret')return {ok:false,msg:'Ce son n\'est pas prêt.'};
  if(S.sorties.some(x=>x.t===S.t))return {ok:false,msg:'Un son sort déjà vendredi.'};
+ if(S.projet&&S.projet.t===S.t)return {ok:false,msg:'Ton '+S.projet.type+' sort ce vendredi : garde ce son pour le projet.'};
  const cout=coutSortie(S,opts);if(S.groupe<cout)return {ok:false,msg:'Pas assez d\'argent ('+r0(cout)+' €).'};
  if(opts.clip&&opts.clip!=='Au téléphone'&&opts.clip!=='Pas de clip'){const R=realsDispos(S).find(x=>x.nom===opts.clip);payer(S,'groupe','Clip · '+R.nom+' · '+t.titre,-R.prix)}
  if(opts.teaser)payer(S,'groupe','Teasers et extraits · '+t.titre,-150);
@@ -201,15 +203,52 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
  return {ok:true}}
 
 /* ---------- SEMAINE SUIVANTE ---------- */
+/* ---------- Agenda des concurrents : comme dans la vraie vie, ils teasent leurs sorties 2 à 4 semaines avant.
+   Artistes réels du classement, dates de sortie inventées pour le jeu. ---------- */
+const MOISP=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],venTxt=(S,t)=>{const v=vendredi(S,t);return 'vendredi '+v.getUTCDate()+' '+MOISP[v.getUTCMonth()]};
+function rivalDu(S,t){return (S.rivaux||[]).find(r=>r.t===t)||null}
+function majRivaux(S){const C=DATA().concurrents.slice(0,25);S.rivaux=(S.rivaux||[]).filter(r=>r.t>=S.t);
+ if(S.t<3||rnd(S)>.2+Math.min(.25,S.buzz/250))return;
+ const t=S.t+2+Math.floor(rnd(S)*3),i=Math.floor(rnd(S)*C.length),c=C[i];if(rivalDu(S,t)||S.rivaux.some(r=>r.nom===c.nom))return;
+ const album=rnd(S)<.35;S.rivaux.push({t,nom:c.nom,type:album?'album':'son',poids:clamp(.4+.45*(1-i/C.length)+(album?.15:0),.3,1)});
+ notif(S,'agenda',c.nom,(album?'annonce son album':'teasé un nouveau son')+' pour '+venTxt(S,t)+'. Évite de sortir le même jour.')}
+/* ---------- Projets : EP (4 sons) et album (8 sons), annoncés à l'avance ---------- */
+const PROJ={EP:{min:4,f:1.15,buzz:10,fans:.03,sortis:3},Album:{min:8,f:1.3,buzz:18,fans:.06,sortis:6}};
+function projetsDispos(S){const n=Object.values(S.titres).filter(t=>t.etat==='sorti').length;return Object.keys(PROJ).filter(k=>n>=PROJ[k].sortis)}
+function annoncerProjet(S,{type,semaines,nom}){const P=PROJ[type];if(!P)return {ok:false,msg:'Type inconnu.'};
+ if(S.projet)return {ok:false,msg:'Un projet est déjà annoncé.'};
+ if(!projetsDispos(S).includes(type))return {ok:false,msg:'Il faut d\'abord '+P.sortis+' sons sortis pour annoncer un '+type+'.'};
+ semaines=clamp(semaines||6,3,12);nom=String(nom||'').trim().slice(0,40)||(type+' '+((S.projets||[]).length+1));
+ S.projet={type,nom,t:S.t+semaines,annonce:S.t,singles:0,reports:0};S.buzz=clamp(S.buzz+3,0,100);
+ journal(S,'Annonce : '+type+' « '+nom+' » pour '+venTxt(S,S.projet.t)+'.');
+ return {ok:true,msg:type+' « '+nom+' » annoncé pour '+venTxt(S,S.projet.t)+'.'}}
+function repousserProjet(S){if(!S.projet)return {ok:false,msg:'Aucun projet annoncé.'};S.projet.t++;S.projet.reports++;S.buzz=clamp(S.buzz-2,0,100);
+ return {ok:true,msg:'Repoussé au '+venTxt(S,S.projet.t)+'. Les fans râlent un peu.'}}
+function rappelProjet(S){const P=S.projet;if(!P)return;const d=P.t-S.t,manque=PROJ[P.type].min-Object.values(S.titres).filter(t=>t.etat==='pret').length;
+ if(d===2&&manque>0)msg(S,'KLN','Le '+P.type+' sort dans deux semaines et il manque '+manque+' son'+(manque>1?'s':'')+' 😬 Faut aller au studio.');
+ if(d===1)notif(S,'agenda',P.type+' « '+P.nom+' »','sort vendredi prochain.'+(manque>0?' Il manque encore '+manque+' son'+(manque>1?'s':'')+' prêt'+(manque>1?'s':'')+'.':' Tout est prêt.'))}
+function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA(),C=PROJ[P.type];
+ const prets=Object.values(S.titres).filter(t=>t.etat==='pret').sort((a,b)=>b.q-a.q).slice(0,P.type==='Album'?14:6);
+ if(prets.length<C.min){const m=C.min-prets.length;P.t++;P.reports++;S.buzz=clamp(S.buzz-4,0,100);S.membres.forEach(x=>x.moral=clamp(x.moral-5,0,100));
+  msg(S,'iDS','Frérot le '+P.type+' devait sortir et il manque '+m+' son'+(m>1?'s':'')+' 😭 On repousse d\'une semaine, les gens attendent ⭕️');return}
+ const hype=1+.04*Math.min(8,S.t-P.annonce)+.06*Math.min(3,P.singles)-.05*P.reports,rv=rivalDu(S,S.t),f=C.f*hype/(1+.06*prets.length);
+ prets.forEach(ts=>{const t=D.titres.find(y=>y.id===ts.id);ts.opts={clip:'Pas de clip',teaser:true,projet:f,clash:rv?rv.poids:0};
+  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rv&&rv.nom,certif:0,projet:P.nom});S.sorties.push({t:S.t,id:ts.id})});
+ S.buzz=clamp(S.buzz+C.buzz,0,100);S.fans=r0(S.fans*(1+C.fans));S.derniereSortie=S.t;S.membres.forEach(x=>x.moral=clamp(x.moral+10,0,100));
+ S.projets=(S.projets||[]).concat({nom:P.nom,type:P.type,t:S.t,n:prets.length});S.projet=null;
+ journal(S,P.type+' « '+P.nom+' » : '+prets.length+' sons sortis d\'un coup.');notif(S,'streams',P.type+' « '+P.nom+' »','est en ligne : '+prets.length+' sons.');
+ if(rv)msg(S,'DA',rv.nom+' est sorti le même vendredi que votre '+P.type+'. Les deux sont comparés partout.')}
+
 function semaineSuivante(S){
  S.notifs=[];majPalier(S);const D=DATA(),PL=D.platforms||D.plateformes;
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
-  const rival=rnd(S)<.18?pick(S,D.concurrents.slice(0,25)):null;ts.opts.clash=rival?.6+rnd(S)*.4:0;
+  const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
   const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0});
   S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
-  if(rival)msg(S,'DA',rival.nom+' a sorti un projet le même vendredi. Ça va piquer la première semaine.');
+  if(rival)msg(S,'DA',rival.nom+' est sorti le même vendredi, comme il l\'avait teasé. Ça va piquer la première semaine.');
  });
+ sortieProjet(S);
  /* 2. Écoutes de la semaine (toutes plateformes) */
  let sem=0,ytv=0,nouveaux=0;
  const sortis=Object.values(S.titres).filter(x=>x.etat==='sorti');
@@ -261,7 +300,7 @@ function semaineSuivante(S){
  const sp=parPF.find(p=>p.id==='spotify').streams;
  S.hist.push({t:S.t,streams:sem,yt:ytv,revenus:eur(net+yt),fans:S.fans,buzz:r0(S.buzz),spotify:sp,pf:parPF.map(p=>p.streams)});
  S.auditeurs=r0(S.hist.slice(-4).reduce((s,h)=>s+h.spotify,0)/8);  // réglage : ~8 écoutes par auditeur et par mois
- S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};
+ S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};majRivaux(S);rappelProjet(S);
  if(S.t%4===0&&rnd(S)<.5)petitMessage(S);
  return {streams:sem,yt:ytv,revenus:net+yt,fans:S.fans-fansAv,parPF};
 }
@@ -296,7 +335,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
