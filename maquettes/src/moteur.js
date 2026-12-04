@@ -196,7 +196,8 @@ function demande(S,salle,prix){const ref=salle.jauge<500?15:salle.jauge<2000?28:
 /* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
 const NET_BILLET=(1/1.055)*(1-.088-.035);
 function reserver(S,{salle,semaines,prix}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};
- semaines=clamp(semaines||8,4,30);const acompte=r0(sa.cout_estime*.3);
+ semaines=clamp(semaines||8,4,52);
+ if(sa.ete){const m=vendredi(S,S.t+semaines).getUTCMonth();if(m<4||m>8)return {ok:false,msg:'Le Stade de France n\'accueille des concerts qu\'entre mai et septembre. Choisis une date en été.'}}const acompte=r0(sa.cout_estime*.3);
  if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
  payer(S,'groupe','Acompte · '+sa.nom,-acompte);
  S.concerts.push({salle:sa.nom,jauge:sa.jauge,cout:sa.cout_estime,paye:acompte,prix,t:S.t+semaines,annonce:S.t,vendus:0,etat:'vente'});

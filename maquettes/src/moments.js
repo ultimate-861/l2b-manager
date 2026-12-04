@@ -265,17 +265,20 @@ function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
-  const suite=()=>{FIN=false;majMonde();if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
+  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,suite)}
   const w=document.getElementById('week');put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
   put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
   w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
 
 /* ---------- Fin : number one partout, puis la retraite ---------- */
-function legende(){if(S.legende)return false;const T=Object.values(S.titres);
- return T.some(t=>t.certif>=3)&&S.fans>=600000&&S.concerts.some(c=>c.etat==='fait'&&/Accor/.test(c.salle))}
+/* Number one partout : un long chemin (voir les objectifs de carrière dans le Journal) */
+function legende(){if(S.legende)return false;return OBJC().every(o=>o[1])}
+function OBJC(){const T=Object.values(S.titres),C=S.concerts.filter(c=>c.etat==='fait'),dia=T.filter(t=>t.certif>=3).length,P=S.projets||[],salle=(re,k)=>C.some(c=>re.test(c.salle)&&(!c.jauge||c.vendus/c.jauge>=(k||0)));
+ return [['Sortir un premier son',T.some(t=>t.etat==='sorti')],['10 000 fans',S.fans>=1e4],['Premier concert',C.length>0],['Sortir un EP',P.some(p=>p.type==='EP')],['Remplir l\'Olympia',salle(/Olympia/,.9)],['Un single d\'or',T.some(t=>t.certif>=1)],['100 000 fans',S.fans>=1e5],['Sortir un album',P.some(p=>p.type==='Album')],['Remplir le Zénith',salle(/Zénith/,.9)],['Un single de diamant',dia>=1],['Remplir l\'Accor Arena',salle(/Accor/,.9)],['500 000 fans',S.fans>=5e5],['Un 2e album',P.filter(p=>p.type==='Album').length>=2],['Trois singles de diamant',dia>=3],['Remplir le Stade de France',salle(/Stade de France/,.9)],['800 000 fans',S.fans>=8e5]]}
+window.OBJC=OBJC;
 function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),dia=T.filter(t=>t.certif>=3).length;
- carteChap('Number one','Partout.','Single de diamant, Accor Arena remplie, '+nf(S.fans)+' fans. Du 94 à toute la France.',()=>{
+ carteChap('Number one','Partout.','Trois singles de diamant, deux albums, le Stade de France rempli, '+nf(S.fans)+' fans. Du 94 à toute la France.',()=>{
   ouvrirScene('{{salle-zenith}}','Le sommet','',false);
   dialogue([['KLN','Frérot… on l\'a fait. Number one partout 🐐'],['iDS','Je suis dynamique ⭕️ On est tous dynamiques.'],['D2','Bois-l\'Abbé c\'est le noyau. On a level up jusqu\'en haut ⏳'],['','Il reste une seule décision. Elle est à toi.']],
    ()=>choix([{t:'Prendre la retraite, en légendes',o:1},{t:'Continuer encore',o:0}],c=>{

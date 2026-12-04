@@ -232,7 +232,8 @@ function renderConcert(){const sal=DD.salles;if(!CC.salle)CC.salle=sal[0].nom;co
  `<div class="lbl">Organiser une date</div><div class="card">${chips('salle',sal.map(s=>[s.nom,esc(s.nom.split(' (')[0])+` <small>${nf(s.jauge)}</small>`]),CC.salle)}
   <div class="li"><span>Coût estimé (salle, son, sécurité)</span><span>${eu0(sa.cout_estime)}</span></div>
   <div class="lbl">Prix de la place</div>${seg('prix',[[prixRef(sa)*.7|0,(prixRef(sa)*.7|0)+' €'],[prixRef(sa),prixRef(sa)+' €'],[prixRef(sa)*1.3|0,(prixRef(sa)*1.3|0)+' €']],CC.prix.v)}
-  <div class="lbl">Dans</div>${seg('sem',[[6,'6 sem.'],[10,'10 sem.'],[16,'16 sem.']],CC.sem)}
+  <div class="lbl">Dans</div>${seg('sem',[[6,'6 sem.'],[10,'10 sem.'],[16,'16 sem.'],[26,'6 mois'],[40,'9 mois']],CC.sem)}
+  <div class="li"><span>Date du concert</span><span class="${sa.ete&&(()=>{const m=M.vendredi(S,S.t+CC.sem).getUTCMonth();return m<4||m>8})()?'neg':''}">${esc(M.venTxt(S,S.t+CC.sem))}</span></div>${sa.ete?'<div class="mut" style="font-size:12.5px">Un stade, c\'est seulement de mai à septembre. Il faut le prévoir longtemps à l\'avance.</div>':''}
   <div class="li"><span>Remplissage estimé</span><span class="${d/sa.jauge>.8?'pos':d/sa.jauge<.5?'neg':''}">${Math.round(d/sa.jauge*100)} %</span></div>
   <div class="btn" id="ccGo">Poser la date · acompte ${eu0(sa.cout_estime*.3)}</div></div>`+
  (fait.length?'<div class="lbl">Déjà faits</div><div class="card">'+fait.map(c=>`<div class="li"><span style="color:#fff">${esc(c.salle.split(' (')[0])}</span><span>${nf(c.vendus)} / ${nf(c.jauge)}</span></div>`).join('')+'</div>':'')+
@@ -255,7 +256,7 @@ function renderAgenda(){const vac=M.enVacances(S);
   <div class="btn" id="agRepos">Semaine off : tout le monde se repose</div>
   <p class="src">Vacances scolaires officielles de l'académie de Créteil (data.education.gouv.fr).</p>`)}
 /* ---------- Journal (Photos) ---------- */
-function renderPhotos(){put('phBody',navb('home','Journal')+`<h2 class="h2">Ta carrière</h2>`+S.journal.slice().reverse().map(j=>`<div class="jr"><small>${M.libSemaine(S,j.t)}${j.reel?' · <span class="reel">✓ fait réel</span>':''}</small><div>${esc(j.texte)}</div></div>`).join(''))}
+function renderPhotos(){const O=window.OBJC?OBJC():[],n=O.filter(o=>o[1]).length,suiv=O.find(o=>!o[1]);put('phBody',navb('home','Journal')+`<h2 class="h2">Number one partout</h2><div class="card"><div class="li" style="padding-top:0"><span style="color:#fff">Objectifs de carrière</span><span>${n} / ${O.length}</span></div>${bar(n/Math.max(1,O.length)*100,'#ffd60a')}${suiv?`<div class="mut" style="font-size:13px;margin:6px 0 4px">Prochain : <b style="color:#fff">${esc(suiv[0])}</b></div>`:''}${O.map(o=>`<div class="obc${o[1]?' ok':''}">${o[1]?'✓':'○'} ${esc(o[0])}</div>`).join('')}<div class="mut" style="font-size:12.5px;margin-top:6px">Tout coché = number one partout. Là, tu pourras partir à la retraite en légendes.</div></div><h2 class="h2">Ta carrière</h2>`+S.journal.slice().reverse().map(j=>`<div class="jr"><small>${M.libSemaine(S,j.t)}${j.reel?' · <span class="reel">✓ fait réel</span>':''}</small><div>${esc(j.texte)}</div></div>`).join(''))}
 /* ---------- YouTube ---------- */
 let YTP=null;
 function renderYt(){const L=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie);
