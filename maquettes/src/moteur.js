@@ -79,9 +79,14 @@ function titresDispos(S){syncInedits(S);const lim=iso(new Date(dateOf(S).getTime
  const R=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)),vrais=R.filter(t=>S.titres[t.id]).concat(R.filter(t=>!S.titres[t.id]).slice(0,6)),ids=(S.inedits||[]).map(x=>x.id);
  return vrais.concat(DATA().titres.filter(t=>t.inedit&&ids.includes(t.id)&&libre(t)))}
 function ecrireSon(S,nom){nom=String(nom||'').trim().replace(/\s+/g,' ').slice(0,40);if(!nom)return {ok:false,msg:'Donne un nom au son.'};
+ const nrm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''),k=nrm(nom);
+ if(DATA().titres.concat(S.inedits||[]).some(t=>nrm(t.titre)===k))return {ok:false,msg:'« '+nom+' » existe déjà. Choisis un autre nom.'};
  const enCours=(S.inedits||[]).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti').length;if(enCours>=4)return {ok:false,msg:'Déjà 4 sons inédits en cours. Sors-en avant d\'en écrire d\'autres.'};
  const n=(S.inedits||[]).length+1,t={id:'ined'+n+'-'+(S.rng>>>0).toString(36).slice(0,5),titre:nom,date:iso(dateOf(S)),type:'inedit',artiste:'L2B',feat:'',vues:9e5+rnd(S)*2e6,inedit:true};
  S.inedits=(S.inedits||[]).concat(t);syncInedits(S);return {ok:true,msg:'« '+nom+' » est écrit. Il est prêt à être enregistré.',id:t.id}}
+/* Jeter un son écrit par erreur, tant qu'il n'a pas été enregistré */
+function jeterSon(S,id){const t=(S.inedits||[]).find(x=>x.id===id);if(!t)return {ok:false,msg:'Son introuvable.'};if(S.titres[id]&&S.titres[id].seances>0)return {ok:false,msg:'Déjà enregistré : on ne peut plus le jeter.'};
+ S.inedits=S.inedits.filter(x=>x.id!==id);delete S.titres[id];[DATA().titres,root.L2B_DATA&&root.L2B_DATA.titres].forEach(D=>{if(D){const i=D.findIndex(x=>x.id===id);if(i>=0)D.splice(i,1)}});return {ok:true,msg:'« '+t.titre+' » est jeté.'}}
 function potentielReel(t){/* les vrais succès ont un plafond plus haut : log des vraies vues YouTube */
  const v=Math.max(2e5,t.vues||2e5);return clamp((Math.log10(v)-5.3)/(7.7-5.3),0,1)}
 const CHAMBRE={palier:0,nom:'Chambre de D2 (micro USB)',adresse:'Bois-l\'Abbé, Champigny',prix_h:0,heures_min:3,note:'Gratuit, mais ça s\'entend (inventé)'};
@@ -230,14 +235,15 @@ function demande(S,salle,prix){const ref=salle.jauge<500?15:salle.jauge<2000?28:
  return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*Math.exp(-recents/Math.max(1,fansIDF(S)*.12))}
 /* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
 const NET_BILLET=(1/1.055)*(1-.088-.035);
-function reserver(S,{salle,semaines,prix}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};
+/* soirs : 1 à 3 dates d'affilée dans la même salle (comme les doubles Bercy) ; la demande ne double pas, on vend juste plus de places */
+function reserver(S,{salle,semaines,prix,soirs}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};soirs=clamp(Math.round(soirs||1),1,3);
  semaines=clamp(semaines||8,4,52);
- if(sa.ete){const m=vendredi(S,S.t+semaines).getUTCMonth();if(m<4||m>8)return {ok:false,msg:'Le Stade de France n\'accueille des concerts qu\'entre mai et septembre. Choisis une date en été.'}}const acompte=r0(sa.cout_estime*.3);
+ if(sa.ete){const m=vendredi(S,S.t+semaines).getUTCMonth();if(m<4||m>8)return {ok:false,msg:'Le Stade de France n\'accueille des concerts qu\'entre mai et septembre. Choisis une date en été.'}}const coutT=r0(sa.cout_estime*soirs*(soirs>1?.92:1)),acompte=r0(coutT*.3);
  if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
  payer(S,'groupe','Acompte · '+sa.nom,-acompte);
- S.concerts.push({salle:sa.nom,jauge:sa.jauge,cout:sa.cout_estime,paye:acompte,prix,t:S.t+semaines,annonce:S.t,vendus:0,etat:'vente'});
+ S.concerts.push({salle:sa.nom,jauge:sa.jauge*soirs,soirs,cout:coutT,paye:acompte,prix,t:S.t+semaines,annonce:S.t,vendus:0,etat:'vente'});
  S.buzz=clamp(S.buzz+Math.min(12,sa.jauge/2000+2),0,100);
- return {ok:true,msg:'Date posée : '+sa.nom+', '+libSemaine(S,S.t+semaines)+'.'}}
+ return {ok:true,msg:(soirs>1?soirs+' dates posées : ':'Date posée : ')+sa.nom+', '+libSemaine(S,S.t+semaines)+'.'}}
 
 /* ---------- Offres (labels, scènes, médias) ---------- */
 function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o)return {ok:false};S.offres=S.offres.filter(x=>x!==o);
@@ -391,8 +397,8 @@ function semaineSuivante(S){
   const rec=c.vendus*c.prix*NET_BILLET,merch=c.vendus*D.merch_par_spectateur*.4,reste=c.cout-c.paye;
   payer(S,'groupe','Billetterie · '+c.salle+' ('+c.vendus+' billets)',rec);payer(S,'groupe','Merch · '+c.salle,merch);payer(S,'groupe','Solde salle, son, sécurité · '+c.salle,-reste);
   const plein=c.vendus/c.jauge;c.etat='fait';S.fans+=r0(c.vendus*.08);S.buzz=clamp(S.buzz+(plein>.95?14:plein>.7?6:-4),0,100);
-  S.membres.forEach(m=>{m.energie=clamp(m.energie-25,0,100);m.niveau+=1.5;m.moral=clamp(m.moral+(plein>.8?12:-8),0,100)});
-  journal(S,c.salle+' : '+c.vendus+' / '+c.jauge+(plein>=.999?' (complet)':''));notif(S,'agenda',c.salle,c.vendus+' personnes. '+(plein>=.999?'COMPLET.':r0(plein*100)+' % de remplissage.'))});
+  S.membres.forEach(m=>{m.energie=clamp(m.energie-25-((c.soirs||1)-1)*10,0,100);m.niveau+=1.5*(c.soirs||1);m.moral=clamp(m.moral+(plein>.8?12:-8),0,100)});
+  journal(S,c.salle+((c.soirs||1)>1?' ('+c.soirs+' soirs)':'')+' : '+c.vendus+' / '+c.jauge+(plein>=.999?' (complet)':''));notif(S,'agenda',c.salle,((c.soirs||1)>1?c.soirs+' soirs, ':'')+c.vendus+' personnes. '+(plein>=.999?'COMPLET.':r0(plein*100)+' % de remplissage.'))});
  /* 6. Membres */
  const vac=enVacances(S);S.membres.forEach(m=>{m.energie=clamp(m.energie+(vac?14:9),0,100);m.moral=clamp(m.moral+(m.energie<30?-4:1)+(sem>attendu(S)?1:0),0,100);m.niveau=clamp(m.niveau+.08,0,100)});
  /* 7. Opportunités réelles et offres */
@@ -457,7 +463,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

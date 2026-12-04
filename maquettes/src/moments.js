@@ -265,14 +265,14 @@ function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.
  document.getElementById('nuSkip').onclick=()=>{fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);put('nuK',`<span class="nu-num">${nf(tot)}</span><small>écoutes en 7 jours</small>`);put('nuLab','Jeudi · 23:59');document.getElementById('nuCov').classList.add('on');document.getElementById('nuSkip').remove();fini=false;verdict()}}
 
 /* Soirée de concert en direct : les portes, la salle qui se remplit, le show, puis le bilan */
-function nuitConcert(c,fin){const E=document.getElementById('nuit'),lv=photoLive(c.salle,c.jauge,c.t),nom=c.salle.split(' (')[0],inv=c.cachet&&!c.prix,plein=c.vendus>=c.jauge*.97,
+function nuitConcert(c,fin){const E=document.getElementById('nuit'),lv=photoLive(c.salle,c.jauge/(c.soirs||1),c.t),nom=c.salle.split(' (')[0],inv=c.cachet&&!c.prix,plein=c.vendus>=c.jauge*.97,
  tot=inv?c.jauge:c.vendus,pct=Math.round(tot/c.jauge*100),col=plein?'#30d158':pct>=70?'#ffd60a':'#ff453a',
  gain=S.ledger.filter(x=>x.t===c.t&&x.compte==='groupe'&&x.lib.indexOf(c.salle)>=0).reduce((a,x)=>a+x.montant,0);
  put('nuit',`<div class="nu-bg" style="background-image:url(${lv[0]})"></div><div class="nu-sh"></div><div class="nu-spot"></div>
   <div class="nu-skip" id="nuSkip">Passer ›</div>
   <div class="nu-c"><div class="nu-h" id="nuH">${esc(samediTxt(c.t))} · 19:30</div>
    <div class="nu-cov on nu-live" style="background-image:url(${lv[0]})"></div><div class="nu-cap">${esc(lv[1])}</div>
-   <div class="nu-ti"><b>${esc(nom)}</b><span>${inv?(c.premiere?'Première partie de '+esc(c.premiere):'L2B invités'):'L2B en concert'} · ${nf(c.jauge)} places</span></div>
+   <div class="nu-ti"><b>${esc(nom)}</b><span>${inv?(c.premiere?'Première partie de '+esc(c.premiere):'L2B invités'):'L2B en concert'+((c.soirs||1)>1?' · '+c.soirs+' soirs':'')} · ${nf(c.jauge)} places</span></div>
    <div class="nu-k" id="nuK">Les portes ouvrent.</div><div class="nu-lab" id="nuLab"></div>
    <div class="nu-notifs" id="nuN"></div><div id="nuV"></div></div>`);
  E.classList.add('on');AU.init();let tm=[],fini=false,raf=0;const T_=(f,ms)=>tm.push(setTimeout(f,ms));
@@ -297,7 +297,7 @@ window.nuitConcert=nuitConcert;
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
-  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
+  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();fermerScene();{const n=S.notifs.length-(S.nfVus||0);if(n>0){toast(`<span>📱 ${n} notification${n>1?'s':''} sur ton téléphone</span>`,2600);navigator.vibrate&&navigator.vibrate(60)}}majHud()};
   const cc=S.concerts.filter(c=>c.t===avant&&c.etat==='fait'&&!c.vu),apres=()=>cc.length?nuitConcert(cc[0],suite):suite();
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,apres)}
   if(cc.length)return nuitConcert(cc[0],suite);

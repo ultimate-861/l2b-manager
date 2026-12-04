@@ -114,9 +114,10 @@ const SCENES=[
   choix:[{t:'« Vas-y, on fait des photos avec vous »',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein. C\'est le movie 🐐']]},
    {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils filent au studio.')]}]},
  {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&!['Au téléphone','Pas de clip'].includes(S.titres[x.id].opts.clip)),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
-  lignes:(l,id)=>{const x=S.titres[id]||{};return [N('Jour de tournage du clip de '+T(id).titre+(x.opts&&x.opts.clip?' avec '+x.opts.clip:'')+'.'),['Réalisateur','On le fait où ? Ici au quartier, ou dans Paris ?']]},
-  choix:[{t:'Au Bois-l\'Abbé, avec tout le quartier derrière',eff:{buzz:5,fans:S=>S.fans*.02,energie:-6},rep:[N('Cinquante personnes dans le plan. Ça respire le 94.')]},
-   {t:'Dans Paris, plus propre (600 €)',eff:{argent:-600,lib:'Lieu de tournage à Paris',buzz:3,moral:3},rep:[['iDS','Ça fait clip de grandos ça. C\'est dynamique ⭕️']]}]},
+  get photo(){return photoDe('clip')[0]},
+  lignes:(l,id)=>{const x=S.titres[id]||{},o=x.opts||{},ou=o.lieu&&o.lieu!=='Au quartier'?'à '+o.lieu:'au Bois-l\'Abbé';return [N('Jour de tournage du clip de '+T(id).titre+(o.clip?' avec '+o.clip:'')+', '+ou+' comme prévu à la sortie. Tout est déjà payé.'),['Réalisateur','On commence par quoi ?']]},
+  choix:[{t:'Des plans de groupe, tous les trois ensemble',eff:{buzz:3,moral:3,energie:-4},rep:[['iDS','Ça fait clip de grandos ça ⭕️']]},
+   {t:'Avec les gens du quartier dans le plan',eff:{buzz:4,fans:S=>S.fans*.015,energie:-6},rep:[N('Tout le monde est venu. Ça respire le 94.')]}]},
  {id:'clash',lieu:'radio',cle:()=>'clash'+S.t,quand:()=>Object.values(S.titres).some(t=>t.etat==='sorti'&&t.rival&&t.sortie===S.t-1),titre:'Même vendredi',ctx:()=>Object.values(S.titres).find(t=>t.rival&&t.sortie===S.t-1).id,
   lignes:(l,id)=>{const t=S.titres[id];return [N(t.rival+' est sorti le même vendredi que '+T(t.id).titre+'. Les comptes de rap comparent les chiffres.'),['iDS','On répond ou quoi ?']]},
   choix:[{t:'Rester classe : féliciter en story',eff:{buzz:2,moral:1},rep:[N('Les commentaires saluent la classe du groupe.')]},
@@ -313,9 +314,9 @@ function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le l
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
    if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
-function jouerConcert(c,l,ensuite){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoLive(c.salle,c.jauge,c.t);
+function jouerConcert(c,l,ensuite){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoDe('coulisses');
  ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert',lv[1],false);
- dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
+ dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}${(c.soirs||1)>1?' en '+c.soirs+' soirs':''}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
   ()=>choix([{t:'Remercier les fans en story',eff:{insta:c.vendus*.3,buzz:2}},{t:'Fêter ça avec le groupe (200 €)',eff:{moral:8,argent:-200,lib:'Soirée après concert'}},{t:'Débrief : préparer la prochaine date',eff:{confiance:3,niveau:.5}}],
    x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false,ensuite)}))}
 
