@@ -104,7 +104,7 @@ function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');
    const opts=Object.assign({titreId:t.id,clip:'Au téléphone',tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
    const a=snap(),r=M.sortir(S,opts);sauver();conclure(a,[['',r.ok?'C\'est programmé. Tu l\'envoies au distributeur ce soir : il sortira sur toutes les plateformes en même temps.':r.msg]],false,()=>{fermerScene();chap1Suite()})}))}
 function finChapitre1(){S.chap1='fini';sauver();majMonde();
- carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : passer du 94 à tout Paris.',()=>{majMonde();wtoast('L\'objectif du moment est en haut de l\'écran. Le téléphone est en bas à droite.',4200)},6000)}
+ carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : partir du 94 et devenir number one partout. Jusqu\'à la retraite, en légendes.',()=>{majMonde();wtoast('L\'objectif du moment est en haut de l\'écran. Le téléphone est en bas à droite.',4200)},6000)}
 
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
@@ -197,11 +197,23 @@ function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
-  const suite=()=>{FIN=false;majMonde();if(S.chap1==='sortie')return finChapitre1();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
+  const suite=()=>{FIN=false;majMonde();if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,suite)}
   const w=document.getElementById('week');put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
   put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
   w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
+
+/* ---------- Fin : number one partout, puis la retraite ---------- */
+function legende(){if(S.legende)return false;const T=Object.values(S.titres);
+ return T.some(t=>t.certif>=3)&&S.fans>=600000&&S.concerts.some(c=>c.etat==='fait'&&/Accor/.test(c.salle))}
+function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),dia=T.filter(t=>t.certif>=3).length;
+ carteChap('Number one','Partout.','Single de diamant, Accor Arena remplie, '+nf(S.fans)+' fans. Du 94 à toute la France.',()=>{
+  ouvrirScene('{{salle-zenith}}','Le sommet','',false);
+  dialogue([['KLN','Frérot… on l\'a fait. Number one partout 🐐'],['iDS','Je suis dynamique ⭕️ On est tous dynamiques.'],['D2','Bois-l\'Abbé c\'est le noyau. On a level up jusqu\'en haut ⏳'],['','Il reste une seule décision. Elle est à toi.']],
+   ()=>choix([{t:'Prendre la retraite, en légendes',o:1},{t:'Continuer encore',o:0}],c=>{
+    if(!c.o){fermerScene();return wtoast('Vous continuez. La carrière ne s\'arrête pas là.',3200)}
+    S.legende='retraite';sauver();fermerScene();
+    carteChap('Fin','L2B · Légendes',(dia>1?dia+' singles de diamant':'Un single de diamant')+' · '+nf(S.fans)+' fans. Trois petits de Bois-l\'Abbé, partis du téléphone. Merci, manager.',()=>{},9000)}))},6500)}
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});
