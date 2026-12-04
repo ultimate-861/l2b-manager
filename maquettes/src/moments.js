@@ -66,7 +66,7 @@ function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite()
 
 /* ---------- Ouverture : courte, avec le son ---------- */
 COLD.length=0;COLD.push(
- {ph:'{{reel/zenith/zenith-01}}',cap:'Photo réelle : le Zénith de Paris (Wikimedia Commons)',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
+ {ph:'',cap:'',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
  {ph:'{{rue-banlieue-nuit}}',cap:'Photo d\'illustration',son:'nuit',l:['Huit ans plus tôt · Champigny-sur-Marne','Ils ont 13 ans. Pas de studio. Pas d\'argent.','Juste un son enregistré au téléphone.']});
 function ouverture(fin){const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null,stop=false;
  const fini=()=>{if(stop)return;stop=true;clearTimeout(tm);AU.stop();C.classList.remove('on');if(!S.scenes.fait.includes('cold'))S.scenes.fait.push('cold');sauver();fin()};
@@ -77,7 +77,7 @@ function ouverture(fin){const C=document.getElementById('cold');C.classList.add(
   else{f++;i=0;tm=setTimeout(f<COLD.length?cadre:notif,f<COLD.length?900:700)}};
  const cadre=()=>{const F=COLD[f],bg=document.getElementById('coldBg');bg.style.opacity=0;
   AU.jouer((I,t)=>{if(F.son==='foule'){I.foule(t,5.2,.32);I.impact(t+.1)}else{AU.stop();AU.jouer((I2,t2)=>{I2.pad(t2,55,6,.05);I2.kick(t2+.4,.6);I2.kick(t2+1.1,.45)})}});
-  setTimeout(()=>{bg.style.backgroundImage=`url(${F.ph})`;bg.style.opacity=.8;put('coldCap',esc(F.cap));put('coldTx','');ligne()},400)};
+  setTimeout(()=>{bg.style.backgroundImage=F.ph?`url(${F.ph})`:'radial-gradient(ellipse at 30% 0%,rgba(255,40,80,.85),transparent 55%),radial-gradient(ellipse at 75% 5%,rgba(120,60,255,.8),transparent 50%),radial-gradient(ellipse at 50% 100%,rgba(255,180,60,.35),transparent 60%)';bg.style.opacity=.8;put('coldCap',esc(F.cap));put('coldTx','');ligne()},400)};
  C.onclick=e=>{if(e.target.id==='coldSkip')return;clearTimeout(tm);ligne()};
  document.getElementById('coldSkip').onclick=e=>{e.stopPropagation();fini()};cadre()}
 
@@ -161,9 +161,9 @@ window.lancerPrise=lancerPrise;
 window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision';sauver();sceneSortie()},350);return}passerJour()};
 
 /* ---------- Nuit de sortie : le compteur en direct ---------- */
-const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a mis de l\'argent pour ça frérot 😭']],
- CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit, c\'est bien.']],
- HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le 94 est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente'],['D2','Ma mère l\'a entendu au marché 😭']],
+const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a mis des sous là-dedans frérot 😭']],
+ CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit tranquille. C\'est carré.']],
+ HIT:[['KLN','LE SANG REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le 94 est dessus ⭕️🧨'],['Un fan','BLB représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
 function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
