@@ -70,7 +70,7 @@ const SCENES=[
    {t:'Rester concentrés : retour au studio',eff:{niveau:1,moral:3},rep:[['D2','Le prochain doit être encore plus fort ⏳']]}]},
  {id:'flop',lieu:'quartier',cle:()=>'flop'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&S.dernierVerdict.v==='FLOP',titre:'Coup dur',ctx:()=>S.dernierVerdict.id,
   lignes:(l,id)=>[N(T(id||S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a pas été dynamiques sur ce coup.'],['KLN','La VAR est négative. C\'est le son ou c\'est nous ?']],
-  choix:[{t:'Parler, analyser ce qui n\'a pas marché',eff:{moral:8,confiance:2},rep:[['iDS','Je capte cette VAR. On revient plus dynamiques ⭕️']]},
+  choix:[{t:'« Posez-vous, on regarde ensemble ce qui a coincé »',eff:{moral:8,confiance:2},rep:()=>[N('Vous ouvrez le bilan sur ton téléphone. '+((S.dernierVerdict&&S.dernierVerdict.neg&&S.dernierVerdict.neg.length)?'Ce qui a coincé : '+S.dernierVerdict.neg.join(' ').replace(/\.$/,'')+'.':'Le son n\'était juste pas assez fort.')),['iDS','Je capte. Le prochain, on corrige tout ça ⭕️']]},
    {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','J\'ai cette VAR. Mais le prochain on le travaille vraiment.']]}]},
  {id:'fatigue',lieu:'quartier',cle:()=>'fat'+Math.floor(S.t/6),quand:()=>S.membres.some(m=>m.energie<25),titre:'Ils sont à bout',
   lignes:()=>{const m=S.membres.slice().sort((a,b)=>a.energie-b.energie)[0];return [N(m.id+' s\'est endormi en cabine, casque sur les oreilles.'),[m.id,'Frérot j\'suis plus dynamique là. Laisse-moi souffler une semaine.']]},
@@ -86,7 +86,7 @@ const SCENES=[
    {t:'Une prime de 500 € chacun',eff:{argent:-1500,lib:'Prime aux membres',moral:10,confiance:6},rep:[['D2','Ça c\'est dynamique. Merci frérot ⏳👀']]}]},
  {id:'fans',lieu:'quartier',quand:()=>S.fans>30000,titre:'À l\'arrêt de bus',
   lignes:[N('Des collégiens les reconnaissent à l\'arrêt de bus et sortent leurs téléphones.'),['Un fan','C\'est vous L2B ?! Une photo s\'il vous plaît !']],
-  choix:[{t:'Photos, vidéo, story',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein. C\'est le movie 🐐']]},
+  choix:[{t:'« Vas-y, on fait des photos avec vous »',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein. C\'est le movie 🐐']]},
    {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils filent au studio.')]}]},
  {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&!['Au téléphone','Pas de clip'].includes(S.titres[x.id].opts.clip)),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
   lignes:(l,id)=>{const x=S.titres[id]||{};return [N('Jour de tournage du clip de '+T(id).titre+(x.opts&&x.opts.clip?' avec '+x.opts.clip:'')+'.'),['Réalisateur','On le fait où ? Ici au quartier, ou dans Paris ?']]},
@@ -247,7 +247,7 @@ function conclure(av0,rep,reel,ensuite){const pn=document.getElementById('scPane
   document.getElementById('scOk').onclick=e=>{e.stopPropagation();sauver();if(S.scenes.fait.includes('paris')&&document.body.classList.contains('hubmode')){fermerScene();centrer(48.8075,2.5335,false);return}if(ensuite)ensuite();else if(LIEU&&enAttente(LIEU.id).length)ouvrirLieu(LIEU.id);else if(LIEU&&!['studio'].includes(LIEU.type))menuLieu(LIEU);else fermerScene();majHud()}};
  step()}
 function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='function'?sc.lignes(l,ctx):sc.lignes}catch(e){return ensuite?ensuite():menuLieu(l)}ouvrirScene(sc.photo||l.photo,sc.titre,l.nom,!sc.photo&&l.ill);
- dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,c.rep||[],sc.reel,ensuite)}))}
+ dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,(typeof c.rep==='function'?c.rep():c.rep)||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
 function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot. Tu captes ?']],
   media:[['Attachée de presse',o.titre],['iDS','Capte, ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']]}[o.type]||[[ '',o.titre]];

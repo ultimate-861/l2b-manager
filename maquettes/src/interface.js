@@ -68,9 +68,12 @@ function renderStudio(){
  const dispo=M.titresDispos(S).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='programme');
  if(!dispo.find(t=>t.id===ST.titre))ST.titre=dispo[0]&&dispo[0].id;window._stDispo=dispo;
  const studios=M.studiosDispos(S);if(!studios.find(s=>s.nom===ST.studio))ST.studio=studios[0].nom;
- const beats=M.beatmakersDispos(S);if(!beats.find(b=>b.nom===ST.beat))ST.beat=beats[0].nom;
- const st=studios.find(s=>s.nom===ST.studio),bm=beats.find(b=>b.nom===ST.beat),ts=ST.titre&&S.titres[ST.titre];
- ST.n=1;const h=Math.max(st.heures_min||2,3),prixJour=st.prix_h*h,prixBeat=ts&&ts.beat?0:bm.prix,prix=prixJour+prixBeat;
+ const beats=M.beatmakersDispos(S),ts=ST.titre&&S.titres[ST.titre];
+ if(ST.beatPour!==ST.titre){ST.beatPour=ST.titre;if(ts&&ts.beat&&beats.find(b=>b.nom===ts.beat))ST.beat=ts.beat}
+ if(!beats.find(b=>b.nom===ST.beat))ST.beat=beats[0].nom;
+ const st=studios.find(s=>s.nom===ST.studio),bm=beats.find(b=>b.nom===ST.beat);
+ ST.n=1;const h=Math.max(st.heures_min||2,3),prixJour=st.prix_h*h,prixBeat=ts&&ts.beat===bm.nom?0:bm.prix,prix=prixJour+prixBeat;
+ const nivB=b=>b.bonus<0?'basique':b.bonus<4?'correcte':b.bonus<9?'pro':'très haut niveau';
  document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;
  put('stuPlace',esc(st.nom.replace(' (micro USB)',''))+' · '+(st.prix_h?st.prix_h+' €/h'+(st.estime?' (estimé)':'')+' · '+h+' h par journée':'gratuit'));put('stuTitle',ST.titre?esc(T(ST.titre).titre):'Aucun son à enregistrer');
  if(!ST.titre){put('stuSheet','<p class="vide">Tous les sons du moment sont sortis ou programmés. De nouveaux sons arrivent avec le temps.</p>');return}
@@ -83,11 +86,12 @@ function renderStudio(){
    :`<b>Pas encore enregistré</b><div class="mut" style="font-size:13px;margin-top:2px">Une journée de studio pour l'enregistrer. Ensuite tu pourras le sortir, ou le retravailler pour l'améliorer.</div>`}</div>
   <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts?esc(M.avisDA(q)):'Choisis la prod et qui pose dessus, et on y va.'}</p></div></div>
   ${studios.length>1?`<div class="lbl">Le studio</div>${chips('studio',studios.map(s=>[s.nom,esc(s.nom.replace(' (micro USB)',''))+` <small>${s.prix_h?s.prix_h+' €/h':'gratuit'}</small>`]),ST.studio)}`:''}
-  ${ts?'':`<div class="lbl">La prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}`}
+  <div class="lbl">La prod (l'instru)</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${ts&&ts.beat===b.nom?'actuelle':b.prix?b.prix+' €':'gratuit'}</small>`]),ST.beat)}
+  <div class="mut" style="font-size:12.5px;margin:2px 2px 0">${ts&&ts.beat===bm.nom?'Tu gardes la prod actuelle. Touche une autre prod pour refaire le son dessus (il faudra la payer).':ts?'Nouvelle prod : '+esc(bm.nom)+', niveau '+nivB(bm)+'. Le son sera refait dessus.':esc(bm.nom)+' : prod de niveau '+nivB(bm)+'. Meilleure prod = meilleur son.'}</div>
   <div class="lbl">Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
   <div class="mut" style="font-size:12.5px;margin:10px 2px 0">${jours} jour${jours>1?'s':''} de musique restant${jours>1?'s':''} cette semaine</div>
   <div class="card" style="margin-top:10px;font-size:13px;padding:10px 12px"><div class="li" style="padding:0"><span>Séance de ${h} h${st.prix_h?' ('+st.prix_h+' €/h × '+h+')':''}</span><span>${prixJour?eu0(prixJour):'gratuit'}</span></div>${prixBeat?`<div class="li" style="padding:4px 0 0"><span>Prod ${esc(bm.nom)}</span><span>${eu0(prixBeat)}</span></div>`:''}<div class="li" style="padding:4px 0 0;font-weight:700;color:#fff"><span>Total</span><span>${prix?eu0(prix):'gratuit'}</span></div><div class="mut" style="font-size:11.5px;margin-top:4px">Une journée de studio = une séance de ${h} h minimum, comme dans les vrais studios.</div></div>
-  ${jours<1?`<div class="btn gray" id="stuNoDay" style="margin-top:8px;opacity:.6">Plus de jour libre cette semaine</div><div class="quick" id="stuWhy">Pourquoi ?</div>`+(ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div>`:''):ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">🎙 Le retravailler · 1 jour · ${prixJour?eu0(prixJour):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`
+  ${jours<1?`<div class="btn gray" id="stuNoDay" style="margin-top:8px;opacity:.6">Plus de jour libre cette semaine</div><div class="quick" id="stuWhy">Pourquoi ?</div>`+(ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div>`:''):ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">🎙 Le retravailler · 1 jour · ${prix?eu0(prix):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`
    :`<div class="btn" id="stuGo" style="margin-top:8px">🎙 Lancer la prise · 1 jour · ${prix?eu0(prix):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`}
   ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
   <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prix des prods : estimations de marché.</p>`);
@@ -195,15 +199,17 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
- S.dernierVerdict={t:S.t,v:verdict,id:sor.id};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
+ S.dernierVerdict={t:S.t,v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}
 /* ---------- Réseaux ---------- */
 function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.insta,'abonnés','Publier une photo'],tiktok:['TikTok','tiktok','l2b',S.tiktok,'abonnés','Poster un extrait'],snap:['Snapchat','snap','l2b.gang',null,'','Poster une story']}[id];
  const fait=S.semaine.posts[id];
  put(id+'Body',navb('home',cfg[0])+`<div class="prof">${icon(cfg[1],64)}<div><b>@${cfg[2]}</b>${cfg[3]!=null?`<div class="mut">${nf(cfg[3])} ${cfg[4]}</div>`:''}<div class="mut">Buzz : ${Math.round(S.buzz)}/100</div></div></div>
-  <div class="btn${fait?' gray':''}" data-post="${id}">${fait?'Déjà posté cette semaine ✓':cfg[5]}</div>
-  <p class="mut" style="font-size:13px;margin-top:12px">Un post nourrit le buzz, surtout autour d'une sortie. Sans actu, l'effet est faible.</p>
+  <div class="card mut" style="font-size:13.5px;line-height:1.4">${{insta:'Instagram : des photos qui restent sur votre profil. Idéal pour annoncer une sortie.',tiktok:'TikTok : des vidéos courtes. C\'est là qu\'un son peut devenir viral.',snap:'Snapchat : une story, c\'est une photo ou une vidéo qui reste 24 h. Les gens du quartier et vos proches la regardent.'}[id]} <b style="color:#fff">1 post par appli et par semaine.</b> Ça fait monter le buzz, surtout juste avant ou après une sortie.</div>
+  <div class="lbl">${fait?'Posté cette semaine ✓':'Qu\'est-ce que tu postes ?'}</div>
+  ${fait?'':M.IDEES[id].map(I=>{const ok=!I.c||I.c(S);return `<div class="post-it${ok?'':' dis'}" data-post="${id}" data-idee="${I.id}"><span class="e">${I.e}</span><div><b>${esc(I.t)}</b><small>${esc(ok?I.d:I.non)}</small></div><span class="go">${ok?'Poster':'Bloqué'}</span></div>`}).join('')}
+  ${(()=>{const F=(S.feed||[]).filter(f=>f.app===id).slice(-5).reverse();return F.length?'<div class="lbl">Tes derniers posts</div><div class="card">'+F.map(f=>`<div class="feed"><span style="color:#fff">${f.e} ${esc(f.txt)}</span><span class="mut">${kfmt(f.vues)} vues</span></div>`).join('')+'</div>':''})()}
   <div class="gal">${Object.values(S.titres).filter(t=>t.etat==='sorti').slice(-9).reverse().map(t=>`<div style="background-image:url(${poch(t.id)})"></div>`).join('')}</div>`)}
 /* ---------- Banque ---------- */
 function renderBank(){const L=S.ledger.slice(-60).reverse();
@@ -284,7 +290,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#prjRep')){const r=M.repousserProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}
- const p=e.target.closest('[data-post]');if(p){const r=M.poster(S,p.dataset.post);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
+ const p=e.target.closest('[data-post]');if(p){const r=M.poster(S,p.dataset.post,p.dataset.idee);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const of=e.target.closest('[data-offre]');if(of){const o=S.offres.find(x=>x.id===of.dataset.offre);if(!o)return;const rep=of.dataset.rep;
   if(rep!=='non'&&(o.type==='label')){const v=vote(o),pour=v.filter(x=>x.pour).length;toast(`<span>Vote du groupe : ${v.map(x=>x.id+(x.pour?' ✓':' ✗')).join(' · ')}</span>`,2600);if(pour<2){S.offres=S.offres.filter(x=>x!==o);sauver();setTimeout(()=>toast('<span>Le groupe a dit non (majorité). L\'offre est refusée.</span>'),2700);rafraichir();window.majMonde&&majMonde();return}}
   const r=M.repondre(S,o.id,rep!=='non',rep==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);sauver();setTimeout(()=>toast(`<span>${esc(r.msg||'OK')}</span>`),o.type==='label'&&rep!=='non'?2700:0);rafraichir();window.majMonde&&majMonde();return}

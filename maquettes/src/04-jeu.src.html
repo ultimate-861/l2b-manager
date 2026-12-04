@@ -478,6 +478,9 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 }
 .rvw{background:rgba(255,159,10,.14);border:1px solid rgba(255,159,10,.45);color:#ffd8a0;border-radius:12px;padding:9px 11px;font-size:13.5px;line-height:1.35;margin:8px 0}.rvw.ok{background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.4);color:#b8f5c6}
 .prj-in{width:100%;box-sizing:border-box;margin-top:10px;background:#2c2c2e;border:0;border-radius:10px;color:#fff;font-size:16px;padding:11px 12px;font-family:inherit}
+.swipe.show{animation:bob 2s infinite}
+.post-it{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;margin:8px 0;border-radius:14px;background:#1c1c1e;border:1px solid #2c2c2e;cursor:pointer}.post-it b{display:block;font-size:15px;color:#fff}.post-it small{display:block;font-size:13px;color:#a1a1a6;line-height:1.3;margin-top:2px}.post-it .e{font-size:22px;line-height:1}.post-it .go{margin-left:auto;align-self:center;color:#0a84ff;font-weight:600;font-size:14px;white-space:nowrap}.post-it.dis{opacity:.45}.post-it.dis .go{color:#8e8e93}
+.feed{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2c2c2e;font-size:13.5px}.feed:last-child{border:0}
 </style>
 <body>
 <!--DONNEES--><!--MOTEUR-->
@@ -515,7 +518,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
  <div class="notifs" id="lkNotifs"></div>
  <div class="lk-btn l"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 2h8v3l-2 4v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9L8 5z" fill="#fff"/><rect x="11" y="11" width="2" height="3" rx="1" fill="#000" opacity=".5"/></svg></div>
  <div class="lk-btn r"><svg width="24" height="22" viewBox="0 0 24 22"><path d="M8.5 3h7l1.6 2.4H21a1.5 1.5 0 0 1 1.5 1.5v11.6A1.5 1.5 0 0 1 21 20H3a1.5 1.5 0 0 1-1.5-1.5V6.9A1.5 1.5 0 0 1 3 5.4h3.9z" fill="#fff"/><circle cx="12" cy="12.4" r="4.2" fill="#000" opacity=".55"/><circle cx="12" cy="12.4" r="3" fill="#fff"/></svg></div>
- <div class="swipe" id="swipeHint">Touche pour ouvrir</div>
+ <div class="swipe show" id="swipeHint">Touche l'écran pour ouvrir</div>
 </section>
 <!-- ============ ACCUEIL ============ -->
 <section class="scr ph" id="home" style="background-image:url({{fond-ecran-nuit}})">
@@ -723,7 +726,7 @@ function unlockTo(p0,v){const lk=scr('lock'),hm=show('home',1);lk.style.zIndex=3
 }
 function lockHop(){if(busy)return;const lk=scr('lock');$('#swipeHint').classList.add('show');
  if(lockHop.s)lockHop.s.stop();lockHop.s=spring({from:0,to:0,v:-900,response:.45,damping:.62,onUpdate:x=>lk.style.transform=`translateY(${x*0.12}px)`,onDone:()=>{lk.style.transform='';lockHop.s=null}});
- clearTimeout(lockHop.t);lockHop.t=setTimeout(()=>$('#swipeHint').classList.remove('show'),2200)}
+ }
 
 /* Point d'entrée unique */
 function go(id,originEl){
@@ -747,17 +750,17 @@ function track(e0,onMove,onEnd){const k=SCALE(),x0=e0.clientX,y0=e0.clientY;let 
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 
 /* Écran verrouillé : glisser vers le haut */
-scr('lock').addEventListener('pointerdown',e=>{if(busy||cur!=='lock'||e.target.closest('.notif,.lk-btn'))return;if(lockHop.s){lockHop.s.stop();lockHop.s=null}
+scr('lock').addEventListener('pointerdown',e=>{if(busy||cur!=='lock'||e.target.closest('.notif'))return;if(lockHop.s){lockHop.s.stop();lockHop.s=null}
  const lk=scr('lock'),h=H();let shown=false;
  track(e,(dx,dy)=>{if(!shown){show('home',1);lk.style.zIndex=30;flyPrep();shown=true}const y=Math.min(0,dy);lk.style.transform=`translateY(${y}px)`;flyIcons(-y/h)},
   (moved,dx,dy,vx,vy)=>{if(!moved){unlockTo(0,0);return}const p=clamp(-dy/h,0,1);
    if(p>.22||vy<-500)unlockTo(p,-vy/h);
    else busy=spring({from:p,to:0,v:-vy/h,response:.4,damping:.9,onUpdate:t=>{lk.style.transform=`translateY(${-t*h}px)`;flyIcons(t)},onDone:()=>{busy=null;clean(lk);hideAll('lock');flyIcons(1)}}),busy.end=()=>{clean(lk);hideAll('lock')}})});
-document.querySelectorAll('.lk-btn').forEach(b=>b.addEventListener('click',()=>toast('<span>Pas maintenant : ton téléphone sert au business 😅</span>',1800)));
+/* Partout sur l'écran verrouillé (boutons du bas compris) : un simple toucher ouvre */
 
 /* Barre d'accueil : glisser vers le haut pour fermer l'appli (ou toucher) */
 $('#homeInd').onclick=null;
-$('#homeInd').addEventListener('pointerdown',e=>{if(busy||cur==='lock'||cur==='home')return;e.preventDefault();
+$('#homeInd').addEventListener('pointerdown',e=>{if(cur==='lock'&&!busy){e.preventDefault();unlockTo(0,0);return}if(busy||cur==='lock'||cur==='home')return;e.preventDefault();
  const ap=scr(cur),h=H(),w=W();show('home',1);ap.style.zIndex=30;let st=FULL();
  track(e,(dx,dy)=>{const up=Math.max(0,-dy),k=clamp(1-up/h*1.1,.35,1);st={cx:w/2+dx*.6,cy:h/2-up*.75,s:k,hv:h,rad:lerp(RAD(),40,clamp((1-k)*5,0,1)),ghost:0};frame(ap,st);homeBehind(clamp((k-.35)/.65,0,1))},
   (moved,dx,dy,vx,vy)=>{if(!moved||-dy>60||vy<-400)closeApp(moved?st:null,moved?clamp(-vy/h,0,6):0);

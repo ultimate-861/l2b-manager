@@ -162,9 +162,25 @@ function sortir(S,opts){
  return {ok:true,msg:'Sortie programmée vendredi '+libSemaine(S).replace(/^\d+ /,'')+' à minuit.'};
 }
 
-function poster(S,type){if(S.semaine.posts[type])return {ok:false,msg:'Déjà posté cette semaine.'};
- S.semaine.posts[type]=1;const k={insta:1.6,tiktok:2.2,snap:.9}[type]||1;const actu=.25+.75*Math.exp(-(S.t-S.derniereSortie)/6);
- S.buzz=clamp(S.buzz+k*actu*(.7+rnd(S)*.6)*(1-S.buzz/110),0,100);S.membres.forEach(m=>m.energie=clamp(m.energie-2,0,100));
+/* Ce qu'on peut poster : chaque idée a son effet et ses conditions */
+const _prog=S=>Object.values(S.titres).find(t=>t.etat==='programme'),_pret=S=>Object.values(S.titres).some(t=>t.etat==='pret'),
+ _annonce=S=>!!_prog(S)||!!(S.projet&&S.projet.t-S.t<=4),_recent=S=>S.t-S.derniereSortie<=3,_moral=S=>S.membres.forEach(m=>m.moral=clamp(m.moral+3,0,100));
+const IDEES={
+ insta:[{id:'annonce',e:'📣',t:'Annoncer la sortie',d:'La cover et la date en légende. Les fans notent le vendredi.',m:2.2,c:_annonce,non:'Programme d\'abord une sortie (Distrib).'},
+  {id:'merci',e:'🙏',t:'Remercier pour les écoutes',d:'Juste après une sortie. Les fans se sentent proches : +1 % de fans.',m:1.4,c:_recent,non:'Il faut un son sorti il y a moins de 3 semaines.',fx:S=>{S.fans=r0(S.fans*1.01)}},
+  {id:'quartier',e:'📸',t:'Photo du groupe au Bois-l\'Abbé',d:'Les trois au quartier. Ça fait plaisir au groupe : moral +.',m:.9,fx:_moral},
+  {id:'cabine',e:'🎙',t:'Photo en cabine',d:'Les fans voient que ça bosse. Petit buzz.',m:1}],
+ tiktok:[{id:'extrait',e:'🎧',t:'Extrait de 15 s du prochain son',d:'Fait monter l\'attente. Si une sortie est programmée : plus de chances qu\'elle devienne virale.',m:2,c:S=>!!_prog(S)||_pret(S),non:'Il faut un son prêt ou programmé.',fx:S=>{const ts=_prog(S);if(ts)ts.opts.tiktok=true}},
+  {id:'defi',e:'🔥',t:'Lancer un défi sur le dernier son',d:'Les gens reprennent le refrain : relance le son sorti récemment.',m:1.6,c:_recent,non:'Il faut un son sorti il y a moins de 3 semaines.',fx:S=>{const ts=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie)[0];if(ts)ts.disc*=1.12}},
+  {id:'coulisses',e:'😂',t:'Coulisses au studio',d:'Une vidéo marrante entre vous trois. Petit buzz.',m:1}],
+ snap:[{id:'rebours',e:'⏳',t:'Story : compte à rebours',d:'« Vendredi minuit » en story. Le quartier attend le son.',m:1.8,c:_annonce,non:'Programme d\'abord une sortie (Distrib).'},
+  {id:'couplet',e:'🎙',t:'Story : un bout de couplet',d:'10 secondes en cabine. Ça intrigue.',m:1},
+  {id:'soiree',e:'🌙',t:'Story : soirée au quartier',d:'Montrer d\'où vous venez. Moral du groupe +.',m:.8,fx:_moral}]};
+function poster(S,type,idee){if(S.semaine.posts[type])return {ok:false,msg:'Déjà posté cette semaine.'};
+ const L=IDEES[type]||[],I=L.find(x=>x.id===idee)||L.find(x=>!x.c||x.c(S));if(!I)return {ok:false,msg:'Rien à poster.'};if(I.c&&!I.c(S))return {ok:false,msg:I.non};
+ S.semaine.posts[type]=1;const k=({insta:1.6,tiktok:2.2,snap:.9}[type]||1)*I.m/1.3;const actu=.25+.75*Math.exp(-(S.t-S.derniereSortie)/6);
+ S.buzz=clamp(S.buzz+k*actu*(.7+rnd(S)*.6)*(1-S.buzz/110),0,100);if(I.fx)I.fx(S);
+ const base=type==='insta'?S.insta:type==='tiktok'?Math.max(S.tiktok,S.fans*.2):S.fans*.4;S.feed=(S.feed||[]).concat({t:S.t,app:type,txt:I.t,e:I.e,vues:r0(Math.max(12,base*(.15+.25*rnd(S))*I.m))}).slice(-30);S.membres.forEach(m=>m.energie=clamp(m.energie-2,0,100));
  if(type==='insta')S.insta+=r0(S.insta*.004+S.fans*.01);if(type==='tiktok')S.tiktok+=r0(S.fans*.03+30*rnd(S));
  return {ok:true,msg:{insta:'Post Instagram publié.',tiktok:'TikTok publié.',snap:'Story Snapchat publiée.'}[type]}}
 
@@ -335,7 +351,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
