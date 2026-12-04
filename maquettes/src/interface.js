@@ -85,12 +85,12 @@ function renderStudio(){
   ${ts?'':`<div class="lbl">La prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}`}
   <div class="lbl">Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
   <div class="mut" style="font-size:12.5px;margin:10px 2px 0">${jours} jour${jours>1?'s':''} de musique restant${jours>1?'s':''} cette semaine</div>
-  ${ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">Le retravailler · 1 jour · ${prixJour?eu0(prixJour):'gratuit'}</div>`
-   :`<div class="btn" id="stuGo" style="margin-top:8px">Enregistrer le son · 1 jour · ${prix?eu0(prix):'gratuit'}</div>`}
+  ${ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">🎙 Le retravailler · 1 jour · ${prixJour?eu0(prixJour):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`
+   :`<div class="btn" id="stuGo" style="margin-top:8px">🎙 Lancer la prise · 1 jour · ${prix?eu0(prix):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`}
   ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
   <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prix des prods : estimations de marché.</p>`);
 }
-function studioAction(){const deja=S.titres[ST.titre],r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:1});
+function studioAction(perf){const deja=S.titres[ST.titre],r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:1,perf});
  if(!r.ok){wtoast(esc(r.msg));return}sauver();wtoast(`${deja&&deja.seances>1?'Son retravaillé':'Son enregistré'} · ${r.cout?'−'+eu0(r.cout):'gratuit'}`);renderStudio();majMonde();window.apresStudio&&apresStudio();
  const sh=document.querySelector('#wStudio .sheet');if(sh)sh.scrollTop=0}
 /* ---------- Sortie ---------- */
@@ -252,7 +252,8 @@ document.addEventListener('click',e=>{
   rafraichir();return}
  const q=e.target.closest('[data-qui]');if(q){const id=q.dataset.qui;ST.qui=ST.qui.includes(id)?ST.qui.filter(x=>x!==id):ST.qui.concat(id);if(!ST.qui.length)ST.qui=[id];renderStudio();return}
  const tg=e.target.closest('[data-tog]');if(tg){RL[tg.dataset.tog]=!RL[tg.dataset.tog];renderRelease();return}
- if(e.target.closest('#stuGo'))return studioAction();
+ if(e.target.closest('#stuGo'))return window.lancerPrise?lancerPrise():studioAction();
+ if(e.target.closest('#stuQuick'))return studioAction();
  if(e.target.closest('#stuRel'))return ouvrirTel('release');
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}

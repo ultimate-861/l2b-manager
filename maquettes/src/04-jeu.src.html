@@ -385,6 +385,64 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 @keyframes cn{from{transform:translateY(-40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 .cnotif .hd{display:flex;justify-content:space-between;font-weight:600;font-size:15px}.cnotif .hd span{color:rgba(255,255,255,.6);font-weight:400;font-size:13px}.cnotif p{font-size:15px;line-height:1.3}
 .ctap{text-align:center;color:rgba(255,255,255,.6);font-size:13px;margin-top:14px;animation:pulse2 1.6s infinite}
+/* ---------- Écran titre ---------- */
+#titre{position:fixed;inset:0;z-index:98;background:#000;display:none;overflow:hidden}#titre.on{display:block}#titre.out{animation:tiOut .45s ease forwards}@keyframes tiOut{to{opacity:0;transform:scale(1.04)}}
+#titre .ti-bg{position:absolute;inset:-4%;background-size:cover;background-position:center 30%;animation:kb 16s ease-in-out infinite alternate}
+#titre .ti-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.25) 35%,rgba(0,0,0,.94) 78%)}
+#titre .ti-c{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);padding:0 24px;max-width:520px;margin:0 auto}
+#titre .ti-l{font-size:84px;font-weight:900;letter-spacing:-3px;line-height:.9;background:linear-gradient(180deg,#fff,#ffd60a);-webkit-background-clip:text;background-clip:text;color:transparent;animation:dlin 1s ease}
+#titre .ti-m{font-size:17px;font-weight:800;letter-spacing:9px;color:#fff;margin:2px 0 14px 3px}
+#titre .ti-p{color:rgba(255,255,255,.8);font-size:16px;line-height:1.4;margin-bottom:22px}
+#titre .btn{margin-top:10px}#titre .btn small{display:block;font-size:12.5px;font-weight:500;opacity:.8;margin-top:2px}
+#tiSon{text-align:center;color:rgba(255,255,255,.65);font-size:13.5px;margin-top:14px;cursor:pointer}
+#titre .ti-cap{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);font-size:10px;color:rgba(255,255,255,.5)}
+/* ---------- Carte de chapitre ---------- */
+#chap{position:fixed;inset:0;z-index:96;display:none;place-content:center;text-align:center;background:rgba(0,0,0,.9);padding:0 28px;cursor:pointer}
+#chap.on{display:grid;animation:in .5s ease}#chap small{letter-spacing:4px;text-transform:uppercase;font-size:12.5px;color:#ffd60a;font-weight:700}
+#chap b{display:block;font-size:40px;font-weight:900;line-height:1.05;margin-top:8px;animation:dlin .7s ease}#chap p{color:rgba(255,255,255,.75);font-size:16px;margin:12px auto 0;max-width:420px;line-height:1.4}
+/* ---------- La prise ---------- */
+#take{position:fixed;inset:0;z-index:92;background:#000;display:none;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}#take.on{display:block}
+.tk-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(14px) brightness(.35);transform:scale(1.05)}
+.tk-top{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start}
+.tk-top small{display:block;font-size:12px;color:rgba(255,255,255,.6);letter-spacing:1px;text-transform:uppercase}.tk-top b{font-size:22px;font-weight:800}
+#tkSon{font-size:20px;padding:4px 8px;background:rgba(255,255,255,.12);border-radius:12px;cursor:pointer}
+.tk-mic{position:absolute;top:calc(env(safe-area-inset-top) + 72px);left:16px;display:flex;gap:10px;align-items:center}.tk-mic small{display:block;font-size:11px;color:rgba(255,255,255,.6)}.tk-mic b{font-size:22px;font-weight:900}
+.tk-mic.pop{animation:cn .5s cubic-bezier(.2,1.4,.4,1)}
+.tk-prog{position:absolute;top:calc(env(safe-area-inset-top) + 132px);left:16px;right:16px;height:4px;border-radius:2px;background:rgba(255,255,255,.15)}.tk-prog i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+.tk-lane{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 150px);bottom:0;width:min(150px,40vw);background:linear-gradient(180deg,transparent,rgba(255,255,255,.07));border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}
+.tk-line{position:absolute;left:-30px;right:-30px;top:82%;height:3px;background:#fff;box-shadow:0 0 18px #fff;opacity:.85}
+.tk-ring{position:absolute;left:50%;top:82%;width:78px;height:78px;margin:-38px 0 0 -39px;border-radius:50%;border:3px solid rgba(255,255,255,.55)}
+.tk-ring.hit{animation:ring .25s ease}@keyframes ring{from{transform:scale(.8);border-color:#fff;box-shadow:0 0 30px #fff}to{transform:scale(1)}}
+.tk-n{position:absolute;left:50%;top:0;width:58px;height:58px;margin-top:-29px;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 16px rgba(255,255,255,.35);display:none;will-change:transform}
+.tk-n.ok{opacity:0;transition:opacity .15s}.tk-n.x{opacity:.25;filter:grayscale(1)}
+.tk-fb{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:30px;font-weight:900;letter-spacing:2px;opacity:0;pointer-events:none}
+.tk-fb.on{animation:fb .5s ease}@keyframes fb{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1)}}
+.tk-fb.p{color:#0a84ff;text-shadow:0 0 20px #0a84ff}.tk-fb.b{color:#30d158}.tk-fb.r{color:#ff453a}
+.tk-combo{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 76px);font-size:34px;font-weight:900;text-align:right}.tk-combo small{display:block;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.6);text-transform:uppercase}
+.tk-help{position:absolute;left:24px;right:24px;top:40%;text-align:center;font-size:17px;line-height:1.4;background:rgba(0,0,0,.6);border-radius:18px;padding:16px;transition:opacity .4s;pointer-events:none}.tk-help b{display:block;font-size:24px;margin-bottom:4px}.tk-help.off{opacity:0}
+.tk-skip{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);font-size:13px;color:rgba(255,255,255,.6);background:rgba(40,40,44,.7);border-radius:14px;padding:6px 12px;cursor:pointer}
+.tk-end{position:absolute;inset:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;justify-content:center;padding:0 26px;text-align:center;animation:in .4s ease}
+.tk-end>small{letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.6);font-size:12px}.tk-end>b{font-size:42px;font-weight:900;margin:6px 0}.tk-end>p{color:rgba(255,255,255,.8);margin-bottom:18px}
+.tk-st,.nu-st{display:flex;justify-content:center;gap:18px;margin:0 0 20px}.tk-st span,.nu-st span{display:flex;flex-direction:column;font-size:11.5px;color:rgba(255,255,255,.6)}.tk-st b,.nu-st b{font-size:22px;color:#fff}
+.tk-end .btn{max-width:420px;margin:0 auto}
+.quick{text-align:center;color:#8e8e93;font-size:13.5px;margin-top:10px;cursor:pointer;text-decoration:underline}
+/* ---------- Nuit de sortie ---------- */
+#nuit{position:fixed;inset:0;z-index:93;background:#000;display:none;overflow:hidden}#nuit.on{display:block;animation:in .4s ease}
+.nu-bg{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(30px) brightness(.4)}.nu-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.85))}
+.nu-skip{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;z-index:2;background:rgba(40,40,44,.7);border-radius:16px;padding:6px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
+.nu-c{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 56px) 22px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:0 auto;text-align:center}
+.nu-h{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffd60a;font-weight:700;font-variant-numeric:tabular-nums}
+.nu-cov{width:min(220px,56vw);aspect-ratio:1;margin:16px auto 12px;border-radius:12px;background-size:cover;background-position:center;filter:blur(18px) grayscale(.6);opacity:.5;transition:all .8s cubic-bezier(.2,1.2,.4,1);transform:scale(.9);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.nu-cov.on{filter:none;opacity:1;transform:none}
+.nu-ti b{display:block;font-size:24px;font-weight:800}.nu-ti span{color:rgba(255,255,255,.6)}
+.nu-k{margin-top:14px;min-height:64px;font-size:16px;color:rgba(255,255,255,.75)}.nu-k small{display:block;color:rgba(255,255,255,.6);font-size:13px;letter-spacing:1px}
+.nu-num{display:block;font-size:52px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+.nu-out{display:block;font-size:40px;font-weight:900;color:#fff;letter-spacing:2px;animation:fb 1.4s ease forwards}
+.nu-lab{color:#ffd60a;font-size:13px;font-weight:600;min-height:18px}
+.nu-notifs{margin-top:14px;display:flex;flex-direction:column;gap:8px;text-align:left}.nu-no p{font-size:14.5px}
+.nu-stamp{display:inline-block;margin:18px auto 10px;font-size:46px;font-weight:900;letter-spacing:4px;border:5px solid;border-radius:12px;padding:2px 18px;transform:rotate(-6deg);animation:stamp .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes stamp{from{transform:rotate(-6deg) scale(2.4);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+.nu-r{text-align:left;font-size:14px;margin:4px 0 14px}.nu-r div{padding:3px 0}.nu-r .pos:before{content:'✓ ';color:#30d158}.nu-r .neg:before{content:'✗ ';color:#ff453a}
 </style>
 <body>
 <!--DONNEES--><!--MOTEUR-->
@@ -401,6 +459,9 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
  <div id="wtoast"></div>
  <div id="dayT"></div>
  <div id="cold"><div id="coldBg"></div><div class="cshade"></div><div id="coldSkip">Passer ›</div><div id="coldTx"></div><div id="coldCap"></div></div>
+ <div id="chap"></div><div id="take"></div><div id="nuit"></div>
+ <div id="titre"><div class="ti-bg" style="background-image:url({{reel/l2b/l2b-01}})"></div><div class="ti-sh"></div><div class="ti-cap">Photo réelle : L2B sur scène (Beauregard 2026, Wikimedia Commons, CC BY-SA)</div>
+  <div class="ti-c"><div class="ti-l">L2B</div><div class="ti-m">MANAGER</div><p class="ti-p">Trois petits de Bois-l'Abbé. Un son enregistré au téléphone.<br>Toi, tu les emmènes jusqu'au Zénith.</p><div id="tiBtns"></div></div></div>
 </div>
 <div id="phoneWrap" class="off"><div id="rangeBtn">⌄ Ranger le téléphone</div>
 <div class="stage" id="stage"><div class="phone"><div class="screen" id="screen">
@@ -679,6 +740,7 @@ function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.ad
 /*INTERFACE*/
 renderLock();renderHome();setClock('lock');
 /*MONDE*/
+/*MOMENTS*/
 /* Mise à l'échelle pour tenir dans la fenêtre */
 function fit(){const st=$('#stage'),ph=st.firstElementChild,W=innerWidth,H=innerHeight,mob=W<600;
  document.body.classList.toggle('mob',mob);

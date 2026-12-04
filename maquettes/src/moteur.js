@@ -99,7 +99,7 @@ function realsDispos(S){const y=annee(S);return DATA().reals.filter(r=>r.des<=y+
 function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. On le retravaille une fois ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
 
 /* ---------- ACTIONS ---------- */
-function seance(S,{titreId,studio,beat,qui,seances}){
+function seance(S,{titreId,studio,beat,qui,seances,perf}){
  const t=DATA().titres.find(x=>x.id===titreId),st=studiosDispos(S).find(x=>x.nom===studio),b=beatmakersDispos(S).find(x=>x.nom===beat);
  if(!t||!st||!b)return {ok:false,msg:'Choix impossible.'};
  seances=clamp(seances||1,1,3);qui=qui&&qui.length?qui:['KLN','iDS','D2'];
@@ -114,7 +114,7 @@ function seance(S,{titreId,studio,beat,qui,seances}){
  const ms=membresQui(S,qui);
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+gauss(S)*7;
+  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*15:0)+gauss(S)*(perf!=null?5:7);
   ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.92),0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }

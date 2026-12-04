@@ -1,0 +1,207 @@
+/* L2B Manager — les moments forts : écran titre, son (WebAudio), la prise en studio (jeu de rythme),
+   la nuit de sortie en direct, et le chapitre 1 guidé. */
+
+/* ---------- Son : tout est synthétisé (aucun fichier audio) ---------- */
+const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
+ try{muet=localStorage.getItem('l2b-son')==='0'}catch(e){}
+ function init(){if(ctx){if(ctx.state==='suspended')ctx.resume();return ctx}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();
+  out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return ctx}
+ const env=(g,t,a,v,dec)=>{g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)};
+ function osc(type,f,t,v,dec,dest,glide){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(glide?f*glide:f,t);if(glide)o.frequency.exponentialRampToValueAtTime(f,t+.04);
+  env(g,t,.004,v,dec);o.connect(g);g.connect(dest||out);o.start(t);o.stop(t+dec+.05);return o}
+ function bruit(t,dur,v,type,f,q,dest){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;fl.Q.value=q||.7;
+  env(g,t,.002,v,dur);s.connect(fl);fl.connect(g);g.connect(dest||out);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+ const sat=(()=>{let ws=null;return()=>{if(ws&&ws._o===out)return ws;ws=ctx.createWaveShaper();ws._o=out;const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*2.2)}ws.curve=c;ws.connect(out);return ws}})();
+ const I={
+  kick(t,v=1){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(42,t+.11);env(g,t,.002,v,.42);o.connect(g);g.connect(out);o.start(t);o.stop(t+.5)},
+  b808(t,f,dur,v=.55){osc('sine',f,t,v,dur,sat(),1.6)},
+  clap(t,v=.5){[0,.011,.022].forEach((d,i)=>bruit(t+d,i<2?.03:.2,v,'bandpass',1400,.8))},
+  hat(t,v=.13,open){bruit(t,open?.18:.035,v,'highpass',7500)},
+  bell(t,f,v=.07){osc('sine',f,t,v,.9);osc('sine',f*3.01,t,v*.25,.25)},
+  pad(t,f,dur,v=.05){[1,1.5,2.005].forEach(k=>{const o=ctx.createOscillator(),g=ctx.createGain(),fl=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=f*k;fl.type='lowpass';fl.frequency.value=700;
+   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v/k,t+dur*.4);g.gain.linearRampToValueAtTime(0.0001,t+dur);o.connect(fl);fl.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)})},
+  foule(t,dur,v=.35){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;s.loop=true;fl.type='bandpass';fl.frequency.value=900;fl.Q.value=.4;
+   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+dur*.35);g.gain.linearRampToValueAtTime(v*.8,t+dur*.8);g.gain.linearRampToValueAtTime(0.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.05)},
+  ding(t){osc('sine',1318.5,t,.16,.35);osc('sine',1760,t+.09,.14,.5)},
+  tick(t){osc('square',2200,t,.025,.02)},
+  tap(t,f){osc('triangle',f,t,.12,.09);bruit(t,.02,.08,'highpass',3000)},
+  rate(t){osc('sine',110,t,.18,.12,null,1.8)},
+  impact(t){I.kick(t,1.2);bruit(t,1.2,.35,'lowpass',2500);osc('sine',55,t,.5,1.4,sat())},
+  tampon(t){I.kick(t,1);bruit(t,.25,.3,'lowpass',1800)}};
+ /* Prod trap originale à 140 BPM, la mineur. Renvoie l'heure du premier temps. */
+ function prod(t0,mesures,intro){const b=60/140,s=b/4,ROOT=[55,43.65,65.41,49],ARP=[[440,523.25,659.25,523.25],[349.23,440,523.25,440],[523.25,659.25,783.99,659.25],[392,493.88,587.33,493.88]];
+  const K=[[0,10],[0,7,10],[0,3,10,13],[0,7,11]];
+  for(let m=-intro;m<mesures;m++){const t=t0+m*16*s,c=((m%4)+4)%4;
+   if(m<0){for(let i=0;i<4;i++)I.tick(t+i*b);I.hat(t+12*s,.08);continue}
+   K[m%4].forEach(k=>{I.kick(t+k*s);I.b808(t+k*s,ROOT[c],k===0?1.1:.5)});
+   I.clap(t+8*s);if(m%4===3)I.clap(t+15*s,.25);
+   for(let i=0;i<16;i++){if(m%2===1&&i>=12){I.hat(t+i*s,.1);I.hat(t+(i+.5)*s,.07);continue}I.hat(t+i*s,i%4===2?.15:.09)}
+   if(m%8===7)I.hat(t+14*s,.12,true);
+   ARP[c].forEach((f,i)=>I.bell(t+i*4*s+(i%2?s*2:0),f))}
+  return t0}
+ return {init,get ctx(){return ctx},get muet(){return muet},I,prod,
+  ok:()=>!!ctx&&!muet,
+  now:()=>ctx?ctx.currentTime:performance.now()/1000,
+  lat:()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0,
+  basculer(){muet=!muet;try{localStorage.setItem('l2b-son',muet?'0':'1')}catch(e){}if(out)out.gain.value=muet?0:.8;return muet},
+  stop(){if(out){const g=out;g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0.0001,ctx.currentTime+.25);
+   out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);setTimeout(()=>g.disconnect(),400)}},
+  jouer(fn){if(!ctx||muet)return;try{fn(I,ctx.currentTime+.02)}catch(e){}}}})();
+window.AU=AU;
+
+/* ---------- Écran titre ---------- */
+function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.scenes.fait.includes('intro');
+ put('tiBtns',(encours?`<div class="btn" id="tiCont">Continuer<small>${esc(dateLongue())} · ${eu0(S.groupe)} sur le compte</small></div><div class="btn gray" id="tiNew">Nouvelle partie</div>`
+  :`<div class="btn" id="tiNew">Commencer</div>`)+`<div id="tiSon">${AU.muet?'🔇 Son coupé':'🔊 Joue avec le son'}</div>`);
+ E.classList.add('on');
+ document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',AU.muet?'🔇 Son coupé':'🔊 Joue avec le son')};
+ const partir=fn=>{AU.init();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
+ if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
+ document.getElementById('tiNew').onclick=()=>{if(encours&&!confirm('Recommencer depuis octobre 2017 ? La partie en cours sera effacée.'))return;
+  if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
+  partir(()=>ouverture(debutChapitre1))}}
+function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite();if(!S.scenes.fait.includes('intro'))return debutChapitre1()}
+
+/* ---------- Ouverture : courte, avec le son ---------- */
+COLD.length=0;COLD.push(
+ {ph:'{{reel/zenith/zenith-01}}',cap:'Photo réelle : le Zénith de Paris (Wikimedia Commons)',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
+ {ph:'{{rue-banlieue-nuit}}',cap:'Photo d\'illustration',son:'nuit',l:['Huit ans plus tôt · Champigny-sur-Marne','Ils ont 13 ans. Pas de studio. Pas d\'argent.','Juste un son enregistré au téléphone.']});
+function ouverture(fin){const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null,stop=false;
+ const fini=()=>{if(stop)return;stop=true;clearTimeout(tm);AU.stop();C.classList.remove('on');if(!S.scenes.fait.includes('cold'))S.scenes.fait.push('cold');sauver();fin()};
+ const notif=()=>{put('coldTx','');document.getElementById('coldBg').style.opacity=.3;put('coldCap','');AU.jouer((I,t)=>I.ding(t));navigator.vibrate&&navigator.vibrate([40,60,40]);
+  document.getElementById('coldTx').innerHTML=`<div class="cnotif">${icon('messages',38)}<div><div class="hd">iDS <span>maintenant</span></div><p>Frérot viens chez D2 vite. Faut que t'écoutes un truc 😭⭕️</p></div></div><div class="ctap">Touche pour y aller</div>`;
+  C.onclick=fini};
+ const ligne=()=>{const F=COLD[f];if(i<F.l.length){document.getElementById('coldTx').insertAdjacentHTML('beforeend',`<p class="cl">${esc(F.l[i++])}</p>`);tm=setTimeout(ligne,i===1?900:1250)}
+  else{f++;i=0;tm=setTimeout(f<COLD.length?cadre:notif,f<COLD.length?900:700)}};
+ const cadre=()=>{const F=COLD[f],bg=document.getElementById('coldBg');bg.style.opacity=0;
+  AU.jouer((I,t)=>{if(F.son==='foule'){I.foule(t,5.2,.32);I.impact(t+.1)}else{AU.stop();AU.jouer((I2,t2)=>{I2.pad(t2,55,6,.05);I2.kick(t2+.4,.6);I2.kick(t2+1.1,.45)})}});
+  setTimeout(()=>{bg.style.backgroundImage=`url(${F.ph})`;bg.style.opacity=.8;put('coldCap',esc(F.cap));put('coldTx','');ligne()},400)};
+ C.onclick=e=>{if(e.target.id==='coldSkip')return;clearTimeout(tm);ligne()};
+ document.getElementById('coldSkip').onclick=e=>{e.stopPropagation();fini()};cadre()}
+
+/* ---------- Carte de chapitre ---------- */
+function carteChap(sur,titre,sous,fn,ms){const el=document.getElementById('chap');put('chap',`<small>${esc(sur)}</small><b>${esc(titre)}</b>${sous?`<p>${esc(sous)}</p>`:''}`);
+ el.classList.remove('on');void el.offsetWidth;el.classList.add('on');AU.jouer((I,t)=>I.tampon(t));let fait=false;const go=()=>{if(fait)return;fait=true;el.onclick=null;el.classList.remove('on');fn&&fn()};
+ el.onclick=go;setTimeout(go,ms||2600)}
+
+/* ---------- Chapitre 1 : du son au téléphone à la première sortie ---------- */
+function quartierL(){return (window._L||lieux()).find(x=>x.id==='quartier')}
+function debutChapitre1(){majMonde();const sc=SCENES.find(x=>x.id==='intro');if(!S.scenes.fait.includes('intro'))S.scenes.fait.push('intro');S.chap1='intro';sauver();
+ jouer(sc,quartierL(),()=>{fermerScene();S.chap1='studio';sauver();chap1Suite()})}
+function chap1Suite(){const T0=Object.values(S.titres),prog=S.sorties.some(x=>x.t>=S.t),sorti=T0.some(t=>t.etat==='sorti');
+ if(sorti){S.chap1='fini';sauver();return majMonde()}
+ if(prog){S.chap1='sortie';sauver();majMonde();return carteChap('Vendredi','00:00','Le son sort à minuit. Tout le monde est devant son téléphone.',()=>document.getElementById('finSem').click(),2400)}
+ if(T0.some(t=>t.etat==='pret')){S.chap1='decision';sauver();return sceneSortie()}
+ S.chap1='studio';sauver();
+ carteChap('Chapitre 1','Le premier son',libJour()+' · Studio LaChambre, Champigny',()=>{const st=M.studiosDispos(S).find(s=>s.nom==='Studio LaChambre');ouvrirStudio(st&&S.groupe>=135?st.nom:M.studiosDispos(S)[0].nom)},2800)}
+function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');if(!t)return chap1Suite();const ti=T(t.id).titre;
+ if(STU_OUVERT){STU_OUVERT=false;document.getElementById('wStudio').classList.remove('on')}
+ ouvrirScene(PHOTO[t.studio]||'{{studio-lachambre}}',ti+' · c\'est dans la boîte',t.studio||'',false);
+ dialogue([['',`${ti}. Une journée de studio. Le DA réécoute la prise : « ${M.avisDA(t.q)} »`],['KLN','On le sort quand frérot ?'],['iDS','Ce vendredi. Moi j\'attends plus ⭕️'],['D2','Faut que les gens sachent qu\'il arrive. Sinon personne l\'écoute ⏳']],
+  ()=>choix([{t:'Vendredi minuit, avec des teasers sur TikTok toute la semaine (150 €)',o:{teaser:true}},{t:'Vendredi minuit, direct, sans dépenser plus',o:{teaser:false}}],c=>{
+   const opts=Object.assign({titreId:t.id,clip:'Au téléphone',tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
+   const a=snap(),r=M.sortir(S,opts);sauver();conclure(a,[['',r.ok?'C\'est programmé. Tu l\'envoies au distributeur ce soir : il sortira sur toutes les plateformes en même temps.':r.msg]],false,()=>{fermerScene();chap1Suite()})}))}
+function finChapitre1(){S.chap1='fini';sauver();majMonde();
+ carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : passer du 94 à tout Paris.',()=>{majMonde();wtoast('L\'objectif du moment est en haut de l\'écran. Le téléphone est en bas à droite.',4200)},6000)}
+
+/* ---------- La prise : jeu de rythme en studio ---------- */
+const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
+const ADLIB={KLN:'🐐',iDS:'⭕️',D2:'⏳'};
+function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.5,b=60/140,s=b/4;
+ const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length));
+ const notes=[],parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});for(let m=m0;m<m0+parMembre[k];m++){const f=FLOWS[Math.floor(Math.random()*FLOWS.length)];f.forEach(st=>{if(m===m0+parMembre[k]-1&&st>=12)return;notes.push({t:m*16*s+st*s,id,etat:0})})}m0+=parMembre[k]});
+ let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0,bulles=null;
+ const posY=dt=>(1-dt/AV);
+ put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)}</small><b>${esc(opts.titre)}</b></div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div>
+  <div class="tk-mic" id="tkMic"></div><div class="tk-prog"><i id="tkProg"></i></div>
+  <div class="tk-lane" id="tkLane"><div class="tk-line"></div><div class="tk-ring" id="tkRing"></div></div>
+  <div class="tk-fb" id="tkFb"></div><div class="tk-combo" id="tkCombo"></div>
+  <div class="tk-help" id="tkHelp"><b>La prise</b>Tape l'écran quand un rond touche la ligne.<br>En rythme = son plus propre.</div>
+  <div class="tk-skip" id="tkSkip">Prise rapide ›</div>`);
+ E.classList.add('on');
+ const lane=document.getElementById('tkLane');bulles=notes.map(n=>{const d=document.createElement('div');d.className='tk-n';d.style.background=MEM[n.id];lane.appendChild(d);return d});
+ document.getElementById('tkSon').onclick=e=>{e.stopPropagation();put('tkSon',AU.basculer()?'🔇':'🔊')};
+ const ctx=AU.init(),lat=()=>AU.lat(),now=()=>AU.now()-lat()-t0;
+ t0=AU.now()+.35+4*b;if(ctx)AU.prod(t0,MES+1,1);
+ const fb=(txt,cl)=>{const el=document.getElementById('tkFb');el.textContent=txt;el.className='tk-fb '+cl;void el.offsetWidth;el.classList.add('on')};
+ const majCombo=()=>put('tkCombo',combo>=4?`${combo} <small>combo</small>`:'');
+ function frappe(e){if(fini)return;if(e&&e.target&&(e.target.id==='tkSkip'||e.target.id==='tkSon'))return;if(e&&e.cancelable)e.preventDefault();
+  const x=now();let best=null,bd=1;notes.forEach(n=>{if(n.etat)return;const d=Math.abs(n.t-x);if(d<bd){bd=d;best=n}});
+  const ring=document.getElementById('tkRing');ring.classList.remove('hit');void ring.offsetWidth;ring.classList.add('hit');
+  if(!best||bd>.16){if(x>-.2){F++;combo=0;majCombo();fb('HORS TEMPS','r')}return}const i=notes.indexOf(best);
+  if(bd<=.065){best.etat=1;P++;combo++;fb('PARFAIT','p');if(combo%8===0)fb(ADLIB[best.id]+' PARFAIT','p')}else if(bd<=.135){best.etat=2;B++;combo++;fb('BIEN','b')}else{best.etat=3;R++;combo=0;fb('RATÉ','r');AU.jouer((I,t)=>I.rate(t));majCombo();bulles[i].className='tk-n x';return}
+  cmax=Math.max(cmax,combo);majCombo();bulles[i].className='tk-n ok';AU.jouer((I,t)=>I.tap(t,{KLN:660,iDS:784,D2:587}[best.id]))}
+ E.onpointerdown=frappe;window._prise={notes,now};const kd=e=>{if(e.repeat)return;if([' ','Enter','ArrowUp','ArrowDown','f','j','k','d'].includes(e.key))frappe(e)};addEventListener('keydown',kd);
+ function boucle(){if(fini)return;const x=now(),h=lane.clientHeight;
+  if(x>-.25)document.getElementById('tkHelp').classList.add('off');
+  const p=parts.find(q=>x>=q.de*16*s-b&&x<q.a*16*s)||parts[0];
+  const mic=document.getElementById('tkMic');if(mic.dataset.id!==p.id){mic.dataset.id=p.id;mic.innerHTML=`${av(p.id,44)}<div><small>Au micro</small><b style="color:${MEM[p.id]}">${p.id}</b></div>`;mic.classList.remove('pop');void mic.offsetWidth;mic.classList.add('pop')}
+  document.getElementById('tkProg').style.width=Math.max(0,Math.min(100,x/(MES*16*s)*100))+'%';
+  notes.forEach((n,i)=>{const dt=n.t-x,el=bulles[i];
+   if(!n.etat&&dt<-.135){n.etat=3;R++;combo=0;majCombo();el.className='tk-n x';fb('RATÉ','r')}
+   if(dt>AV||dt<-.4){el.style.display='none';return}el.style.display='block';el.style.transform=`translate(-50%,${(posY(dt)*h*.82).toFixed(1)}px)`});
+  if(x>MES*16*s+.5)return terminer();raf=requestAnimationFrame(boucle)}
+ function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);E.onpointerdown=null;AU.stop();
+  const n=notes.length,perf=rapide?null:Math.max(0,(P+.6*B-.5*F)/n),pc=perf==null?null:Math.round(perf*100);
+  const g=perf==null?['Prise rapide','Le DA garde une prise moyenne.','#aeaeb2']:perf>=.9?['Prise parfaite','Le DA se lève de sa chaise.','#0a84ff']:perf>=.72?['Grosse prise','Tout le monde est calé sur la prod.','#30d158']:perf>=.5?['Prise correcte','Quelques décalages, mais ça passe.','#ffd60a']:['Prise ratée','Hors temps. Le son va s\'en ressentir.','#ff453a'];
+  if(perf!=null)AU.jouer((I,t)=>{I.tampon(t);if(perf>=.72){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}});
+  E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(opts.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span><span><b>${P}</b>parfait</span><span><b>${B}</b>bien</span><span><b>${cmax}</b>combo max</span></div>`:''}<div class="btn" id="tkOk">Écouter le résultat ›</div></div>`);
+  document.getElementById('tkOk').onclick=e=>{e.stopPropagation();E.classList.remove('on');put('take','');fin(perf)}}
+ document.getElementById('tkSkip').onclick=e=>{e.stopPropagation();terminer(true)};
+ raf=requestAnimationFrame(boucle)}
+window.PRISE=prise;
+function lancerPrise(){const studios=M.studiosDispos(S),st=studios.find(x=>x.nom===ST.studio),ts=S.titres[ST.titre],bm=M.beatmakersDispos(S).find(b=>b.nom===ST.beat);
+ if(!ST.titre||!st)return;const prix=st.prix_h*Math.max(st.heures_min||2,3)+(ts&&ts.beat?0:bm.prix);
+ if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
+ if(S.groupe<prix)return wtoast('Pas assez d\'argent sur le compte du groupe ('+eu0(S.groupe)+' pour '+eu0(prix)+').');
+ prise({titre:T(ST.titre).titre,studio:st.nom.replace(' (micro USB)',''),photo:PHOTO[st.nom]||'{{studio-console}}',qui:ST.qui},perf=>studioAction(perf))}
+window.lancerPrise=lancerPrise;
+window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision';sauver();sceneSortie()},350);return}passerJour()};
+
+/* ---------- Nuit de sortie : le compteur en direct ---------- */
+const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a mis de l\'argent pour ça frérot 😭']],
+ CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit, c\'est bien.']],
+ HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le 94 est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente'],['D2','Ma mère l\'a entendu au marché 😭']],
+ VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
+function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
+ const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(https://i.ytimg.com/vi/${ti.id}/hqdefault.jpg),url(${fond})`;
+ put('nuit',`<div class="nu-bg" id="nuBg" style="background-image:${img}"></div><div class="nu-sh"></div>
+  <div class="nu-skip" id="nuSkip">Passer ›</div>
+  <div class="nu-c"><div class="nu-h" id="nuH">Jeudi · 23:59:57</div><div class="nu-cov" id="nuCov" style="background-image:${img}"></div>
+   <div class="nu-ti"><b>${esc(ti.titre)}</b><span>L2B</span></div>
+   <div class="nu-k" id="nuK">Tout le monde attend devant son téléphone.</div><div class="nu-lab" id="nuLab"></div>
+   <div class="nu-notifs" id="nuN"></div><div id="nuV"></div></div>`);
+ E.classList.add('on');AU.init();let tm=[],fini=false,raf=0;const T_=(f,ms)=>tm.push(setTimeout(f,ms));
+ const notif=(qui,txt)=>{const n=document.getElementById('nuN');n.insertAdjacentHTML('afterbegin',`<div class="cnotif nu-no">${qui.length<4?av(qui,34):icon(qui==='Distrib'?'distrib':'messages',34)}<div><div class="hd">${esc(qui)} <span>maintenant</span></div><p>${esc(txt)}</p></div></div>`);while(n.children.length>3)n.lastElementChild.remove();AU.jouer((I,t)=>I.ding(t))};
+ [0,1,2].forEach(k=>T_(()=>{put('nuH','Jeudi · 23:59:5'+(7+k));AU.jouer((I,t)=>I.tick(t))},k*800));
+ T_(()=>{put('nuH','Vendredi · 00:00');put('nuK','<span class="nu-out">C\'EST SORTI</span>');document.getElementById('nuCov').classList.add('on');AU.jouer((I,t)=>{I.impact(t);AU.prod(t+.6,8,0)});navigator.vibrate&&navigator.vibrate(120);compteur()},2400);
+ const JN2=['Vendredi','Samedi','Dimanche','Lundi','Mardi','Mercredi','Jeudi'],DUR=9500,paliers=[1000,10000,100000,1000000,10000000].filter(p=>p<=tot);let pi=0;
+ const msgs=(COMM[v]||COMM.CORRECT).slice();
+ function compteur(){const d0=performance.now();let ni=0;
+  const f=()=>{if(fini)return;const k=Math.min(1,(performance.now()-d0)/DUR),e=1-Math.pow(1-k,2.2),val=Math.round(tot*e),jour=Math.min(6,Math.floor(k*7)),h=Math.min(23,Math.floor((k*7-jour)*24));
+   put('nuK',`<span class="nu-num">${nf(val)}</span><small>écoutes</small>`);put('nuLab',`${JN2[jour]} · ${String(h).padStart(2,'0')}:00`);
+   if(pi<paliers.length&&val>=paliers[pi]){notif('Distrib',`Cap des ${nf(paliers[pi])} écoutes passé sur ${ti.titre}.`);pi++}
+   else if(ni<msgs.length&&k>(ni+.4)/(msgs.length+.6)){notif(msgs[ni][0],msgs[ni][1]);ni++}
+   if(k<1)raf=requestAnimationFrame(f);else T_(verdict,500)};raf=requestAnimationFrame(f)}
+ function verdict(){if(fini)return;AU.stop();AU.jouer((I,t)=>I.tampon(t));put('nuN','');put('nuLab','7 jours après la sortie');
+  put('nuV',`<div class="nu-stamp" style="color:${col};border-color:${col}">${v}</div><div class="nu-r">${B.raisons.map(r=>`<div class="${r[0]==='+'?'pos':'neg'}">${esc(r.slice(1))}</div>`).join('')}</div>
+   <div class="nu-st"><span><b>+${nf(Math.max(0,B.fans))}</b>fans</span><span><b>${eu0(B.revenus)}</b>revenus</span></div><div class="btn" id="nuOk">Continuer</div>`);
+  document.getElementById('nuOk').onclick=fermer}
+ function fermer(){fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);AU.stop();E.classList.remove('on');put('nuit','');fin()}
+ document.getElementById('nuSkip').onclick=()=>{fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);put('nuK',`<span class="nu-num">${nf(tot)}</span><small>écoutes en 7 jours</small>`);put('nuLab','Jeudi · 23:59');document.getElementById('nuCov').classList.add('on');document.getElementById('nuSkip').remove();fini=false;verdict()}}
+
+/* La fin de semaine passe par la nuit de sortie quand un son est sorti */
+(function(){const B0=document.getElementById('finSem'),old=B0.onclick;
+ B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
+  const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
+  const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
+  const suite=()=>{FIN=false;majMonde();if(S.chap1==='sortie')return finChapitre1();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
+  if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,suite)}
+  const w=document.getElementById('week');put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
+  put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
+  w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
+
+/* ---------- Démarrage ---------- */
+requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});

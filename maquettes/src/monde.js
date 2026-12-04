@@ -32,11 +32,10 @@ const COUL={quartier:'#ff9f0a',ecole:'#64d2ff',studio:'#bf5af2',salle:'#ff375f',
 /* ---------- Scènes ---------- */
 const N=(t)=>['',t];
 const SCENES=[
- {id:'intro',lieu:'quartier',quand:()=>S.t===0,photo:'{{banque/cites/cite-banlieue-01}}',titre:'Bois-l\'Abbé · octobre 2017',
-  lignes:[N('Un soir d\'octobre 2017, dans la chambre de D2. Ils ont 13 ans. Toi, tu es le grand frère d\'iDS.'),['iDS','Écoute ça frérot. Guette le flow. On l\'a enregistré au téléphone cet après-midi ⭕️'],['KLN','Le refrain il tue, dis-moi pas le contraire 🐐'],['D2','Il nous faut un vrai micro… et quelqu\'un qui gère tout. Toi.']],
-  choix:[{t:'« Ok, je vous manage. On fait ça sérieusement. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','C\'est validé ⭕️🧨'],['KLN','On va faire du bruit dans le 94.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Première étape : enregistrer Guette le flow dans un vrai studio et le sortir.')]},
-   {t:'« Le son est bon. Mais on le réenregistre au studio. »',eff:{confiance:{KLN:6,iDS:3,D2:3},journal:'Premier conseil : passer par un vrai studio.'},rep:[['KLN','Le studio LaChambre, avenue des Grands Godets. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94. Première étape : enregistrer Guette le flow au studio LaChambre et le sortir.')]},
-   {t:'« D\'abord on bosse les textes, ensemble. »',eff:{niveau:2,energie:-5,creneaux:-1},rep:[['D2','Vas-y, on réécrit mon couplet ⏳']]}]},
+ {id:'intro',lieu:'quartier',quand:()=>S.t===0,photo:'{{fond-ecran-nuit}}',titre:'Chambre de D2 · octobre 2017',
+  lignes:[N('Un soir d\'octobre 2017. La chambre de D2, au Bois-l\'Abbé. Toi, t\'es le grand frère d\'iDS.'),['iDS','Écoute frérot. On l\'a enregistré cet aprèm, au téléphone ⭕️'],N('Le son démarre. Ça grésille, la voix sature. Mais le refrain… le refrain reste.'),['KLN','Dis-moi que c\'est pas lourd 🐐'],['D2','Il nous faut un vrai studio. Et quelqu\'un qui gère tout. Toi.']],
+  choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','C\'est validé ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]},
+   {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','Promis. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]}]},
  {id:'paris',lieu:'quartier',quand:()=>!!S.carte,titre:'Direction Paris',duree:30,
   lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias.'),['KLN','Le 94 c\'est la base. Mais maintenant faut conquérir Paris 🐐']],
   choix:[{t:'Ouvrir la carte de Paris',eff:{journal:'Paris s\'ouvre au groupe.'},rep:[N('La carte de Paris et du 94 est débloquée.')]}]},
@@ -313,16 +312,3 @@ const COLD=[
  {ph:'{{reel/zenith/zenith-01}}',cap:'Photo réelle : le Zénith de Paris (Commons)',l:['28 novembre 2025.','Zénith de Paris. 6 804 places. Complet.','Toute la salle chante chaque mot.','Sur scène : KLN, iDS et D2. L2B.']},
  {ph:'{{reel/l2b/l2b-01}}',cap:'Photo réelle : L2B en concert (Beauregard 2026, Commons CC BY-SA)',l:['Trois gars de Bois-l\'Abbé, à Champigny.','Des centaines de millions d\'écoutes.','Mais tout a commencé dans une chambre.']},
  {ph:'{{rue-banlieue-nuit}}',cap:'',l:['Huit ans plus tôt.','Champigny-sur-Marne, octobre 2017.','Ils ont 13 ans. Toi, tu es le grand frère d\'iDS.','Ton téléphone vibre.']}];
-function ouverture(fin){const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null;
- const fini=()=>{clearTimeout(tm);C.classList.remove('on');S.scenes.fait.push('cold');sauver();fin()};
- const notif=()=>{put('coldTx','');document.getElementById('coldBg').style.opacity=.35;put('coldCap','');
-  document.getElementById('coldTx').innerHTML=`<div class="cnotif">${icon('messages',38)}<div><div class="hd">iDS <span>maintenant</span></div><p>Frérot viens chez D2 vite. Faut que t'écoutes un truc 😭⭕️</p></div></div><div class="ctap">Touche pour ouvrir</div>`;
-  C.onclick=fini};
- const ligne=()=>{const F=COLD[f];if(i<F.l.length){document.getElementById('coldTx').insertAdjacentHTML('beforeend',`<p class="cl">${esc(F.l[i++])}</p>`);tm=setTimeout(ligne,1500)}
-  else{f++;i=0;if(f<COLD.length)tm=setTimeout(cadre,1300);else tm=setTimeout(notif,900)}};
- const cadre=()=>{const F=COLD[f],bg=document.getElementById('coldBg');bg.style.opacity=0;
-  setTimeout(()=>{bg.style.backgroundImage=`url(${F.ph})`;bg.style.opacity=.75;put('coldCap',esc(F.cap));put('coldTx','');ligne()},500)};
- C.onclick=e=>{if(e.target.id==='coldSkip')return;clearTimeout(tm);ligne()};
- document.getElementById('coldSkip').onclick=e=>{e.stopPropagation();fini()};cadre()}
-requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);
- if(S.t===0&&!S.scenes.fait.includes('intro')){if(!S.scenes.fait.includes('cold'))ouverture(()=>ouvrirLieu('quartier'));else ouvrirLieu('quartier')}});
