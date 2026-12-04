@@ -190,7 +190,7 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
  if(o.type==='label'){let av=o.avance,pa=o.part;
   if(contre){const lev=clamp(S.buzz/100+Math.log10(Math.max(10,S.fans))/7,0,1.5);const exige=(contre.avance/o.avance-1)*.6+(contre.part/o.part-1);
    if(rnd(S)<clamp(.9-exige*1.4+lev*.3,.05,.95)){av=contre.avance;pa=contre.part;msg(S,o.de,'Ok pour vos conditions. On signe.')}
-   else{journal(S,o.de+' a refusé la contre-proposition.');msg(S,o.de,'On ne peut pas aller jusque-là. L\'offre initiale tient encore une semaine.');o.id=id+'b';o.expire=S.t+1;S.offres.push(o);return {ok:true,msg:'Contre-proposition refusée.'}}}
+   else{journal(S,o.de+' a refusé la contre-proposition.');msg(S,o.de,'On ne peut pas aller jusque-là. L\'offre initiale tient encore une semaine.');msg(S,'KLN','La VAR est négative pour la contre-proposition. Leur offre de base tient encore une semaine.');o.id=id+'b';o.expire=S.t+1;S.offres.push(o);return {ok:true,msg:'Contre-proposition refusée.'}}}
   S.contrat={label:o.de,type:o.contrat,avance:av,part:pa,recoup:av,debut:S.t,fin:S.t+o.duree*52};
   if(av)payer(S,'groupe','Avance · '+o.de,av);journal(S,'Signature chez '+o.de+' ('+o.contrat+', '+r0(pa*100)+' %, avance '+r0(av)+' €).',o.reel);
   if(o.de==='172 Records'||o.de==='O-Vnee Music x 172 Records')S.palierStudio=Math.max(S.palierStudio,2);

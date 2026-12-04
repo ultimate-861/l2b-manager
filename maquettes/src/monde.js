@@ -69,7 +69,7 @@ const SCENES=[
   choix:[{t:'Tourner une vidéo avec tout le quartier',eff:{buzz:6,fans:S=>S.fans*.03,energie:-8},rep:[N('La vidéo tourne dans tous les groupes Snap du 94.')]},
    {t:'Rester concentrés : retour au studio',eff:{niveau:1,moral:3},rep:[['D2','Le prochain doit être encore plus fort ⏳']]}]},
  {id:'flop',lieu:'quartier',cle:()=>'flop'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&S.dernierVerdict.v==='FLOP',titre:'Coup dur',ctx:()=>S.dernierVerdict.id,
-  lignes:(l,id)=>[N(T(id||S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a pas été dynamiques sur ce coup.'],['KLN','C\'est le son ou c\'est nous ?']],
+  lignes:(l,id)=>[N(T(id||S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a pas été dynamiques sur ce coup.'],['KLN','La VAR est négative. C\'est le son ou c\'est nous ?']],
   choix:[{t:'Parler, analyser ce qui n\'a pas marché',eff:{moral:8,confiance:2},rep:[['iDS','Je capte cette VAR. On revient plus dynamiques ⭕️']]},
    {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','J\'ai cette VAR. Mais le prochain on le travaille vraiment.']]}]},
  {id:'fatigue',lieu:'quartier',cle:()=>'fat'+Math.floor(S.t/6),quand:()=>S.membres.some(m=>m.energie<25),titre:'Ils sont à bout',
@@ -247,7 +247,7 @@ function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le l
  const C=o.type==='label'?[{t:'Accepter (vote du groupe)',r:'oui'},{t:'Contre-proposer : +50 % d\'avance, +5 points',r:'contre'},{t:'Refuser',r:'non'}]:[{t:'Accepter',r:'oui'},{t:'Refuser',r:'non'}];
  dialogue(D,()=>choix(C,c=>{const a=snap();let rep=[];
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
-   if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.']);sauver();return conclure(a,rep,o.reel)}}
+   if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
 function jouerConcert(c,l){c.vu=true;const plein=c.vendus>=c.jauge*.97,gros=c.jauge>=6000;
  ouvrirScene(gros?'{{reel/l2b/l2b-01}}':'{{loge-concert}}',c.salle.split(' (')[0]+' · après le concert',gros?'Photo réelle : L2B au Beauregard 2026 (Commons, CC BY-SA)':l.nom,false);

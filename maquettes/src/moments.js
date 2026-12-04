@@ -161,7 +161,7 @@ window.lancerPrise=lancerPrise;
 window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision';sauver();sceneSortie()},350);return}passerJour()};
 
 /* ---------- Nuit de sortie : le compteur en direct ---------- */
-const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a pas été dynamiques sur ce coup 😭']],
+const COMM={FLOP:[['D2','La VAR est négative… ça bouge pas trop 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a pas été dynamiques sur ce coup 😭']],
  CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit. On reste dynamiques.']],
  HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Toute la fami l\'écoute 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
