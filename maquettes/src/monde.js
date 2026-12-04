@@ -33,23 +33,23 @@ const COUL={quartier:'#ff9f0a',ecole:'#64d2ff',studio:'#bf5af2',salle:'#ff375f',
 const N=(t)=>['',t];
 const SCENES=[
  {id:'intro',lieu:'quartier',quand:()=>S.t===0,photo:'{{fond-ecran-nuit}}',titre:'Chambre de D2 · octobre 2017',
-  lignes:[N('Un soir d\'octobre 2017. La chambre de D2, au Bois-l\'Abbé. Toi, t\'es le grand frère d\'iDS.'),['iDS','Frérot écoute ça. On l\'a fait cet aprèm, au tel ⭕️'],N('Le son démarre. Ça grésille, la voix sature. Mais le refrain… le refrain reste.'),['KLN','Dis-moi que c\'est pas lourd 🐐'],['D2','Faut un vrai studio. Et quelqu\'un qui gère tout. Toi.']],
-  choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','Validé. On va être dynamiques ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]},
-   {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','Promis. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]}]},
+  lignes:[N('Un soir d\'octobre 2017. La chambre de D2, au Bois-l\'Abbé. Toi, t\'es le grand frère d\'iDS.'),['iDS','Frérot écoute ça, tu vas capter. On l\'a fait cet aprèm, au tel ⭕️'],N('Le son démarre. Ça grésille, la voix sature. Mais le refrain… le refrain reste.'),['KLN','Dis-moi que c\'est pas lourd 🐐'],['D2','Faut un vrai studio. Et quelqu\'un qui gère tout. Toi.']],
+  choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','Je capte cette VAR. On va être dynamiques ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]},
+   {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','J\'ai cette VAR. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]}]},
  {id:'paris',lieu:'quartier',quand:()=>!!S.carte,titre:'Direction Paris',duree:30,
   lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias.'),['KLN','Bois-l\'Abbé c\'est la base. Maintenant on va chercher Paris 🐐']],
   choix:[{t:'Ouvrir la carte de Paris',eff:{journal:'Paris s\'ouvre au groupe.'},rep:[N('La carte de Paris et du 94 est débloquée.')]}]},
  {id:'bulletin',lieu:'ecole',quand:()=>entre('2017-12-11','2018-01-21'),titre:'Fin du premier trimestre',
   lignes:[N('Les bulletins de 4e tombent.'),['Prof principal','Ils sont souvent épuisés le lundi. Il paraît qu\'ils font de la musique tout le week-end ?'],N('À la sortie, les parents t\'attendent. C\'est à toi qu\'ils demandent des comptes.')],
   choix:[{t:'Promettre : studio seulement le mercredi, le week-end et les vacances',eff:{confiance:3,moral:-2,journal:'Promesse aux parents : l\'école d\'abord.'},rep:[N('Les parents sont rassurés. Le rythme ne change pas.')]},
-   {t:'Défendre le projet : « Ils ont un vrai talent »',eff:{moral:6,malus:[1,4]},rep:[N('Les parents serrent la vis : un jour de musique en moins pendant 4 semaines.'),['iDS','Frérot t\'as voulu bien faire 😭']]},
-   {t:'Organiser les devoirs ensemble avant chaque séance',eff:{energie:-8,confiance:2},rep:[['D2','Les maths avant le studio, ça passe ⏳']]}]},
+   {t:'Défendre le projet : « Ils ont un vrai talent »',eff:{moral:6,malus:[1,4]},rep:[N('Les parents serrent la vis : un jour de musique en moins pendant 4 semaines.'),['iDS','Frérot t\'as voulu bien faire, mais là on fait les petios 😭']]},
+   {t:'Organiser les devoirs ensemble avant chaque séance',eff:{energie:-8,confiance:2},rep:[['D2','Les maths avant le studio ? J\'ai cette VAR ⏳']]}]},
  {id:'lycee',lieu:'ecole',quand:()=>entre('2019-09-02','2019-10-06'),titre:'Rentrée 2019 · le lycée',
-  lignes:[N('Seconde. Plus d\'heures de cours, plus de trajets, mais plus de liberté.'),['KLN','Le mercredi après-midi c\'est mort maintenant, on a cours.'],['iDS','On peut sécher le vendredi aprèm, personne verra rien.']],
-  choix:[{t:'« Non. Le week-end et les vacances, c\'est déjà bien. »',eff:{confiance:2,moral:-2},rep:[['D2','T\'es un vrai grand frère toi 😭']]},
+  lignes:[N('Seconde. Plus d\'heures de cours, plus de trajets, mais plus de liberté.'),['KLN','Le mercredi après-midi c\'est mort maintenant, on a cours.'],['iDS','On peut sécher le vendredi aprèm, fais pas le petio.']],
+  choix:[{t:'« Non. Le week-end et les vacances, c\'est déjà bien. »',eff:{confiance:2,moral:-2},rep:[['D2','T\'es un vrai grando toi 😭']]},
    {t:'« Une fois de temps en temps… »',eff:{creneaux:1,moral:4,malus:[1,6]},rep:[N('Le lycée appelle les parents trois semaines plus tard. Un jour de musique en moins pendant 6 semaines.')]}]},
  {id:'brevet',lieu:'ecole',quand:()=>entre('2019-06-10','2019-06-30'),reel:1,titre:'Juin 2019 · le brevet',
-  lignes:[N('Le brevet approche. Avec la canicule, les épreuves viennent d\'être repoussées aux 1er et 2 juillet (fait réel).'),['KLN','On a un son à finir, on peut pas tout lâcher maintenant.'],['iDS','Mon père il va me tuer si je le rate.']],
+  lignes:[N('Le brevet approche. Avec la canicule, les épreuves viennent d\'être repoussées aux 1er et 2 juillet (fait réel).'),['KLN','On a un son à finir, on peut pas tout lâcher maintenant.'],['iDS','Si je le rate, la fami va me tuer.']],
   choix:[{t:'Pause musique jusqu\'au brevet',eff:{energie:15,moral:-4,creneaux:-9,journal:'Pause musique pour réviser le brevet.'},rep:[['iDS','Après le brevet on revient plus fort ⭕️']]},
    {t:'Réviser le matin, studio le soir',eff:{energie:-15,niveau:1},rep:[['D2','Je dors plus mais ça va le faire ⏳']]}]},
  {id:'confinement',lieu:'quartier',quand:()=>entre('2020-03-16','2020-04-26'),reel:1,titre:'17 mars 2020 · confinement',
@@ -59,10 +59,10 @@ const SCENES=[
  {id:'bac',lieu:'ecole',quand:()=>entre('2022-06-01','2022-06-14'),reel:1,titre:'Juin 2022 · le bac',
   lignes:[N('Le bac : philosophie le 15 juin, grand oral jusqu\'à fin juin (vraies dates). Dernière ligne droite.'),['KLN','Après ça, plus jamais de cours. 100 % musique.']],
   choix:[{t:'Pause musique jusqu\'au bac',eff:{energie:15,moral:-3,creneaux:-9,journal:'Pause musique pour le bac.'},rep:[['D2','On finit ça proprement ⏳']]},
-   {t:'Continuer à petit rythme',eff:{energie:-10},rep:[['iDS','On gère les deux ⭕️']]}]},
+   {t:'Continuer à petit rythme',eff:{energie:-10},rep:[['iDS','Je capte cette VAR. On gère les deux ⭕️']]}]},
  {id:'finCours',lieu:'quartier',quand:()=>entre('2022-07-01','2022-08-31'),titre:'Été 2022 · plus de cours',
   lignes:[N('Plus de cours. Six jours par semaine pour la musique.'),['KLN','Plus de cours. Là on est dynamiques à fond 🐐']],
-  choix:[{t:'« Studio tous les jours dès la semaine prochaine »',eff:{niveau:2,energie:-10,journal:'Fin des cours : L2B passe à plein temps.'},rep:[['iDS','On va tout casser ⭕️🧨']]},
+  choix:[{t:'« Studio tous les jours dès la semaine prochaine »',eff:{niveau:2,energie:-10,journal:'Fin des cours : L2B passe à plein temps.'},rep:[['iDS','J\'ai cette VAR. On va tout casser ⭕️🧨']]},
    {t:'« D\'abord des vraies vacances »',eff:{energie:30,moral:10},rep:[['D2','Enfin ⏳👀']]}]},
  {id:'hit',lieu:'quartier',cle:()=>'hit'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&['HIT','VIRAL'].includes(S.dernierVerdict.v),titre:'Le quartier en parle',ctx:()=>S.dernierVerdict.id,
   lignes:(l,id)=>[N('Au Bois-l\'Abbé, les petits connaissent déjà les paroles de '+T(id||S.dernierVerdict.id).titre+'.'),['KLN','Frérot, au quartier tout le monde le chante 🐐'],['iDS','Faut enchaîner. On reste dynamiques ⭕️']],
@@ -70,8 +70,8 @@ const SCENES=[
    {t:'Rester concentrés : retour au studio',eff:{niveau:1,moral:3},rep:[['D2','Le prochain doit être encore plus fort ⏳']]}]},
  {id:'flop',lieu:'quartier',cle:()=>'flop'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&S.dernierVerdict.v==='FLOP',titre:'Coup dur',ctx:()=>S.dernierVerdict.id,
   lignes:(l,id)=>[N(T(id||S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a pas été dynamiques sur ce coup.'],['KLN','C\'est le son ou c\'est nous ?']],
-  choix:[{t:'Parler, analyser ce qui n\'a pas marché',eff:{moral:8,confiance:2},rep:[['iDS','T\'as raison. On revient plus dynamiques ⭕️']]},
-   {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','Ok. Mais le prochain on le travaille vraiment.']]}]},
+  choix:[{t:'Parler, analyser ce qui n\'a pas marché',eff:{moral:8,confiance:2},rep:[['iDS','Je capte cette VAR. On revient plus dynamiques ⭕️']]},
+   {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','J\'ai cette VAR. Mais le prochain on le travaille vraiment.']]}]},
  {id:'fatigue',lieu:'quartier',cle:()=>'fat'+Math.floor(S.t/6),quand:()=>S.membres.some(m=>m.energie<25),titre:'Ils sont à bout',
   lignes:()=>{const m=S.membres.slice().sort((a,b)=>a.energie-b.energie)[0];return [N(m.id+' s\'est endormi en cabine, casque sur les oreilles.'),[m.id,'Frérot j\'suis plus dynamique là. Laisse-moi souffler une semaine.']]},
   choix:[{t:'Semaine off pour tout le monde',eff:{repos:1},rep:[N('Pas de studio, pas de posts. Le groupe recharge.')]},
@@ -82,8 +82,8 @@ const SCENES=[
    {t:'Leur montrer les chiffres qui montent',eff:{moral:4,confiance:3},rep:[['D2','Ah ouais quand même ⏳👀']]}]},
  {id:'argent',lieu:'quartier',quand:()=>S.groupe>15000,titre:'Premier vrai argent',
   lignes:()=>[N('Le compte du groupe dépasse '+eu0(S.groupe)+'.'),['iDS','Frérot on peut se faire plaisir un peu non ?'],['KLN','Moi je dis on investit tout dans les clips.']],
-  choix:[{t:'Tout réinvestir dans la musique',eff:{confiance:{KLN:5,iDS:-4,D2:0},journal:'Tout l\'argent est réinvesti.'},rep:[['iDS','Bon… t\'es le manager.']]},
-   {t:'Une prime de 500 € chacun',eff:{argent:-1500,lib:'Prime aux membres',moral:10,confiance:6},rep:[['D2','Merci frérot ⏳👀']]}]},
+  choix:[{t:'Tout réinvestir dans la musique',eff:{confiance:{KLN:5,iDS:-4,D2:0},journal:'Tout l\'argent est réinvesti.'},rep:[['iDS','Bon… j\'ai cette VAR. T\'es le manager.']]},
+   {t:'Une prime de 500 € chacun',eff:{argent:-1500,lib:'Prime aux membres',moral:10,confiance:6},rep:[['D2','Ça c\'est dynamique. Merci frérot ⏳👀']]}]},
  {id:'fans',lieu:'quartier',quand:()=>S.fans>30000,titre:'À l\'arrêt de bus',
   lignes:[N('Des collégiens les reconnaissent à l\'arrêt de bus et sortent leurs téléphones.'),['Un fan','C\'est vous L2B ?! Une photo s\'il vous plaît !']],
   choix:[{t:'Photos, vidéo, story',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein 🐐']]},
@@ -104,7 +104,7 @@ const SC_STUDIO=[
   choix:[{t:'KLN, pour poser le refrain',eff:{moral:{KLN:5},q:2},rep:[['KLN','Je vais le tuer ce refrain 🐐']]},{t:'iDS, pour lancer l\'énergie',eff:{moral:{iDS:5},q:2},rep:[['iDS','Lance la prod ⭕️🧨']]},{t:'D2, il est le plus stressé',eff:{moral:{D2:7},confiance:{D2:3}},rep:[['D2','Merci frérot ⏳']]}]},
  {id:'dispute',cle:()=>'disp'+Math.floor(S.t/10),quand:()=>Object.values(S.titres).some(t=>t.etat==='pret'&&t.seances>=2)&&M.alea(S)<.35,titre:'Qui prend le refrain ?',
   lignes:[N('Dans la cabine, le ton monte.'),['KLN','Le refrain c\'est moi, c\'est ma mélodie.'],['iDS','Frérot t\'as eu les trois derniers. Là c\'est mon tour.']],
-  choix:[{t:'Le refrain à KLN',eff:{moral:{KLN:6,iDS:-7},q:2},rep:[['iDS','Ok… mais le prochain il est pour moi.']]},{t:'Le refrain à iDS',eff:{moral:{iDS:6,KLN:-7},q:1},rep:[['KLN','On verra bien ce que ça donne.']]},{t:'Enregistrer les deux et garder le meilleur (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('La version de KLN gagne de peu. Tout le monde l\'accepte.')]}]},
+  choix:[{t:'Le refrain à KLN',eff:{moral:{KLN:6,iDS:-7},q:2},rep:[['iDS','Je capte cette VAR… mais le prochain il est pour moi.']]},{t:'Le refrain à iDS',eff:{moral:{iDS:6,KLN:-7},q:1},rep:[['KLN','On verra bien ce que ça donne.']]},{t:'Enregistrer les deux et garder le meilleur (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('La version de KLN gagne de peu. Tout le monde l\'accepte.')]}]},
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
 function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
@@ -242,7 +242,7 @@ function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='funct
  dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,c.rep||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
 function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot.']],
-  media:[['Attachée de presse',o.titre],['iDS','Ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']]}[o.type]||[[ '',o.titre]];
+  media:[['Attachée de presse',o.titre],['iDS','Capte, ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']]}[o.type]||[[ '',o.titre]];
  ouvrirScene(l.photo,o.type==='label'?'Rendez-vous · '+(o.de||''):o.titre,l.nom,l.ill);
  const C=o.type==='label'?[{t:'Accepter (vote du groupe)',r:'oui'},{t:'Contre-proposer : +50 % d\'avance, +5 points',r:'contre'},{t:'Refuser',r:'non'}]:[{t:'Accepter',r:'oui'},{t:'Refuser',r:'non'}];
  dialogue(D,()=>choix(C,c=>{const a=snap();let rep=[];

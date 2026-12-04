@@ -99,7 +99,7 @@ function chap1Suite(){const T0=Object.values(S.titres),prog=S.sorties.some(x=>x.
 function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');if(!t)return chap1Suite();const ti=T(t.id).titre;
  if(STU_OUVERT){STU_OUVERT=false;document.getElementById('wStudio').classList.remove('on')}
  ouvrirScene(PHOTO[t.studio]||'{{studio-lachambre}}',ti+' · c\'est dans la boîte',t.studio||'',false);
- dialogue([['',`${ti}. Une journée de studio. Le DA réécoute la prise : « ${M.avisDA(t.q)} »`],['KLN','On le sort quand frérot ?'],['iDS','Ce vendredi. Moi j\'attends plus ⭕️'],['D2','Faut que les gens sachent qu\'il arrive. Sinon personne l\'écoute ⏳']],
+ dialogue([['',`${ti}. Une journée de studio. Le DA réécoute la prise : « ${M.avisDA(t.q)} »`],['KLN','On le sort quand frérot ?'],['iDS','Ce vendredi. Moi j\'attends plus, capte ⭕️'],['D2','Faut que les gens sachent qu\'il arrive. Sinon personne l\'écoute ⏳']],
   ()=>choix([{t:'Vendredi minuit, avec des teasers sur TikTok toute la semaine (150 €)',o:{teaser:true}},{t:'Vendredi minuit, direct, sans dépenser plus',o:{teaser:false}}],c=>{
    const opts=Object.assign({titreId:t.id,clip:'Au téléphone',tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
    const a=snap(),r=M.sortir(S,opts);sauver();conclure(a,[['',r.ok?'C\'est programmé. Tu l\'envoies au distributeur ce soir : il sortira sur toutes les plateformes en même temps.':r.msg]],false,()=>{fermerScene();chap1Suite()})}))}
@@ -163,7 +163,7 @@ window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision
 /* ---------- Nuit de sortie : le compteur en direct ---------- */
 const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a pas été dynamiques sur ce coup 😭']],
  CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit. On reste dynamiques.']],
- HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
+ HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Toute la fami l\'écoute 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
 function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
