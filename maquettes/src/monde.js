@@ -132,8 +132,12 @@ function construireCarte(){
  document.getElementById('mapIn').style.cssText=`width:${MW}px;height:${MH}px`;
 }
 function majPins(){const L=lieux();window._L=L;
- document.getElementById('pins').innerHTML=L.map(l=>{const n=enAttente(l.id).length,lock=l.type==='studio'&&!l.ouvert,prog=l.type==='salle'&&S.concerts.some(c=>c.salle===l.salle.nom&&(c.etat==='vente'||c.etat==='invite'));
-  return `<div class="pin p-${l.type}${lock?' lock':''}" data-lieu="${esc(l.id)}" style="left:${l.x.toFixed(0)}px;top:${l.y.toFixed(0)}px"><div class="b" style="background:${COUL[l.type]}">${lock?'🔒':l.ic}${n?`<div class="n">${n}</div>`:prog?'<div class="n g">📅</div>':''}</div>${lock?'':`<small>${esc(l.nom)}</small>`}</div>`}).join('')}
+ /* Code couleur sur la carte : anneau vert / jaune / rouge, ★ sur la meilleure salle */
+ const SO=L.filter(l=>l.type==='studio'&&l.ouvert),NS={},NSa={};let top=-1e12,topId=null;
+ SO.forEach(l=>{NS[l.id]=noteNiv(l.studio.palier,SO.map(x=>x.studio.palier),l.studio.prix_h*Math.max(l.studio.heures_min||2,3)>S.groupe)});
+ L.filter(l=>l.type==='salle').forEach(l=>{const n=noteSalle(l.salle);NSa[l.id]=n[0];if(n[0]==='c-g'&&n[2]>top){top=n[2];topId=l.id}});
+ document.getElementById('pins').innerHTML=L.map(l=>{const note=NS[l.id]||NSa[l.id]||'',best=l.id===topId;const n=enAttente(l.id).length,lock=l.type==='studio'&&!l.ouvert,prog=l.type==='salle'&&S.concerts.some(c=>c.salle===l.salle.nom&&(c.etat==='vente'||c.etat==='invite'));
+  return `<div class="pin p-${l.type}${lock?' lock':''}${note&&!lock?' r-'+note:''}" data-lieu="${esc(l.id)}" style="left:${l.x.toFixed(0)}px;top:${l.y.toFixed(0)}px"><div class="b" style="background:${COUL[l.type]}">${lock?'🔒':l.ic}${n?`<div class="n">${n}</div>`:prog?'<div class="n g">📅</div>':''}</div>${lock?'':`<small>${best?'★ ':''}${esc(l.nom)}</small>`}</div>`}).join('')}
 /* ---------- Les journées : chaque action prend un vrai jour de la semaine ---------- */
 const JN=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 function joursLibres(){const sc=M.scolarite(S),base=sc.fini?[0,1,2,3,4,5]:sc.examen?[5]:M.enVacances(S)?[0,1,2,3,4]:[2,5];
@@ -159,7 +163,7 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  const L=window._L||lieux(),pend=L.find(l=>enAttente(l.id).length&&(carte||dansHub(l)));
  if(!S.scenes.fait.includes('intro'))return ['Écoute le son des petits','Ils t\'attendent dans la chambre de D2.',()=>ouvrirLieu('quartier')];
  if(pend&&pend.id==='quartier'&&S.scenes.attente.some(p=>p.id==='paris'))return ['Paris s\'ouvre','Passe au quartier : la carte se débloque.',()=>ouvrirLieu('quartier')];
- if(!T0.length)return S.groupe>=135?['Enregistre ton premier son','Studio LaChambre (35 €/h, 3 h minimum) ou gratuitement dans la chambre de D2.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Enregistre ton premier son','Dans la chambre de D2 : gratuit.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
+ if(!T0.length)return S.groupe>=135?['Enregistre ton premier son','Studio LaChambre (35 €/h, 3 h minimum)'+(M.chambreOk(S)?' ou gratuitement dans la chambre de D2.':'.'),()=>ouvrirLieu('studio:Studio LaChambre')]:['Enregistre ton premier son','Dans la chambre de D2 : gratuit.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  if(prog&&!S.semaine.creneaux)return ['Vendredi, ça sort','La sortie est programmée. Touche « Semaine suivante ».',null];
  if(pret&&!sortis)return ['Sors ton son','Sors le téléphone › Distrib › Programmer une sortie.',()=>ouvrirTel('release')];
  if(pend)return ['On t\'attend : '+pend.nom,'Touche le lieu avec la pastille rouge.',()=>ouvrirLieu(pend.id)];

@@ -281,6 +281,8 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 #mapIn{position:relative}
 .pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:2}
 .pin .b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.55);position:relative;transition:transform .15s}
+.pin.r-c-g .b{border:3.5px solid #30d158;box-shadow:0 0 0 3px rgba(48,209,88,.4),0 3px 10px rgba(0,0,0,.55)}.pin.r-c-y .b{border:3.5px solid #ffd60a}.pin.r-c-r .b{border:3.5px solid #ff453a;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(0,0,0,.55)}.pin.r-c-r{opacity:.8}
+#mapLeg{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:19;margin:0;padding:6px 10px;border-radius:12px;background:rgba(20,22,24,.82);backdrop-filter:blur(8px);color:#ddd;pointer-events:none}body.hubmode #mapLeg{display:none}
 .pin:active .b{transform:scale(.88)}
 .pin small{margin-top:4px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000,0 0 8px #000,0 0 3px #000;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .pin.p-quartier .b{width:46px;height:46px;font-size:22px}.pin.p-quartier small{font-size:13px}
@@ -508,7 +510,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 <!--DONNEES--><!--MOTEUR-->
 <div id="world">
  <div id="map"><div id="mapIn"></div></div>
- <div id="hud"><div class="hcard" id="hudMain"><div id="hudDate"></div><div id="hudSco"></div><div id="hudJours"></div></div><div class="hcard"><small class="mut" style="font-size:11px">Compte L2B</small><div id="hudArgent"></div></div></div>
+ <div id="mapLeg" class="leg"><span class="c-g">meilleur</span><span class="c-y">moyen</span><span class="c-r">faible / trop cher</span></div><div id="hud"><div class="hcard" id="hudMain"><div id="hudDate"></div><div id="hudSco"></div><div id="hudJours"></div></div><div class="hcard"><small class="mut" style="font-size:11px">Compte L2B</small><div id="hudArgent"></div></div></div>
  <div class="mapbtns"><div id="recentre">🏠 Quartier</div><div id="versParis">🗼 Paris</div></div>
  <div id="hub" style="background-image:url({{rue-banlieue-nuit}})"><div class="hub-in"><div class="hub-t"><small>CHAMPIGNY-SUR-MARNE · 94</small><b>Bois-l'Abbé</b><p id="hubQ"></p></div><div id="hubTiles"></div><p class="hub-n">La carte de Paris se débloque quand le groupe commence à percer.</p></div></div>
  <div id="obj" class="hcard"></div>
