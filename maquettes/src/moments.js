@@ -256,7 +256,7 @@ window.tutoHub=tutoHub;
 /* ---------- Radio L2B : les vrais sons en fond, via le lecteur YouTube officiel (visible, comme l'exigent les conditions YouTube) ---------- */
 const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false;
  const ids=()=>{const L=DD.titres.filter(t=>t.artiste==='L2B'&&t.vues).sort((a,b)=>b.vues-a.vues).slice(0,30).map(t=>t.id);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
- const el=document.createElement('div');el.id='radio';el.innerHTML='<div id="rdPl"></div><div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
+ const el=document.createElement('div');el.id='radio';const pl=document.createElement('div');pl.id='rdPl';document.body.appendChild(pl);el.innerHTML='<div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
  const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
  const maj=()=>{el.classList.toggle('on',veut&&!ferme);pill.classList.toggle('on',ferme&&!!yt)};
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
