@@ -64,7 +64,7 @@ function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.
  document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.innerHTML='Touche encore : la partie en cours sera effacée';b.style.background='#ff453a';return}
   if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
   partir(()=>ouverture(debutChapitre1))}}
-function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite();if(!S.scenes.fait.includes('intro'))return debutChapitre1()}
+function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite();if(!S.scenes.fait.includes('intro'))return debutChapitre1();if(!S.tuto)setTimeout(tutoHub,500)}
 
 /* ---------- Ouverture : courte, avec le son ---------- */
 COLD.length=0;COLD.push(
