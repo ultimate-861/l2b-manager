@@ -152,11 +152,14 @@ function calculPic(S,t,ts,o,essai){
  if(t.feat)reach*=1.35;
  if(o.projet)reach*=o.projet;
  const clash=o.clash||0;reach*=1-clash*.3;
+ /* Mauvaise surprise : même au sommet, un son peut ne pas prendre (attentes trop hautes, public lassé, mauvais timing) */
+ const pS=.07+(S.t-S.derniereSortie<=2?.05:0)+(S.buzz>70?.03:0)+(S.fans>2e5?.02:0)-(o.teaser?.015:0),surprise=rnd(S)<pS;
  let viral=false,v=1;
  const pv=clamp(.008+.09*Math.pow(clamp(a,0,1),3)+(o.tiktok?.03*a:0)+(S.buzz>60?.015:0)+.06*Math.pow(pot,3)*a,0,.3);
- if(rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
+ if(!surprise&&rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
  const r=clamp(.6+.3*Math.pow(clamp(a,0,1),1.4)+(viral?.05:0),.5,.955);
- return {peak:fanStreams+reach,fan:fanStreams,disc:reach,a,viral,v,r,pot}
+ const k=surprise?.07+rnd(S)*.12:1;
+ return {peak:(fanStreams+reach)*k,fan:fanStreams*(k+.1),disc:reach*k,a,viral,v,r:surprise?r*.9:r,pot,surprise}
 }
 
 function sortir(S,opts){
@@ -278,7 +281,7 @@ function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA()
   msg(S,'iDS','Frérot le '+P.type+' devait sortir et il manque '+m+' son'+(m>1?'s':'')+' 😭 On repousse d\'une semaine, les gens attendent ⭕️');return}
  const hype=1+.04*Math.min(8,S.t-P.annonce)+.06*Math.min(3,P.singles)-.05*P.reports,rv=rivalDu(S,S.t),f=C.f*hype/(1+.06*prets.length);
  prets.forEach(ts=>{const t=D.titres.find(y=>y.id===ts.id);ts.opts={clip:'Pas de clip',teaser:true,projet:f,clash:rv?rv.poids:0};
-  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rv&&rv.nom,certif:0,projet:P.nom});S.sorties.push({t:S.t,id:ts.id})});
+  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rv&&rv.nom,certif:0,projet:P.nom,surprise:p.surprise});S.sorties.push({t:S.t,id:ts.id})});
  S.buzz=clamp(S.buzz+C.buzz,0,100);S.fans=r0(S.fans*(1+C.fans));S.derniereSortie=S.t;S.membres.forEach(x=>x.moral=clamp(x.moral+10,0,100));
  S.projets=(S.projets||[]).concat({nom:P.nom,type:P.type,t:S.t,n:prets.length});S.projet=null;
  journal(S,P.type+' « '+P.nom+' » : '+prets.length+' sons sortis d\'un coup.');notif(S,'streams',P.type+' « '+P.nom+' »','est en ligne : '+prets.length+' sons.');
@@ -289,7 +292,7 @@ function semaineSuivante(S){
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
-  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0});
+  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
   S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
   if(rival)msg(S,'DA',rival.nom+' est sorti le même vendredi, comme il l\'avait teasé. Ça va piquer la première semaine.');
  });
