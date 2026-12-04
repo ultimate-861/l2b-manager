@@ -145,7 +145,7 @@ function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.le
   if(x>MES*16*s+.5)return terminer();raf=requestAnimationFrame(boucle)}
  function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);E.onpointerdown=null;AU.stop();
   const n=notes.length,perf=rapide?null:Math.max(0,(P+.6*B-.5*F)/n),pc=perf==null?null:Math.round(perf*100);
-  const g=perf==null?['Prise rapide','Le DA garde une prise moyenne.','#aeaeb2']:perf>=.9?['Prise parfaite','Le DA se lève de sa chaise.','#0a84ff']:perf>=.72?['Grosse prise','Tout le monde est calé sur la prod.','#30d158']:perf>=.5?['Prise correcte','Quelques décalages, mais ça passe.','#ffd60a']:['Prise ratée','Hors temps. Le son va s\'en ressentir.','#ff453a'];
+  const g=perf==null?['Prise rapide','Le DA garde une prise moyenne.','#aeaeb2']:perf>=.9?['Prise parfaite','iDS : « Je suis dynamique ⭕️ »','#0a84ff']:perf>=.72?['Grosse prise','KLN : « Ça c\'est dynamique ! »','#30d158']:perf>=.5?['Prise correcte','Quelques décalages, mais ça passe.','#ffd60a']:['Prise ratée','D2 : « T\'es pas dynamique là frérot. »','#ff453a'];
   if(perf!=null)AU.jouer((I,t)=>{I.tampon(t);if(perf>=.72){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}});
   E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(opts.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span><span><b>${P}</b>parfait</span><span><b>${B}</b>bien</span><span><b>${cmax}</b>combo max</span></div>`:''}<div class="btn" id="tkOk">Écouter le résultat ›</div></div>`);
   document.getElementById('tkOk').onclick=e=>{e.stopPropagation();E.classList.remove('on');put('take','');fin(perf)}}
@@ -161,9 +161,9 @@ window.lancerPrise=lancerPrise;
 window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision';sauver();sceneSortie()},350);return}passerJour()};
 
 /* ---------- Nuit de sortie : le compteur en direct ---------- */
-const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a mis des sous là-dedans frérot 😭']],
- CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost, en vérité ça bouge ⏳'],['KLN','On construit tranquille. C\'est carré.']],
- HIT:[['KLN','LE SANG REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin, c\'est dedans 🔥'],['iDS','Tout le tieks est dessus ⭕️🧨'],['Un fan','BLB représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
+const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a pas été dynamiques sur ce coup 😭']],
+ CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit. On reste dynamiques.']],
+ HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
 function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
