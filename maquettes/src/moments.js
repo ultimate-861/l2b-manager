@@ -5,7 +5,7 @@
 const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
  try{muet=localStorage.getItem('l2b-son')==='0'}catch(e){}
  /* iPhone : sans ça, le bouton silencieux coupe tout le son du jeu */
- function debloquerIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{if(!window._l2bSil){const el=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');el.loop=true;el.volume=0.01;el.setAttribute('playsinline','');window._l2bSil=el}window._l2bSil.play().catch(()=>{})}catch(e){}}
+ function debloquerIOS(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
  function init(){debloquerIOS();if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();
   out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);
@@ -111,7 +111,7 @@ function finChapitre1(){S.chap1='fini';sauver();majMonde();
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
 const ADLIB={KLN:'🐐',iDS:'⭕️',D2:'⏳'};
-function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
+function prise(opts,fin0){if(!opts.id)RADIO.suspendre();const fin=p=>{if(!opts.id)RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
  const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length));
  const notes=[],parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});for(let m=m0;m<m0+parMembre[k];m++){const f=FLOWS[Math.floor(Math.random()*FLOWS.length)];f.forEach(st=>{if(m===m0+parMembre[k]-1&&st>=12)return;notes.push({t:m*16*s+st*s,id,etat:0})})}m0+=parMembre[k]});
  let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0,bulles=null;
@@ -171,7 +171,7 @@ const COMM={FLOP:[['D2','La VAR est négative… ça bouge pas trop 👀'],['Un 
  CORRECT:[['iDS','Ça tourne tranquille. Faut dynamiser la promo ⭕️'],['Un fan','le refrain reste dans la tête, c\'est dynamique'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit. On reste dynamiques.']],
  HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES. ON EST DYNAMIQUES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le quartier est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente 🔥'],['D2','Toute la fami l\'écoute 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son. C\'est le movie 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon bigo arrête pas de vibrer ⏳']]};
-function nuitSortie(B,sor,fin0){RADIO.suspendre();const fin=()=>{RADIO.reprendre();fin0()};const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
+function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
  put('nuit',`<div class="nu-bg" id="nuBg" style="background-image:${img}"></div><div class="nu-sh"></div>
   <div class="nu-skip" id="nuSkip">Passer ›</div>
@@ -264,11 +264,13 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
  const ids=()=>{const L=DD.titres.filter(t=>t.artiste==='L2B'&&t.vues).sort((a,b)=>b.vues-a.vues).slice(0,30).map(t=>t.id);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
  const el=document.createElement('div');el.id='radio';const pl=document.createElement('div');pl.id='rdPl';document.body.appendChild(pl);el.innerHTML='<div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
  const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
- const maj=()=>{el.classList.toggle('on',veut&&!ferme);pill.classList.toggle('on',ferme&&!!yt)};
+ const libre=()=>!document.querySelector('#scene.on,#wStudio.on,#take.on,#nuit.on,#cold.on,#titre.on,#chap.on,#week.on,#coach')&&!document.body.classList.contains('tel');
+ const maj=()=>{const l=libre(),ht=document.querySelector('.hub-t'),hub=document.body.classList.contains('hubmode')&&ht;
+  [el,pill].forEach(x=>{const dans=x.parentNode===ht;if(hub&&!dans)ht.appendChild(x);else if(!hub&&dans)document.body.appendChild(x);x.classList.toggle('inhub',!!hub)});el.classList.toggle('on',veut&&!ferme&&l);pill.classList.toggle('on',ferme&&!!yt&&l)};setInterval(maj,400);
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
   events:{onReady:()=>{pret=true;yt.setVolume(55);window.armTitre&&armTitre();if(veut&&!pause&&!AU.muet)jouer()},
-   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0)yt.nextVideo()},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
+   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge)jouer();else yt.nextVideo()}},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
  let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo()}catch(e){}},arret=()=>{if(pret)try{yt.pauseVideo()}catch(e){}};
  document.getElementById('rdN').onclick=e=>{e.stopPropagation();if(pret){yt.nextVideo()}};
@@ -280,12 +282,12 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
   /* iPhone : un son ne peut démarrer que si on touche le lecteur lui-même → on le pose, invisible, sur le bouton */
   armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet)return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else yt.cueVideoById({videoId:id,startSeconds:debut||0})}catch(e){}placer();return true},
   desarmer(){if(!arme)return;arme=null;placer();charge=false;jouer()},
-  lire(id,debut,cb){if(!pret||AU.muet||!id){cb&&cb(false);return}el.classList.add('prise','on');
-   let deja=false;try{deja=yt.getVideoData().video_id===id&&yt.getPlayerState()===1}catch(e){}
-   if(deja){try{yt.setVolume(90)}catch(e){}cb&&cb(true);return}
+  lire(id,debut,cb){if(!pret||AU.muet||!id){cb&&cb(false);return}
+   let deja=false;try{deja=yt.getVideoData().video_id===id}catch(e){}
+   if(deja){try{yt.setVolume(90);if(yt.getPlayerState()!==1)yt.playVideo()}catch(e){}cb&&cb(true);return}
    try{yt.loadVideoById({videoId:id,startSeconds:debut||0});yt.setVolume(90)}catch(e){cb&&cb(false);return}
    const t0=Date.now(),poll=()=>{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st===1){cb&&cb(true);return}if(Date.now()-t0>4500){cb&&cb(false);return}setTimeout(poll,120)};poll()},
-  finLire(){el.classList.remove('prise');arret();charge=false;try{yt.setVolume(55)}catch(e){}maj()},
+  finLire(){el.classList.remove('prise');charge=false;try{yt.setVolume(60)}catch(e){}maj()},
   son(){AU.muet?arret():jouer()},etat(){try{return [pret?yt.getPlayerState():-9,pause,veut,ferme,AU.muet].join(',')}catch(e){return 'err '+e.message}}}})();
 window.RADIO=RADIO;
 
