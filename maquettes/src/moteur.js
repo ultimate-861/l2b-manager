@@ -51,7 +51,7 @@ function nouvellePartie(seed){
   titres:{},sorties:[],concerts:[],offres:[],contrat:null,producteurs:['Type beat en location'],reals:['Au téléphone'],
   palierStudio:1,certifs:[],ledger:[],inbox:[],notifs:[],journal:[],hist:[],
   semaine:{creneaux:0,posts:{},actions:[]},dejaOpp:[],derniereSortie:-99,reputation:50};
- S.semaine.creneaux=creneaux(S);
+ S.semaine.creneaux=creneaux(S);S.semaine.defis=['studio2','post2'];
  msg(S,'iDS','Frérot on a enregistré un son avec le tel dans la chambre de D2, faut qu\'on le sorte ⭕️ Tu nous manages ou quoi ?');
  msg(S,'KLN','Le refrain est carré 🐐 Mais faut un vrai studio pour le prochain.');
  journal(S,'Début : trois collégiens de Bois-l\'Abbé et toi, le grand frère d\'iDS.');
@@ -129,7 +129,7 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
   ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
- S.semaine.creneaux-=seances;ts.etat='pret';
+ S.semaine.creneaux-=seances;S.semaine.studio=(S.semaine.studio||0)+seances;ts.etat='pret';
  return {ok:true,msg:avisDA(ts.q),cout:total,q:ts.q};
 }
 
@@ -287,8 +287,30 @@ function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA()
  journal(S,P.type+' « '+P.nom+' » : '+prets.length+' sons sortis d\'un coup.');notif(S,'streams',P.type+' « '+P.nom+' »','est en ligne : '+prets.length+' sons.');
  if(rv)msg(S,'DA',rv.nom+' est sorti le même vendredi que votre '+P.type+'. Les deux sont comparés partout.')}
 
+/* ---------- Top France (Spotify) de la semaine : artistes réels, chiffres simulés par le jeu ---------- */
+function classement(S){const D=DATA(),C=D.concurrents.slice(0,40),mk=marche(S),rv=rivalDu(S,S.t),sp=(D.plateformes.find(p=>p.id==='spotify')||{part:.42}).part;
+ const L=C.map(c=>{const sort=rv&&rv.nom===c.nom;return {n:c.nom,ti:sort?(rv.type==='album'?'Nouvel album':'Nouveau son'):'Titre du moment',s:r0(c.streams/416*.7*mk*(.55+rnd(S)*.9)*(sort?2.6:1))}});
+ Object.values(S.titres).filter(t=>t.etat==='sorti'&&t.hist&&t.hist.length).forEach(t=>{const d=D.titres.find(x=>x.id===t.id);L.push({n:'L2B',ti:d?d.titre:'?',s:r0(t.hist[t.hist.length-1]*sp),moi:1})});
+ L.sort((a,b)=>b.s-a.s);let r=L.findIndex(x=>x.moi)+1;if(r>C.length)r=0;  /* sous le dernier artiste suivi : hors classement */S.top={t:S.t,L:L.slice(0,20),rang:r||null};
+ if(r){const av=S.rangMax||999;S.rangMax=Math.min(av,r);const P=[[1,'NUMÉRO 1 en France sur Spotify ! 🥇',15],[3,'dans le top 3 France',8],[10,'dans le top 10 France',5],[20,'dans le top 20 France',3],[50,'dans le top 50 France',2]].find(x=>r<=x[0]&&av>x[0]);
+  if(P){notif(S,'streams','Top France',(P[0]===1?'L2B est ':'L2B entre ')+P[1]+' avec « '+L[r-1].ti+' ».');journal(S,'Top France : '+(P[0]===1?'n°1':'top '+P[0])+' avec « '+L[r-1].ti+' ».');S.buzz=clamp(S.buzz+P[2],0,100)}}}
+/* ---------- Défis de la semaine : petits objectifs, petites récompenses ---------- */
+const DEFIS=[
+ {id:'studio2',t:'Faire 2 journées de studio',ok:S=>(S.semaine.studio||0)>=2,c:S=>S.semaine.creneaux>=2,r:{moral:5},rl:'moral du groupe +'},
+ {id:'post2',t:'Poster sur 2 réseaux',ok:S=>Object.keys(S.semaine.posts).length>=2,r:{buzz:2},rl:'buzz +'},
+ {id:'tiktok',t:'Poster un extrait sur TikTok',ok:S=>!!S.semaine.posts.tiktok,c:S=>Object.values(S.titres).some(t=>t.etat==='pret'||t.etat==='programme'),r:{buzz:3},rl:'buzz +'},
+ {id:'sortie',t:'Programmer une sortie',ok:S=>S.sorties.some(x=>x.t===S.t),c:S=>Object.values(S.titres).some(t=>t.etat==='pret')&&S.t-S.derniereSortie>=2,r:{fans:.01},rl:'+1 % de fans'},
+ {id:'fort',t:'Amener un son au niveau « Fort »',ok:S=>Object.values(S.titres).some(t=>(t.etat==='pret'||t.etat==='programme')&&t.q>=65),c:S=>S.semaine.creneaux>=1&&!Object.values(S.titres).some(t=>t.etat==='pret'&&t.q>=65),r:{argent:200},rl:'200 € (prime du DA)'},
+ {id:'date',t:'Poser une date de concert',ok:S=>S.concerts.some(c=>c.annonce===S.t),c:S=>S.fans>1500&&!S.concerts.some(c=>c.etat==='vente'),r:{buzz:2},rl:'buzz +'},
+ {id:'insta',t:'Annoncer une sortie sur Instagram',ok:S=>!!S.semaine.posts.insta,c:S=>S.sorties.some(x=>x.t>=S.t),r:{fans:.005},rl:'fans +'}];
+function tirerDefis(S){const L=DEFIS.filter(d=>!d.c||d.c(S));const out=[];while(out.length<2&&L.length){const i=Math.floor(rnd(S)*L.length);out.push(L.splice(i,1)[0].id)}S.semaine.defis=out}
+function defisEtat(S){return (S.semaine.defis||[]).map(id=>{const d=DEFIS.find(x=>x.id===id);return d&&{id,t:d.t,rl:d.rl,fait:!!d.ok(S)}}).filter(Boolean)}
+function payerDefis(S){defisEtat(S).filter(d=>d.fait).forEach(x=>{const d=DEFIS.find(y=>y.id===x.id),r=d.r;
+ if(r.moral)S.membres.forEach(m=>m.moral=clamp(m.moral+r.moral,0,100));if(r.buzz)S.buzz=clamp(S.buzz+r.buzz,0,100);if(r.fans)S.fans=r0(S.fans*(1+r.fans));if(r.argent)payer(S,'groupe','Prime du DA (défi réussi)',r.argent);
+ notif(S,'agenda','Défi réussi','« '+d.t+' » : '+d.rl+'.');S.defisFaits=(S.defisFaits||0)+1})}
+
 function semaineSuivante(S){
- S.notifs=[];majPalier(S);const D=DATA(),PL=D.platforms||D.plateformes;
+ S.notifs=[];majPalier(S);payerDefis(S);const D=DATA(),PL=D.platforms||D.plateformes;
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
@@ -348,7 +370,8 @@ function semaineSuivante(S){
  const sp=parPF.find(p=>p.id==='spotify').streams;
  S.hist.push({t:S.t,streams:sem,yt:ytv,revenus:eur(net+yt),fans:S.fans,buzz:r0(S.buzz),spotify:sp,pf:parPF.map(p=>p.streams)});
  S.auditeurs=r0(S.hist.slice(-4).reduce((s,h)=>s+h.spotify,0)/8);  // réglage : ~8 écoutes par auditeur et par mois
- S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};majRivaux(S);rappelProjet(S);
+ classement(S);
+ S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};majRivaux(S);rappelProjet(S);tirerDefis(S);
  if(S.t%4===0&&rnd(S)<.5)petitMessage(S);
  return {streams:sem,yt:ytv,revenus:net+yt,fans:S.fans-fansAv,parPF};
 }
@@ -383,7 +406,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
