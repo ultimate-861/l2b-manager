@@ -42,6 +42,8 @@ function photoLive(salle,jauge,k){const g=/Stade/.test(salle)?'plein_air':/Accor
 window.photoDe=photoDe;
 window.photoLive=photoLive;
 const PHOTO={'Studio LaChambre':'{{studio-lachambre}}','Desmarest Studios':'{{studio-desmarest}}','Studio Guillaume Tell':'{{studio-guillaume-tell}}','Chambre de D2 (micro USB)':'{{studio-micro}}'};
+/* Chaque autre studio a sa propre photo d'illustration (banque libre Unsplash), au lieu de la même console partout */
+Object.assign(PHOTO,{'Home studio dans une chambre':'{{banque/studio/home-studio-03}}','SaintZer Studio':'{{banque/studio/recording-studio-02}}','Studio Feenix':'{{banque/studio/recording-studio-04}}','Studio Ice':'{{banque/studio/mixing-console-03}}','Studio Minuit':'{{banque/studio/recording-studio-06}}','Studio Saint-Germain-des-Prés':'{{banque/studio/mixing-console-06}}','Amsem Records':'{{banque/studio/home-studio-07}}','Studio immersif':'{{banque/studio/recording-studio-01}}','Studio console analogique':'{{banque/studio/mixing-console-01}}','Vibes Studio':'{{banque/studio/recording-studio-05}}','Studios des frères Emara':'{{banque/studio/mixing-console-08}}'});
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function samediTxt(t){const d=new Date(M.vendredi(S,t).getTime()+864e5);return 'samedi '+d.getUTCDate()+' '+MOISL[d.getUTCMonth()]+(d.getUTCFullYear()!==M.dateOf(S).getUTCFullYear()?' '+d.getUTCFullYear():'')}
 function dateLongue(){const d=M.dateOf(S);return JOURS[d.getUTCDay()]+' '+d.getUTCDate()+' '+MOISL[d.getUTCMonth()]}
@@ -233,7 +235,12 @@ function renderStreams(){
 }
 /* ---------- Bilan de la semaine ---------- */
 let BILAN=null;
-function renderBilan(){if(!BILAN){put('bilBody','');return}const b=BILAN;
+function renderBilan(){if(!BILAN){/* après un rechargement, le bilan détaillé n'est plus en mémoire : on montre le dernier verdict sauvegardé */
+  const dv=S.dernierVerdict,ts=dv&&S.titres[dv.id],h=ts&&ts.hist||[];
+  put('bilBody',`<div class="verdict"><div class="lab">${dv?'Bilan J+7 · '+esc(T(dv.id).titre):'Bilan'}</div><h2>${dv?esc(dv.v):'Pas encore de bilan'}</h2><p class="mut" style="margin-top:6px">${dv?'Sorti '+esc(M.libSemaine(S,ts?ts.sortie:dv.t)):'Le bilan arrive une semaine après chaque sortie.'}</p></div>
+  <div class="pad" style="padding-top:0">${dv&&dv.neg&&dv.neg.length?`<div class="lbl">À améliorer</div><div class="card">${dv.neg.map(r=>`<div class="why"><b class="neg">−</b> ${esc(r)}</div>`).join('')}</div>`:''}
+  ${h.length?`<div class="lbl">Depuis la sortie</div><div class="card kpis3"><div><b>${kfmt(h[0])}</b><small>1re semaine</small></div><div><b>${kfmt(ts.total||0)}</b><small>au total</small></div><div><b>${h.length}</b><small>semaines</small></div></div>`:''}
+  <div class="btn" data-go="home">Continuer</div></div>`);return}const b=BILAN;
  put('bilBody',`<div class="verdict"><div class="lab">${esc(b.lab)}</div><h2>${esc(b.verdict)}</h2><p class="mut" style="margin-top:6px">${esc(b.sous)}</p></div>
   <div class="pad" style="padding-top:0">${b.raisons.length?`<div class="lbl">Pourquoi</div><div class="card">${b.raisons.map(r=>`<div class="why"><b class="${r[0]==='+'?'pos':'neg'}">${r[0]==='+'?'+':'−'}</b> ${esc(r.slice(1))}</div>`).join('')}</div>`:''}
   <div class="lbl">La semaine en chiffres</div><div class="card kpis3"><div><b>${kfmt(b.streams)}</b><small>écoutes</small></div><div><b>${eu0(b.revenus)}</b><small>revenus</small></div><div><b>${b.fans>=0?'+':''}${kfmt(b.fans)}</b><small>fans</small></div></div>

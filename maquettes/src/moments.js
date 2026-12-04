@@ -68,7 +68,7 @@ function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite()
 
 /* ---------- Ouverture : courte, avec le son ---------- */
 COLD.length=0;COLD.push(
- {ph:'',cap:'',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
+ {ph:'{{reel/l2b/yt-zen-entree}}',cap:'Photo réelle : entrée sur scène de L2B au Zénith, 28 nov. 2025 (vidéo de fan, YouTube)',son:'foule',l:['28 novembre 2025 · Zénith de Paris','Complet.','KLN. iDS. D2. L2B.']},
  {ph:'{{rue-banlieue-nuit}}',cap:'Photo d\'illustration',son:'nuit',l:['Huit ans plus tôt · Champigny-sur-Marne','Ils ont 13 ans. Pas de studio. Pas d\'argent.','Juste un son enregistré au téléphone.']});
 function ouverture(fin0){RADIO.suspendre();const fin=()=>{RADIO.reprendre();fin0()};const C=document.getElementById('cold');C.classList.add('on');let f=0,i=0,tm=null,stop=false;
  const fini=()=>{if(stop)return;stop=true;clearTimeout(tm);AU.stop();C.classList.remove('on');if(!S.scenes.fait.includes('cold'))S.scenes.fait.push('cold');sauver();fin()};

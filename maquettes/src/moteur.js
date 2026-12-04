@@ -159,7 +159,7 @@ function calculPic(S,t,ts,o,essai){
  const R=realsDispos(S).find(x=>x.nom===o.clip)||{bonus:0,prix:0};
  const pot=potentielReel(t);
  const a=clamp(Math.pow(clamp((ts.q-30)/55,0,1.2),1.15)*(0.55+0.45*pot)+gauss(S)*.08,0.02,1.25);   // attrait du son
- const fanStreams=S.fans*(1+2.5*a);
+ let fanStreams=S.fans*(1+2.5*a);
  let reach=1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
  reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
  if(t.feat)reach*=1.35;if(o.featx)reach*=1.3;
@@ -173,6 +173,7 @@ function calculPic(S,t,ts,o,essai){
  if(!surprise&&rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
  const r=clamp(.6+.3*Math.pow(clamp(a,0,1),1.4)+(viral?.05:0),.5,.955);
  const k=surprise?.07+rnd(S)*.12:1;
+ reach=Math.max(0,reach||0);fanStreams=Math.max(0,fanStreams||0);
  return {peak:(fanStreams+reach)*k,fan:fanStreams*(k+.1),disc:reach*k,a,viral,v,r:surprise?r*.9:r,pot,surprise}
 }
 
@@ -304,8 +305,9 @@ function rappelProjet(S){const P=S.projet;if(!P)return;const d=P.t-S.t,manque=PR
 function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA(),C=PROJ[P.type];
  const prets=Object.values(S.titres).filter(t=>t.etat==='pret').sort((a,b)=>b.q-a.q).slice(0,P.type==='Album'?14:6);
  if(prets.length<C.min){const m=C.min-prets.length;P.t++;P.reports++;S.buzz=clamp(S.buzz-4,0,100);S.membres.forEach(x=>x.moral=clamp(x.moral-5,0,100));
+  if(P.reports>=6){S.projet=null;S.buzz=clamp(S.buzz-6,0,100);journal(S,P.type+' « '+P.nom+' » annulé : trop de retards.');msg(S,'iDS','Frérot on annule le '+P.type+', ça fait trop de fois qu\'on repousse 😔 Les sons prêts restent, on fera mieux la prochaine fois ⭕️');return}
   msg(S,'iDS','Frérot le '+P.type+' devait sortir et il manque '+m+' son'+(m>1?'s':'')+' 😭 On repousse d\'une semaine, les gens attendent ⭕️');return}
- const hype=1+.04*Math.min(8,S.t-P.annonce)+.06*Math.min(3,P.singles)-.05*P.reports,rv=rivalDu(S,S.t),f=C.f*hype/(1+.06*prets.length);
+ const hype=Math.max(.55,1+.04*Math.min(8,S.t-P.annonce)+.06*Math.min(3,P.singles)-.05*P.reports),rv=rivalDu(S,S.t),f=C.f*hype/(1+.06*prets.length);
  prets.forEach(ts=>{const t=D.titres.find(y=>y.id===ts.id);ts.opts={clip:'Pas de clip',teaser:true,projet:f,clash:rv?rv.poids:0};
   const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rv&&rv.nom,certif:0,projet:P.nom,surprise:p.surprise});S.sorties.push({t:S.t,id:ts.id})});
  S.buzz=clamp(S.buzz+C.buzz,0,100);S.fans=r0(S.fans*(1+C.fans));S.derniereSortie=S.t;S.membres.forEach(x=>x.moral=clamp(x.moral+10,0,100));
