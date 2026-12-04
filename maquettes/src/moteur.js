@@ -73,7 +73,8 @@ const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
 /* ---------- Catalogue disponible : les vrais titres, dans l'ordre réel, avec un peu d'avance possible ---------- */
 /* Sons dispos : les vrais sons de L2B arrivent à leur vraie date (5 mois avant), 6 à la fois ;
    + les sons inédits écrits par le joueur (inventés pour sa partie) */
-function syncInedits(S){const D=DATA().titres;(S.inedits||[]).forEach(t=>{if(!D.some(x=>x.id===t.id))D.push(t)})}
+/* Les sons inédits du joueur : dans la copie du moteur ET dans les données de l'écran (sinon l'écran ne les trouve pas) */
+function syncInedits(S){[DATA().titres,root.L2B_DATA&&root.L2B_DATA.titres].forEach(D=>{if(D)(S.inedits||[]).forEach(t=>{if(!D.some(x=>x.id===t.id))D.push(Object.assign({},t))})})}
 function titresDispos(S){syncInedits(S);const lim=iso(new Date(dateOf(S).getTime()+150*DAY)),libre=t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti';
  const R=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)),vrais=R.filter(t=>S.titres[t.id]).concat(R.filter(t=>!S.titres[t.id]).slice(0,6)),ids=(S.inedits||[]).map(x=>x.id);
  return vrais.concat(DATA().titres.filter(t=>t.inedit&&ids.includes(t.id)&&libre(t)))}
