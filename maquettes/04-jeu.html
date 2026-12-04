@@ -364,6 +364,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 #radio.on{display:block}
 /* le lecteur YouTube est là pour le son seulement : on ne le voit pas */
 #rdPl,#radio iframe{position:fixed!important;left:0;bottom:0;width:200px!important;height:113px!important;opacity:.001;pointer-events:none;z-index:-1}
+#rdPl.arme{left:var(--ax)!important;top:var(--ay)!important;bottom:auto!important;width:var(--aw)!important;height:var(--ah)!important;pointer-events:auto!important;z-index:9999!important}
 #radio.prise{z-index:120;top:calc(env(safe-area-inset-top) + 150px);bottom:auto;left:auto;right:10px}
 #radio.prise .rd-b i{display:none}
 .rd-b{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:12px}
@@ -1730,7 +1731,7 @@ window.AU=AU;
 function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.scenes.fait.includes('intro');
  put('tiBtns',(encours?`<div class="btn" id="tiCont">Continuer<small>${esc(dateLongue())} · ${eu0(S.groupe)} sur le compte</small></div><div class="btn gray" id="tiNew">Nouvelle partie</div>`
   :`<div class="btn" id="tiNew">Commencer</div>`)+`<div id="tiSon">${AU.muet?'🔇 Son coupé':'🔊 Joue avec le son'}</div>`);
- E.classList.add('on');
+ E.classList.add('on');setTimeout(()=>window.armTitre&&armTitre(),50);
  document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',AU.muet?'🔇 Son coupé':'🔊 Joue avec le son')};
  const partir=fn=>{AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
@@ -1927,15 +1928,21 @@ function tutoHub(){if(S.tuto)return;S.tuto=1;sauver();
 window.tutoHub=tutoHub;
 
 /* ---------- Radio L2B : les vrais sons en fond, via le lecteur YouTube officiel (visible, comme l'exigent les conditions YouTube) ---------- */
-const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false;
+const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=null;
+ function placer(){const f=document.getElementById('rdPl');if(!f)return;const b=arme&&document.querySelector(arme.sel);
+  if(!b||!b.offsetParent){f.classList.remove('arme');return}const r=b.getBoundingClientRect();
+  [['--ax',r.left],['--ay',r.top],['--aw',r.width],['--ah',r.height]].forEach(([k,v])=>f.style.setProperty(k,v+'px'));f.classList.add('arme')}
+ setInterval(()=>{if(arme)placer()},200);
+ /* toucher reçu par le lecteur (la page perd le focus) mais YouTube ne démarre pas : on lance quand même l'action */
+ addEventListener('blur',()=>{if(!arme)return;const a=arme;setTimeout(()=>{if(arme===a){arme=null;placer();a.onPlay()}},1500)});
  const ids=()=>{const L=DD.titres.filter(t=>t.artiste==='L2B'&&t.vues).sort((a,b)=>b.vues-a.vues).slice(0,30).map(t=>t.id);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
  const el=document.createElement('div');el.id='radio';const pl=document.createElement('div');pl.id='rdPl';document.body.appendChild(pl);el.innerHTML='<div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
  const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
  const maj=()=>{el.classList.toggle('on',veut&&!ferme);pill.classList.toggle('on',ferme&&!!yt)};
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
-  events:{onReady:()=>{pret=true;yt.setVolume(55);if(veut&&!pause&&!AU.muet)jouer()},
-   onStateChange:e=>{if(e.data===1)titre();if(e.data===0)yt.nextVideo()},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
+  events:{onReady:()=>{pret=true;yt.setVolume(55);window.armTitre&&armTitre();if(veut&&!pause&&!AU.muet)jouer()},
+   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0)yt.nextVideo()},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
  let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo()}catch(e){}},arret=()=>{if(pret)try{yt.pauseVideo()}catch(e){}};
  document.getElementById('rdN').onclick=e=>{e.stopPropagation();if(pret){yt.nextVideo()}};
@@ -1944,11 +1951,25 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false;
  return {demarrer(){veut=true;maj();jouer()},
   suspendre(){pause++;arret()},reprendre(){pause=Math.max(0,pause-1);if(!pause)jouer()},
   /* joue LE son du joueur (studio, nuit de sortie) ; cb(true) dès que ça joue, cb(false) si YouTube ne répond pas */
-  lire(id,debut,cb){if(!pret||AU.muet||!id){cb&&cb(false);return}el.classList.add('prise','on');try{yt.loadVideoById({videoId:id,startSeconds:debut||0});yt.setVolume(90)}catch(e){cb&&cb(false);return}
+  /* iPhone : un son ne peut démarrer que si on touche le lecteur lui-même → on le pose, invisible, sur le bouton */
+  armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet)return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else yt.cueVideoById({videoId:id,startSeconds:debut||0})}catch(e){}placer();return true},
+  desarmer(){if(!arme)return;arme=null;placer();charge=false;jouer()},
+  lire(id,debut,cb){if(!pret||AU.muet||!id){cb&&cb(false);return}el.classList.add('prise','on');
+   let deja=false;try{deja=yt.getVideoData().video_id===id&&yt.getPlayerState()===1}catch(e){}
+   if(deja){try{yt.setVolume(90)}catch(e){}cb&&cb(true);return}
+   try{yt.loadVideoById({videoId:id,startSeconds:debut||0});yt.setVolume(90)}catch(e){cb&&cb(false);return}
    const t0=Date.now(),poll=()=>{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st===1){cb&&cb(true);return}if(Date.now()-t0>4500){cb&&cb(false);return}setTimeout(poll,120)};poll()},
   finLire(){el.classList.remove('prise');arret();charge=false;try{yt.setVolume(55)}catch(e){}maj()},
   son(){AU.muet?arret():jouer()},etat(){try{return [pret?yt.getPlayerState():-9,pause,veut,ferme,AU.muet].join(',')}catch(e){return 'err '+e.message}}}})();
 window.RADIO=RADIO;
+
+/* Armement du lecteur sur les boutons qui lancent du son */
+function armTitre(){const T=document.getElementById('titre');if(!T||!T.classList.contains('on'))return;const b=document.getElementById('tiCont')||(!document.getElementById('tiCont')&&document.getElementById('tiNew'));
+ if(b)RADIO.armer('#'+b.id,null,0,()=>{b.click()},true)}
+window.armTitre=armTitre;
+(function(){const _rs=window.renderStudio;window.renderStudio=renderStudio=function(){_rs.apply(this,arguments);
+  const go=document.getElementById('stuGo');if(go&&ST.titre&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
+ const _fs=window.fermerStudio;window.fermerStudio=fermerStudio=function(){RADIO.desarmer();return _fs.apply(this,arguments)}})();
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});
