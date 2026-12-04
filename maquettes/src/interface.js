@@ -4,7 +4,7 @@ const CLE='l2b-manager-partie-1';
 let S=null;
 function sauver(){try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}}
 function charger(){try{const j=localStorage.getItem(CLE);if(j){const s=JSON.parse(j);if(s&&s.v===1)return s}}catch(e){}return null}
-S=charger()||M.nouvellePartie((Math.random()*2**31)|0);sauver();
+S=charger()||M.nouvellePartie((Math.random()*2**31)|0);M.syncInedits(S);sauver();
 
 /* ---------- Formats ---------- */
 const nf=n=>Math.round(n).toLocaleString('fr-FR');
@@ -30,7 +30,7 @@ const APPNOTIF={messages:['messages','msglist'],streams:['distrib','streams'],ag
 function renderLock(){
  put('lkDate',dateLongue());
  const N=S.notifs.slice(-4).reverse();
- put('lkNotifs',N.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages;return `<div class="notif" data-go="${n.go||a[1]}">${icon(a[0],38)}<div class="tx"><div class="hd">${esc(n.titre)} <span>${n===N[0]?'maintenant':'cette semaine'}</span></div><p>${esc(n.texte)}</p></div></div>`}).join('')+(S.notifs.length>4?`<div class="notif-more">+${S.notifs.length-4} autres notifications</div>`:''));
+ put('lkNotifs',N.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages;return `<div class="notif" data-go="${n.go||a[1]}">${icon(a[0],38)}<div class="tx"><div class="hd">${esc(n.titre)} <span>${n===N[0]?'maintenant':'cette semaine'}</span></div><p>${esc(n.texte)}</p></div></div>`}).join('')+`<div class="notif-more" data-go="notifs">${S.notifs.length>4?'+'+(S.notifs.length-4)+' autres · ':''}Voir l\'historique ›</div>`);
 }
 /* ---------- Accueil ---------- */
 function prochain(){const p=S.sorties.find(x=>x.t===S.t);if(p)return ['Vendredi','Sortie de '+T(p.id).titre];
@@ -76,7 +76,7 @@ function renderStudio(){
  const nivB=b=>b.bonus<0?'basique':b.bonus<4?'correcte':b.bonus<9?'pro':'très haut niveau';
  document.getElementById('stuBg').style.backgroundImage=`url(${PHOTO[st.nom]||'{{studio-console}}'})`;
  put('stuPlace',esc(st.nom.replace(' (micro USB)',''))+' · '+(st.prix_h?st.prix_h+' €/h'+(st.estime?' (estimé)':'')+' · '+h+' h par journée':'gratuit'));put('stuTitle',ST.titre?esc(T(ST.titre).titre):'Aucun son à enregistrer');
- if(!ST.titre){put('stuSheet','<p class="vide">Tous les sons du moment sont sortis ou programmés. De nouveaux sons arrivent avec le temps.</p>');return}
+  if(!ST.titre){put('stuSheet','<p class="vide">Tous les vrais sons du moment sont sortis ou programmés. Les prochains arrivent à leur vraie date.</p>'+blocEcrire());return}
  const q=ts?ts.q:0,niv=q<35?['Maquette','#ff453a']:q<50?['Brouillon','#ff9f0a']:q<65?['Propre','#ffd60a']:q<78?['Fort','#30d158']:['Tube en puissance','#0a84ff'];
  const jours=S.semaine.creneaux,autres=dispo.filter(t=>t.id!==ST.titre);
  put('stuSheet',`
@@ -93,9 +93,12 @@ function renderStudio(){
   <div class="card" style="margin-top:10px;font-size:13px;padding:10px 12px"><div class="li" style="padding:0"><span>Séance de ${h} h${st.prix_h?' ('+st.prix_h+' €/h × '+h+')':''}</span><span>${prixJour?eu0(prixJour):'gratuit'}</span></div>${prixBeat?`<div class="li" style="padding:4px 0 0"><span>Prod ${esc(bm.nom)}</span><span>${eu0(prixBeat)}</span></div>`:''}<div class="li" style="padding:4px 0 0;font-weight:700;color:#fff"><span>Total</span><span>${prix?eu0(prix):'gratuit'}</span></div><div class="mut" style="font-size:11.5px;margin-top:4px">Une journée de studio = une séance de ${h} h minimum, comme dans les vrais studios.</div></div>
   ${jours<1?`<div class="btn gray" id="stuNoDay" style="margin-top:8px;opacity:.6">Plus de jour libre cette semaine</div><div class="quick" id="stuWhy">Pourquoi ?</div>`+(ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div>`:''):ts&&ts.etat==='pret'?`<div class="btn" id="stuRel" style="margin-top:8px">Il est prêt : le sortir ›</div><div class="btn gray" id="stuGo" style="margin-top:8px">🎚 Peaufiner le son · 1 jour · ${prix?eu0(prix):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`
    :`<div class="btn" id="stuGo" style="margin-top:8px">🎙 Lancer la prise · 1 jour · ${prix?eu0(prix):'gratuit'}</div><div class="quick" id="stuQuick">Prise rapide, sans mini-jeu</div>`}
-  ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
+  ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(t.inedit?' ✎':'')+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
+  ${blocEcrire()}
   <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prix des prods : estimations de marché.</p>`);
 }
+/* Écrire un son inédit (titre au choix, inventé pour la partie) */
+function blocEcrire(){return `<div class="lbl">Écrire un nouveau son</div><div class="card"><div class="mut" style="font-size:13px">Les vrais sons de L2B arrivent à leur vraie date. En attendant, le groupe peut écrire ses propres sons (inventés pour ta partie).</div><input id="nsNom" class="prj-in" maxlength="40" placeholder="Nom du son"><div class="btn gray" id="nsGo" style="margin-top:8px">✎ Écrire ce son</div></div>`}
 function studioAction(perf){const deja=S.titres[ST.titre],r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:1,perf});
  if(!r.ok){wtoast(esc(r.msg));return}sauver();wtoast(`${deja&&deja.seances>1?'Son retravaillé':'Son enregistré'} · ${r.cout?'−'+eu0(r.cout):'gratuit'}`);renderStudio();majMonde();window.apresStudio&&apresStudio();
  const sh=document.querySelector('#wStudio .sheet');if(sh)sh.scrollTop=0}
@@ -199,6 +202,7 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
+ S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
  S.dernierVerdict={t:S.t,v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}
@@ -255,13 +259,17 @@ function renderAgenda(){const vac=M.enVacances(S);
   <div class="lbl">Le groupe</div><div class="card">${S.membres.map(m=>`<div class="memrow">${av(m.id)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${m.id}</b><small class="mut">niveau ${Math.round(m.niveau)}</small></div><small class="mut">Énergie ${Math.round(m.energie)} %</small>${bar(m.energie,m.energie<30?'#ff453a':'#30d158')}<small class="mut">Moral ${Math.round(m.moral)} %</small>${bar(m.moral,'#0a84ff')}</div></div>`).join('')}</div>
   <div class="btn" id="agRepos">Semaine off : tout le monde se repose</div>
   <p class="src">Vacances scolaires officielles de l'académie de Créteil (data.education.gouv.fr).</p>`)}
+/* ---------- Historique des notifications ---------- */
+function renderNotifs(){const H=(S.notifHist||[]).slice().reverse();let sem=null;
+ put('nfBody',navb('home','Notifications')+(H.length?H.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages,w=n.t!==sem?(sem=n.t,`<div class="lbl">${n.t===S.t?'Cette semaine':'Semaine du '+esc(M.libSemaine(S,n.t))}</div>`):'';
+  return w+`<div class="notif nf-h" data-go="${n.go||a[1]}">${icon(a[0],34)}<div class="tx"><div class="hd">${esc(n.titre)}</div><p>${esc(n.texte)}</p></div></div>`}).join(''):'<p class="vide">Aucune notification pour l\'instant.</p>'))}
 /* ---------- Journal (Photos) ---------- */
 function renderPhotos(){const O=window.OBJC?OBJC():[],n=O.filter(o=>o[1]).length,suiv=O.find(o=>!o[1]);put('phBody',navb('home','Journal')+`<h2 class="h2">Number one partout</h2><div class="card"><div class="li" style="padding-top:0"><span style="color:#fff">Objectifs de carrière</span><span>${n} / ${O.length}</span></div>${bar(n/Math.max(1,O.length)*100,'#ffd60a')}${suiv?`<div class="mut" style="font-size:13px;margin:6px 0 4px">Prochain : <b style="color:#fff">${esc(suiv[0])}</b></div>`:''}${O.map(o=>`<div class="obc${o[1]?' ok':''}">${o[1]?'✓':'○'} ${esc(o[0])}</div>`).join('')}<div class="mut" style="font-size:12.5px;margin-top:6px">Tout coché = number one partout. Là, tu pourras partir à la retraite en légendes.</div></div><h2 class="h2">Ta carrière</h2>`+S.journal.slice().reverse().map(j=>`<div class="jr"><small>${M.libSemaine(S,j.t)}${j.reel?' · <span class="reel">✓ fait réel</span>':''}</small><div>${esc(j.texte)}</div></div>`).join(''))}
 /* ---------- YouTube ---------- */
 let YTP=null;
 function renderYt(){const L=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie);
  put('ytBody',navb('home','L2B · chaîne',nf(S.yt)+' abonnés')+`<div id="ytPlayer" class="yt-player">${YTP?`<iframe src="https://www.youtube-nocookie.com/embed/${YTP}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`:'<div class="pl"><b>Touche un clip pour voir le vrai clip de L2B</b></div>'}</div>`+
- (L.map(t=>{const d=T(t.id),sc=sansClip(d.id);return `<div class="yt-it" data-yt="${sc?'':d.id}"><div class="th" style="background-image:url(${poch(d.id)})"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>${sc?'Audio seulement : tu n\'as pas fait de clip':'Vraies vues : '+kfmt(d.vues)+(d.real?' · Réal. '+esc(d.real):'')}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
+ (L.map(t=>{const d=T(t.id),sc=sansClip(d.id);return `<div class="yt-it" data-yt="${sc?'':d.id}"><div class="th" style="background-image:url(${poch(d.id)})"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>${d.inedit?'Son inédit de ta partie : pas de vraie vidéo':sc?'Audio seulement : tu n\'as pas fait de clip':'Vraies vues : '+kfmt(d.vues)+(d.real?' · Réal. '+esc(d.real):'')}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
 /* ---------- Réglages ---------- */
 function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="card"><div class="li"><span style="color:#fff">Partie</span><span>${esc(semLabel())}</span></div><div class="li"><span style="color:#fff">Sauvegarde</span><span>automatique</span></div></div>
  <div class="btn gray" id="rgNew" style="color:#ff453a">Nouvelle partie</div>
@@ -269,7 +277,7 @@ function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="car
 
 /* ---------- Rendu à l'ouverture d'un écran ---------- */
 const RENDUS={'pf-spotify':()=>renderPF('spotify'),'pf-apple':()=>renderPF('apple'),'pf-deezer':()=>renderPF('deezer'),'pf-amazon':()=>renderPF('amazon'),'pf-ytmusic':()=>renderPF('ytmusic'),'pf-ytstudio':renderYtStudio,lock:renderLock,home:renderHome,msglist:renderMsglist,chat:renderChat,studio:renderStudio,release:renderRelease,streams:renderStreams,bilan:renderBilan,
- insta:()=>renderReseau('insta'),tiktok:()=>renderReseau('tiktok'),snap:()=>renderReseau('snap'),bank:renderBank,contract:renderContract,concert:renderConcert,agenda:renderAgenda,photos:renderPhotos,yt:renderYt,reglages:renderReglages};
+ insta:()=>renderReseau('insta'),tiktok:()=>renderReseau('tiktok'),snap:()=>renderReseau('snap'),bank:renderBank,contract:renderContract,concert:renderConcert,agenda:renderAgenda,photos:renderPhotos,notifs:renderNotifs,yt:renderYt,reglages:renderReglages};
 window.RENDER=id=>{const f=RENDUS[id];if(f)f()};
 function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome();window.majMonde&&majMonde()}
 
@@ -289,6 +297,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#stuGo'))return window.lancerPrise?lancerPrise():studioAction();
  if(e.target.closest('#stuQuick'))return studioAction();
  if(e.target.closest('#stuRel'))return ouvrirTel('release');
+ if(e.target.closest('#nsGo')){const i=document.getElementById('nsNom'),r=M.ecrireSon(S,i&&i.value);(window.wtoast||toast)(esc(r.msg));if(r.ok){ST.titre=r.id;sauver();renderStudio()}return}
  if(e.target.closest('#prjGo')){const i=document.getElementById('prjNom'),r=M.annoncerProjet(S,{type:PJ.type,semaines:PJ.sem,nom:i&&i.value});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
  if(e.target.closest('#prjRep')){const r=M.repousserProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}

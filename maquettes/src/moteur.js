@@ -59,16 +59,26 @@ function nouvellePartie(seed){
 }
 
 /* ---------- Outils ---------- */
-function msg(S,de,texte,extra){const m=Object.assign({t:S.t,de,texte,lu:false},extra||{});S.inbox.push(m);S.notifs.push({app:'messages',titre:de,texte});return m}
-function notif(S,app,titre,texte){S.notifs.push({app,titre,texte})}
+/* Historique : toutes les notifications restent consultables (appli Notifications) */
+function garder(S,n){S.notifHist=(S.notifHist||[]).concat(Object.assign({t:S.t},n)).slice(-300)}
+function msg(S,de,texte,extra){const m=Object.assign({t:S.t,de,texte,lu:false},extra||{});S.inbox.push(m);S.notifs.push({app:'messages',titre:de,texte});garder(S,{app:'messages',titre:de,texte});return m}
+function notif(S,app,titre,texte){S.notifs.push({app,titre,texte});garder(S,{app,titre,texte})}
 function journal(S,texte,reel){S.journal.push({t:S.t,texte,reel:!!reel})}
 function payer(S,compte,lib,montant){montant=eur(montant);if(!montant)return true;S[compte]=eur(S[compte]+montant);S.ledger.push({t:S.t,compte,lib,montant});return true}
 function membresQui(S,ids){return S.membres.filter(m=>!ids||ids.includes(m.id))}
 const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
 
 /* ---------- Catalogue disponible : les vrais titres, dans l'ordre réel, avec un peu d'avance possible ---------- */
-function titresDispos(S){const lim=iso(new Date(dateOf(S).getTime()+150*DAY));
- return DATA().titres.filter(t=>t.date<=lim&&(!S.titres[t.id]||S.titres[t.id].etat!=='sorti')).slice(0,4)}
+/* Sons dispos : les vrais sons de L2B arrivent à leur vraie date (5 mois avant), 6 à la fois ;
+   + les sons inédits écrits par le joueur (inventés pour sa partie) */
+function syncInedits(S){const D=DATA().titres;(S.inedits||[]).forEach(t=>{if(!D.some(x=>x.id===t.id))D.push(t)})}
+function titresDispos(S){syncInedits(S);const lim=iso(new Date(dateOf(S).getTime()+150*DAY)),libre=t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti';
+ const vrais=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)).slice(0,6),ids=(S.inedits||[]).map(x=>x.id);
+ return vrais.concat(DATA().titres.filter(t=>t.inedit&&ids.includes(t.id)&&libre(t)))}
+function ecrireSon(S,nom){nom=String(nom||'').trim().replace(/\s+/g,' ').slice(0,40);if(!nom)return {ok:false,msg:'Donne un nom au son.'};
+ const enCours=(S.inedits||[]).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti').length;if(enCours>=4)return {ok:false,msg:'Déjà 4 sons inédits en cours. Sors-en avant d\'en écrire d\'autres.'};
+ const n=(S.inedits||[]).length+1,t={id:'ined'+n+'-'+(S.rng>>>0).toString(36).slice(0,5),titre:nom,date:iso(dateOf(S)),type:'inedit',artiste:'L2B',feat:'',vues:9e5+rnd(S)*2e6,inedit:true};
+ S.inedits=(S.inedits||[]).concat(t);syncInedits(S);return {ok:true,msg:'« '+nom+' » est écrit. Il est prêt à être enregistré.',id:t.id}}
 function potentielReel(t){/* les vrais succès ont un plafond plus haut : log des vraies vues YouTube */
  const v=Math.max(2e5,t.vues||2e5);return clamp((Math.log10(v)-5.3)/(7.7-5.3),0,1)}
 const CHAMBRE={palier:0,nom:'Chambre de D2 (micro USB)',adresse:'Bois-l\'Abbé, Champigny',prix_h:0,heures_min:3,note:'Gratuit, mais ça s\'entend (inventé)'};
@@ -160,7 +170,7 @@ function sortir(S,opts){
  if(opts.promo)payer(S,'groupe','Promo réseaux · '+t.titre,-opts.promo);
  ts.etat='programme';ts.opts=Object.assign({},opts);
  S.sorties.push({t:S.t,id:t.id});
- return {ok:true,msg:'Sortie programmée vendredi '+libSemaine(S).replace(/^\d+ /,'')+' à minuit.'};
+ return {ok:true,msg:'Sortie programmée '+venTxt(S,S.t)+' à minuit.'};
 }
 
 /* Ce qu'on peut poster : chaque idée a son effet et ses conditions */
@@ -353,7 +363,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -496,6 +496,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .hs-h{float:right;text-transform:none;letter-spacing:0;color:#0a84ff;font-weight:600}
 @media (hover:hover) and (pointer:fine){.hs-h{display:none}.hs{overflow:visible;margin:0;padding:0;-webkit-mask-image:none;mask-image:none}.hs .chips{flex-wrap:wrap;width:auto;padding:0}}
 .obc{font-size:14px;padding:3px 0;color:#8e8e93}.obc.ok{color:#30d158}
+.nf-h{position:static;margin:6px 0;background:#1c1c1e}.nf-h .tx p{color:#c7c7cc}.notif-more[data-go]{cursor:pointer;text-decoration:underline}
 </style>
 <body>
 <!--DONNEES--><!--MOTEUR-->
@@ -567,6 +568,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 <section class="scr" id="concert"><div class="pad" id="ccBody"></div></section>
 <section class="scr" id="agenda"><div class="pad" id="agBody"></div></section>
 <section class="scr" id="photos"><div class="pad" id="phBody"></div></section>
+<section class="scr" id="notifs"><div class="pad" id="nfBody"></div></section>
 <section class="scr" id="yt"><div class="pad" id="ytBody"></div></section>
 <section class="scr" id="reglages"><div class="pad" id="rgBody"></div></section>
 <section class="scr" id="pf-spotify"><div id="pfspotifyBody"></div></section>
@@ -606,6 +608,7 @@ const ICONS={
  billet:u=>[lin(u,'#b46cff','#6a2bd9'),`<path d="M3.5 7.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2.3a2.2 2.2 0 0 0 0 4.4v2.3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2.3a2.2 2.2 0 0 0 0-4.4z" fill="#fff"/><path d="M15 7v10" stroke="#8a4cf0" stroke-width="1" stroke-dasharray="1.2 1.2"/><path d="M6.5 10.5h5.5M6.5 13.5h4" stroke="#8a4cf0" stroke-width="1.3" stroke-linecap="round"/>`],
  contrats:u=>[lin(u,'#3b9bff','#0a5fd6'),`<path d="M7 3.5h7.2l3.8 3.8v13.2H7z" fill="#fff"/><path d="M14.2 3.5v3.8H18" fill="#cfe3ff"/><path d="M9.2 11h6.6M9.2 13.4h6.6M9.2 15.8h4" stroke="#0a5fd6" stroke-width="1.1" stroke-linecap="round"/>`],
  photos:u=>[lin(u,'#ffffff','#f6f6f6'),`<g transform="translate(12 12)" style="mix-blend-mode:multiply">${['#fdbb2d','#f97c2b','#f5455c','#c74fc7','#7a62f3','#3aa0f5','#2fd0a5','#9bd84a'].map((c,i)=>`<ellipse cx="0" cy="-4.6" rx="2.6" ry="4.6" fill="${c}" opacity=".88" transform="rotate(${i*45})"/>`).join('')}</g>`],
+ notifs:u=>[lin(u,'#ff5a5f','#d70015'),'<path d="M12 4.6c-2.9 0-4.9 2.2-4.9 5v3.6l-1.6 2.3h13l-1.6-2.3V9.6c0-2.8-2-5-4.9-5z" fill="#fff"/><circle cx="12" cy="17.6" r="1.7" fill="#fff"/>'],
  reglages:u=>[lin(u,'#a7a7ad','#5c5c63'),`<path d="${gearPath(12,12,12,7.6,9.2,.17,.11)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="6.6" fill="#8e8e93"/><path d="${gearPath(12,12,8,3.6,5.2,.22,.15)}" fill="#3a3a3e"/><circle cx="12" cy="12" r="2" fill="#8e8e93"/>`],
  spotify:u=>[lin(u,'#000','#000'),`<circle cx="12" cy="12" r="9.5" fill="#1ed760"/><path d="M7 9.4c3.2-1 7-.6 9.8 1M7.6 12.4c2.6-.8 5.8-.5 8 .9M8.2 15.2c2.1-.6 4.5-.4 6.3.7" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>`],
  deezer:u=>[lin(u,'#a238ff','#7b1fe0'),`<g fill="#fff">${[[5,15],[9,15],[13,15],[17,15],[9,12.5],[13,12.5],[17,12.5],[13,10],[17,10],[17,7.5]].map(([x,y])=>`<rect x="${x-1.6}" y="${y}" width="3.2" height="1.6" rx=".4"/>`).join('')}</g>`],
@@ -617,7 +620,7 @@ ICONS.amazon=u=>[lin(u,'#2fd5f0','#1173ff'),'<path d="M7 9.6l5 2.4 5-2.4M12 12v5
 ICONS.ytmusic=u=>[lin(u,'#ff2d2d','#d50000'),'<circle cx="12" cy="12" r="6.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.3 9.4v5.2l4.4-2.6z" fill="#fff"/>'];
 ICONS.distrib=u=>[lin(u,'#5b5bf7','#2d1fa8'),'<path d="M12 4.5v9M8.2 8.3L12 4.5l3.8 3.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5v2.6c0 .8.6 1.4 1.4 1.4h11.2c.8 0 1.4-.6 1.4-1.4v-2.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>'];
 ICONS.ytstudio=u=>[lin(u,'#ffffff','#f1f1f1'),'<path d="M12 4.2l1.3 2.2 2.5-.4.4 2.5 2.2 1.3-1.1 2.2 1.1 2.2-2.2 1.3-.4 2.5-2.5-.4L12 19.8l-1.3-2.2-2.5.4-.4-2.5-2.2-1.3 1.1-2.2-1.1-2.2 2.2-1.3.4-2.5 2.5.4z" fill="#ff0033"/><path d="M10.6 9.6v4.8l4-2.4z" fill="#fff"/>'];
-const APPS=[['insta','Instagram','insta',0],['tiktok','TikTok','tiktok',0],['youtube','YouTube','yt',0],['snap','Snapchat','snap',0],['billet','Billetterie','concert',0],['contrats','Contrats','contract',0],['agenda','Agenda','agenda',0],['photos','Journal','photos',0],['reglages','Réglages','reglages',0]];
+const APPS=[['insta','Instagram','insta',0],['tiktok','TikTok','tiktok',0],['youtube','YouTube','yt',0],['snap','Snapchat','snap',0],['billet','Billetterie','concert',0],['contrats','Contrats','contract',0],['agenda','Agenda','agenda',0],['photos','Journal','photos',0],['notifs','Notifications','notifs',0],['reglages','Réglages','reglages',0]];
 const app=([k,n,go,b],lab=true)=>`<div class="app" data-go="${go}" data-ick="${k}">${icon(k,60)}${b?`<div class="badge">${b}</div>`:''}${lab?`<span>${n}</span>`:''}</div>`;
 document.getElementById('grid').innerHTML=APPS.map(a=>app(a)).join('');
 const sb='<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.4-1.6a8.8 8.8 0 0 0-12 0zM.6 3.4a10.8 10.8 0 0 1 14.8 0L16.6 2A12.8 12.8 0 0 0-.6 2z" fill="#fff"/></svg><div class="bat"><i></i></div>';
@@ -765,7 +768,7 @@ function track(e0,onMove,onEnd){const k=SCALE(),x0=e0.clientX,y0=e0.clientY;let 
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 
 /* Écran verrouillé : glisser vers le haut */
-scr('lock').addEventListener('pointerdown',e=>{if(busy||cur!=='lock'||e.target.closest('.notif'))return;if(lockHop.s){lockHop.s.stop();lockHop.s=null}
+scr('lock').addEventListener('pointerdown',e=>{if(busy||cur!=='lock'||e.target.closest('.notif,.notif-more'))return;if(lockHop.s){lockHop.s.stop();lockHop.s=null}
  const lk=scr('lock'),h=H();let shown=false;
  track(e,(dx,dy)=>{if(!shown){show('home',1);lk.style.zIndex=30;flyPrep();shown=true}const y=Math.min(0,dy);lk.style.transform=`translateY(${y}px)`;flyIcons(-y/h)},
   (moved,dx,dy,vx,vy)=>{if(!moved){unlockTo(0,0);return}const p=clamp(-dy/h,0,1);
@@ -792,7 +795,7 @@ SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 /*POCHETTES*/
 /* poch() s'utilise dans url(...) : la HD (fichier en ligne) passe devant, l'image intégrée reste dessous si elle manque */
-const sansClip=id=>{try{const x=S&&S.titres[id];return !!(x&&x.opts&&x.opts.clip==='Pas de clip')}catch(e){return false}};
+const sansClip=id=>{if(/^ined/.test(id))return true;try{const x=S&&S.titres[id];return !!(x&&x.opts&&x.opts.clip==='Pas de clip')}catch(e){return false}};
 const COVA={};function coverAudio(id){if(COVA[id])return COVA[id];const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d'),h=[...id].reduce((a,ch)=>a+ch.charCodeAt(0),0);
  const gr=g.createLinearGradient(0,0,640,360);gr.addColorStop(0,`hsl(${h%360},55%,22%)`);gr.addColorStop(1,`hsl(${(h*7)%360},60%,8%)`);g.fillStyle=gr;g.fillRect(0,0,640,360);
  g.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<5;i++){g.beginPath();g.arc(470,180,40+i*34,0,7);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,'+(.14-i*.02)+')';g.stroke()}
