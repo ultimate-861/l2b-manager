@@ -279,7 +279,7 @@ function OBJC(){const T=Object.values(S.titres),C=S.concerts.filter(c=>c.etat===
 window.OBJC=OBJC;
 function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),dia=T.filter(t=>t.certif>=3).length;
  carteChap('Number one','Partout.','Trois singles de diamant, deux albums, le Stade de France rempli, '+nf(S.fans)+' fans. Du 94 à toute la France.',()=>{
-  ouvrirScene('{{salle-zenith}}','Le sommet','',false);
+  ouvrirScene('{{reel/l2b/l2b-accor-public}}','Le sommet','Photo réelle : le public de L2B à l\'Accor Arena, mars 2026 (Le Parisien)',false);
   dialogue([['KLN','Frérot… on l\'a fait. Number one partout 🐐'],['iDS','Je suis dynamique ⭕️ On est tous dynamiques.'],['D2','Bois-l\'Abbé c\'est le noyau. On a level up jusqu\'en haut ⏳'],['','Il reste une seule décision. Elle est à toi.']],
    ()=>choix([{t:'Prendre la retraite, en légendes',o:1},{t:'Continuer encore',o:0}],c=>{
     if(!c.o){fermerScene();return wtoast('Vous continuez. La carrière ne s\'arrête pas là.',3200)}

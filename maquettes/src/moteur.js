@@ -84,7 +84,9 @@ function potentielReel(t){/* les vrais succès ont un plafond plus haut : log de
 const CHAMBRE={palier:0,nom:'Chambre de D2 (micro USB)',adresse:'Bois-l\'Abbé, Champigny',prix_h:0,heures_min:3,note:'Gratuit, mais ça s\'entend (inventé)'};
 const PRIX_ESTIME={'Desmarest Studios':90,'Studio Guillaume Tell':160};  // tarifs non publics : estimations
 function tousStudios(){return DATA().studios.map(s=>s.prix_h?s:Object.assign({},s,{prix_h:PRIX_ESTIME[s.nom]||100,heures_min:3,estime:true}))}
-function studiosDispos(S){return [CHAMBRE].concat(tousStudios().filter(s=>s.palier<=S.palierStudio))}
+/* La chambre de D2 : seulement au début (ou si la caisse est vide). Une fois que le groupe a percé, on enregistre en vrai studio. */
+function chambreOk(S){return (S.palierStudio<2&&!S.contrat&&(S.fans||0)<20000)||S.groupe<135}
+function studiosDispos(S){const L=tousStudios().filter(s=>s.palier<=S.palierStudio);return chambreOk(S)?[CHAMBRE].concat(L):L}
 /* Paliers de studio : conditions du tableau des studios */
 function majPalier(S){const T=Object.values(S.titres),av=S.palierStudio;
  if(T.some(t=>(t.yt||0)>=1e5))S.palierStudio=Math.max(S.palierStudio,2);
@@ -407,6 +409,6 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
 }
 
 const API={defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
- titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
+ titresDispos,studiosDispos,chambreOk,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

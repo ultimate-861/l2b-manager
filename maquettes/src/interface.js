@@ -15,6 +15,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const T=id=>DD.titres.find(t=>t.id===id);
 const MEM={KLN:'#e11d48',iDS:'#2563eb',D2:'#d97706'};
 const av=(id,sz)=>`<div class="av" style="background:${MEM[id]||'#4b5563'};${sz?`width:${sz}px;height:${sz}px;font-size:${sz*.33}px`:''}">${esc(id.length>4?id.split(/[ ·]/)[0].slice(0,3).toUpperCase():id)}</div>`;
+/* Vraies photos de L2B sur scène (sources dans photos/reel/credits.csv) */
+const LIVE={
+ arena:[['{{reel/l2b/l2b-accor-scene}}','Photo réelle : L2B sur scène à l\'Accor Arena, mars 2026 (Le Parisien)'],['{{reel/l2b/l2b-accor-public}}','Photo réelle : le public de L2B à l\'Accor Arena, mars 2026 (Le Parisien)']],
+ zenith:[['{{reel/l2b/l2b-zenith-scene}}','Photo réelle : L2B au Zénith de Paris, 28 nov. 2025 (vidéo de fan, YouTube)'],['{{reel/l2b/l2b-zenith-final}}','Photo réelle : le final de L2B au Zénith, 28 nov. 2025 (vidéo de fan, YouTube)']],
+ plein_air:[['{{reel/l2b/l2b-01-hd}}','Photo réelle : L2B au Beauregard 2026 (Wikimedia Commons, CC BY-SA)'],['{{reel/l2b/l2b-ardentes}}','Photo réelle : L2B en live aux Ardentes 2026 (YouTube)']],
+ club:[['{{reel/l2b/l2b-flammes}}','Photo réelle : L2B en live aux Flammes 2025 (YouTube)'],['{{reel/l2b/l2b-ardentes}}','Photo réelle : L2B en live aux Ardentes 2026 (YouTube)'],['{{reel/l2b/l2b-micros}}','Photo réelle : L2B, visuel du concert à La Place (Les Halles)']]};
+function photoLive(salle,jauge,k){const g=/Stade/.test(salle)?'plein_air':/Accor|Plenitude|Défense/.test(salle)||jauge>=12000?'arena':/Zénith|Olympia|Bataclan/.test(salle)||jauge>=1800?'zenith':'club',L=LIVE[g];return L[Math.abs(k|0)%L.length]}
+window.photoLive=photoLive;
 const PHOTO={'Studio LaChambre':'{{studio-lachambre}}','Desmarest Studios':'{{studio-desmarest}}','Studio Guillaume Tell':'{{studio-guillaume-tell}}','Chambre de D2 (micro USB)':'{{studio-micro}}'};
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function dateLongue(){const d=M.dateOf(S);return JOURS[d.getUTCDay()]+' '+d.getUTCDate()+' '+MOISL[d.getUTCMonth()]}
@@ -240,7 +248,7 @@ function prixRef(sa){return sa.jauge<500?15:sa.jauge<2000?28:sa.jauge<8000?42:62
 function renderConcert(){const sal=DD.salles;if(!CC.salle)CC.salle=sal[0].nom;const sa=sal.find(s=>s.nom===CC.salle);if(!CC.prix||CC.prix._s!==sa.nom)CC.prix={v:prixRef(sa),_s:sa.nom};
  const d=Math.min(sa.jauge,M.demande(S,sa,CC.prix.v)),plan=S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').sort((a,b)=>a.t-b.t),fait=S.concerts.filter(c=>c.etat==='fait').slice(-6).reverse();
  put('ccBody',navb('home','Billetterie')+(plan.length?'<div class="lbl">À venir</div>'+plan.map(c=>`<div class="card"><div style="display:flex;justify-content:space-between"><b>${esc(c.salle.split(' (')[0])}</b><span class="mut">${M.libSemaine(S,c.t)}</span></div>${c.etat==='invite'?`<div class="mut" style="font-size:13px">${c.premiere?'Première partie de '+esc(c.premiere):'Invitation'} · cachet ${eu0(c.cachet)}</div>`:`${bar(c.vendus/c.jauge*100,'#a855f7')}<div class="mut" style="font-size:13px">${nf(c.vendus)} / ${nf(c.jauge)} billets · ${c.prix} €</div>`}</div>`).join(''):'')+
- `<div class="lbl">Organiser une date</div><div class="card">${chips('salle',sal.map(s=>[s.nom,esc(s.nom.split(' (')[0])+` <small>${nf(s.jauge)}</small>`]),CC.salle)}
+ (()=>{const lv=photoLive(sa.nom,sa.jauge,0);return `<div class="cc-ph" style="background-image:url(${lv[0]})"><small>${esc(lv[1])}</small></div>`})()+`<div class="lbl">Organiser une date</div><div class="card">${chips('salle',sal.map(s=>[s.nom,esc(s.nom.split(' (')[0])+` <small>${nf(s.jauge)}</small>`]),CC.salle)}
   <div class="li"><span>Coût estimé (salle, son, sécurité)</span><span>${eu0(sa.cout_estime)}</span></div>
   <div class="lbl">Prix de la place</div>${seg('prix',[[prixRef(sa)*.7|0,(prixRef(sa)*.7|0)+' €'],[prixRef(sa),prixRef(sa)+' €'],[prixRef(sa)*1.3|0,(prixRef(sa)*1.3|0)+' €']],CC.prix.v)}
   <div class="lbl">Dans</div>${seg('sem',[[6,'6 sem.'],[10,'10 sem.'],[16,'16 sem.'],[26,'6 mois'],[40,'9 mois']],CC.sem)}
@@ -287,6 +295,11 @@ function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="car
 const RENDUS={'pf-spotify':()=>renderPF('spotify'),'pf-apple':()=>renderPF('apple'),'pf-deezer':()=>renderPF('deezer'),'pf-amazon':()=>renderPF('amazon'),'pf-ytmusic':()=>renderPF('ytmusic'),'pf-ytstudio':renderYtStudio,lock:renderLock,home:renderHome,msglist:renderMsglist,chat:renderChat,studio:renderStudio,release:renderRelease,streams:renderStreams,bilan:renderBilan,
  insta:()=>renderReseau('insta'),tiktok:()=>renderReseau('tiktok'),snap:()=>renderReseau('snap'),bank:renderBank,contract:renderContract,concert:renderConcert,agenda:renderAgenda,photos:renderPhotos,notifs:renderNotifs,yt:renderYt,reglages:renderReglages};
 window.RENDER=id=>{const f=RENDUS[id];if(f)f()};
+/* Solde : se met à jour tout seul partout dès qu'il change (téléphone, carte, appli Banque) */
+let _solde=null;function majSolde(){const k=S.groupe+'|'+S.perso;if(k===_solde)return;const prem=_solde===null;_solde=k;
+ put('hmCash',eu0(S.groupe));put('hmPerso','Ton compte : '+eu0(S.perso));const h=document.getElementById('hudArgent');if(h)h.textContent=eu0(S.groupe);
+ if(!prem&&typeof cur!=='undefined'&&cur==='bank'&&window.RENDER)window.RENDER('bank')}
+setInterval(()=>{try{majSolde()}catch(e){}},400);
 function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome();window.majMonde&&majMonde()}
 
 /* ---------- Interactions ---------- */

@@ -206,7 +206,7 @@ function menuLieu(l){ouvrirScene(l.photo,l.nom,l.sous,l.ill);const c=S.semaine.c
  if(l.type==='quartier'){h=`<p class="sc-p">Le quartier. C'est ici que tout a commencé.</p>
   ${act('Traîner ensemble au quartier',c>0&&!fait('soiree'),'soiree',fait('soiree')?'Déjà fait cette semaine':'Prend la journée · moral et énergie')}
   ${act('Filmer un freestyle au téléphone',c>0&&!fait('freestyle'),'freestyle',fait('freestyle')?'Déjà fait cette semaine':'Prend la journée · un peu de buzz')}
-  ${act('Enregistrer dans la chambre de D2',c>0,'chambre','Prend la journée · gratuit · micro USB')}`}
+  ${M.chambreOk(S)?act('Enregistrer dans la chambre de D2',c>0,'chambre','Prend la journée · gratuit · micro USB'):'<p class="sc-p mut">La chambre de D2, c\'était le début. Maintenant L2B enregistre en vrai studio.</p>'}`}
  else if(l.type==='ecole'){const sc=M.scolarite(S),pv=prochainesVacances();h=`<p class="sc-p"><b>${esc(sc.texte)}</b>. Ils sont nés en 2004 : en 2017 ils entrent en 4e. Classe supposée sans redoublement.</p>
   <div class="card"><div class="li"><span style="color:#fff">Semaine de cours</span><span>mer. après-midi + week-end = 2 jours</span></div><div class="li"><span style="color:#fff">Vacances</span><span>5 jours de musique</span></div>${pv?`<div class="li"><span style="color:#fff">Prochaines vacances</span><span>${esc(pv[0])} · ${pv[1]} sem.</span></div>`:''}<div class="li"><span style="color:#fff">Examens</span><span>brevet 2019 · bac 2022</span></div></div>
   ${S.malus&&S.t<S.malus.jusqu?act('Faire les devoirs ensemble pour calmer les parents',c>0,'devoirs','1 jour · lève la punition'):''}
@@ -258,8 +258,8 @@ function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le l
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
    if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
-function jouerConcert(c,l){c.vu=true;const plein=c.vendus>=c.jauge*.97,gros=c.jauge>=6000;
- ouvrirScene(gros?'{{reel/l2b/l2b-01-hd}}':'{{loge-concert}}',c.salle.split(' (')[0]+' · après le concert',gros?'Photo réelle : L2B au Beauregard 2026 (Commons, CC BY-SA)':l.nom,false);
+function jouerConcert(c,l){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoLive(c.salle,c.jauge,c.t);
+ ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert',lv[1],false);
  dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
   ()=>choix([{t:'Remercier les fans en story',eff:{insta:c.vendus*.3,buzz:2}},{t:'Fêter ça avec le groupe (200 €)',eff:{moral:8,argent:-200,lib:'Soirée après concert'}},{t:'Débrief : préparer la prochaine date',eff:{confiance:3,niveau:.5}}],
    x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false)}))}
