@@ -288,6 +288,8 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .pin .n{position:absolute;top:-7px;right:-9px;min-width:20px;height:20px;padding:0 5px;background:#ff3b30;border-radius:10px;font-size:11.5px;font-weight:800;display:grid;place-items:center;border:2px solid #202326;animation:pulse 1.3s ease-in-out infinite}
 .pin .n.g{background:#0a84ff;animation:none;font-size:10px}
 @keyframes pulse{50%{transform:scale(1.22)}}
+#finSem.pulse{animation:fpulse .55s ease 3}
+@keyframes fpulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(10,132,255,.45)}}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:20;pointer-events:none;align-items:flex-start}
 .hcard{pointer-events:auto;background:rgba(22,22,26,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;padding:9px 12px;border:1px solid rgba(255,255,255,.08)}
 #hudMain{flex:1;min-width:0}#hudDate{font-weight:700;font-size:15px}#hudSco{font-size:12.5px;color:#aeaeb2;margin-top:1px}
@@ -357,6 +359,12 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .hub-in{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 240px) 14px 110px;max-width:560px;margin:0 auto;scrollbar-width:none}.hub-in::-webkit-scrollbar{display:none}
 .hub-t small{letter-spacing:3px;font-size:11.5px;color:rgba(255,255,255,.75)}.hub-t b{display:block;font-size:34px;font-weight:800;margin:2px 0 12px}
 #hubTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#coach{position:fixed;inset:0;z-index:200}
+.co-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 2px #0a84ff inset;transition:all .3s;pointer-events:none}
+.co-b{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px;animation:in .3s ease}
+.co-b small{color:#0a84ff;font-weight:700;letter-spacing:1px}.co-b b{display:block;font-size:19px;margin:2px 0 4px}.co-b p{color:rgba(255,255,255,.8);font-size:14.5px;line-height:1.4;margin-bottom:12px}
+.tile.off{opacity:.5;filter:grayscale(1)}
+#hudJours{pointer-events:auto;cursor:pointer}
 .tile{position:relative;background:rgba(28,28,32,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
 .tile:active{transform:scale(.97)}.tile .th{height:84px;background-size:cover;background-position:center}.tile .tx{padding:8px 10px 10px}.tile b{font-size:14px;display:block;line-height:1.2}.tile small{color:#aeaeb2;font-size:11.5px}
 .tile .n{position:absolute;top:8px;right:8px;min-width:22px;height:22px;border-radius:11px;background:#ff3b30;font-weight:800;font-size:12px;display:grid;place-items:center;animation:pulse 1.3s infinite}
@@ -440,7 +448,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .nu-out{display:block;font-size:40px;font-weight:900;color:#fff;letter-spacing:2px;animation:fb 1.4s ease forwards}
 .nu-lab{color:#ffd60a;font-size:13px;font-weight:600;min-height:18px}
 .nu-notifs{margin-top:14px;display:flex;flex-direction:column;gap:8px;text-align:left}.nu-no p{font-size:14.5px}
-.nu-stamp{display:inline-block;max-width:100%;box-sizing:border-box;margin:18px auto 10px;font-size:clamp(28px,9vw,46px);font-weight:900;letter-spacing:4px;border:5px solid;border-radius:12px;padding:2px 18px;transform:rotate(-6deg);animation:stamp .45s cubic-bezier(.2,1.5,.4,1)}
+.nu-stamp{display:inline-block;max-width:86%;box-sizing:border-box;margin:18px auto 10px;font-size:clamp(28px,9vw,46px);font-weight:900;letter-spacing:4px;border:5px solid;border-radius:12px;padding:2px 18px;transform:rotate(-6deg);animation:stamp .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes stamp{from{transform:rotate(-6deg) scale(2.4);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
 .nu-r{text-align:left;font-size:14px;margin:4px 0 14px}.nu-r div{padding:3px 0}.nu-r .pos:before{content:'✓ ';color:#30d158}.nu-r .neg:before{content:'✗ ';color:#ff453a}
 /* ---------- PC : photo nette à sa taille, la même floutée sur les côtés (pas d'agrandissement flou) ---------- */

@@ -4,7 +4,9 @@
 /* ---------- Son : tout est synthétisé (aucun fichier audio) ---------- */
 const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
  try{muet=localStorage.getItem('l2b-son')==='0'}catch(e){}
- function init(){if(ctx){if(ctx.state==='suspended')ctx.resume();return ctx}
+ /* iPhone : sans ça, le bouton silencieux coupe tout le son du jeu */
+ function debloquerIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{if(!window._l2bSil){const el=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');el.loop=true;el.volume=0.01;el.setAttribute('playsinline','');window._l2bSil=el}window._l2bSil.play().catch(()=>{})}catch(e){}}
+ function init(){debloquerIOS();if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();
   out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);
   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return ctx}
@@ -104,7 +106,7 @@ function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');
    const opts=Object.assign({titreId:t.id,tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
    const a=snap(),r=M.sortir(S,opts);sauver();conclure(a,[['',r.ok?'C\'est programmé. Tu l\'envoies au distributeur ce soir : il sortira sur toutes les plateformes en même temps.':r.msg]],false,()=>{fermerScene();chap1Suite()})}))}
 function finChapitre1(){S.chap1='fini';sauver();majMonde();
- carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : partir du 94 et devenir number one partout. Jusqu\'à la retraite, en légendes.',()=>{majMonde();wtoast('L\'objectif du moment est en haut de l\'écran. Le téléphone est en bas à droite.',4200)},6000)}
+ carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : partir du 94 et devenir number one partout. Jusqu\'à la retraite, en légendes.',()=>{majMonde();setTimeout(tutoHub,350)},6000)}
 
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
@@ -133,7 +135,7 @@ function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.le
   const ring=document.getElementById('tkRing');ring.classList.remove('hit');void ring.offsetWidth;ring.classList.add('hit');
   if(!best||bd>.16){if(x>-.2){F++;combo=0;majCombo();fb('HORS TEMPS','r')}return}const i=notes.indexOf(best);
   if(bd<=.065){best.etat=1;P++;combo++;fb('PARFAIT','p');if(combo%8===0)fb(ADLIB[best.id]+' PARFAIT','p')}else if(bd<=.135){best.etat=2;B++;combo++;fb('BIEN','b')}else{best.etat=3;R++;combo=0;fb('RATÉ','r');AU.jouer((I,t)=>I.rate(t));majCombo();bulles[i].className='tk-n x';return}
-  cmax=Math.max(cmax,combo);majCombo();bulles[i].className='tk-n ok';AU.jouer((I,t)=>I.tap(t,{KLN:660,iDS:784,D2:587}[best.id]))}
+  cmax=Math.max(cmax,combo);majCombo();navigator.vibrate&&navigator.vibrate(8);bulles[i].className='tk-n ok';AU.jouer((I,t)=>I.tap(t,{KLN:660,iDS:784,D2:587}[best.id]))}
  E.onpointerdown=frappe;window._prise={notes,now};const kd=e=>{if(e.repeat)return;if([' ','Enter','ArrowUp','ArrowDown','f','j','k','d'].includes(e.key))frappe(e)};addEventListener('keydown',kd);
  function boucle(){if(fini)return;const x=now(),h=lane.clientHeight;
   if(x>-AV-.1)document.getElementById('tkHelp').classList.add('off');
@@ -218,6 +220,35 @@ function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),di
 
 /* Scène : toucher n'importe où fait avancer le dialogue (pas seulement la bulle) */
 document.getElementById('scene').addEventListener('click',e=>{if(e.target.closest('#scPanel,.sc-back'))return;const pn=document.getElementById('scPanel');if(pn.onclick)pn.onclick(e)});
+
+/* ---------- Les jours libres : expliqués, et le studio bloqué quand il n'y en a plus ---------- */
+function explJours(){const sc=M.scolarite(S),vac=M.enVacances(S);
+ if(sc.fini)return 'Plus de cours : ils ont 6 jours par semaine pour la musique.';
+ if(sc.examen)return 'Semaine d\'examen : un seul jour pour la musique.';
+ if(vac)return 'Vacances scolaires : 5 jours par semaine pour la musique.';
+ return 'Ils sont encore en '+sc.classe+'. En semaine de cours, il reste 2 jours pour la musique : le mercredi après-midi et le samedi.'}
+function plusDeJours(){AU.jouer((I,t)=>I.rate(t));navigator.vibrate&&navigator.vibrate([30,40,30]);
+ carteChap('Cette semaine','Plus de jour libre',explJours()+' Chaque journée de studio (ou sortie au quartier) en prend un. Touche « Finir la semaine » pour passer à la suivante.',()=>{const b=document.getElementById('finSem');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')},5200)}
+window.plusDeJours=plusDeJours;
+document.getElementById('hudJours').addEventListener('click',e=>{e.stopPropagation();const c=S.semaine.creneaux;
+ carteChap('Les jours libres',c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':'')+' cette semaine':'Semaine finie',explJours()+' En vert : les jours qui restent. Chaque action (studio, quartier) prend une journée. Quand il n\'y en a plus, finis la semaine.',null,6500)});
+document.addEventListener('click',e=>{if(e.target.id==='stuWhy'||e.target.id==='stuNoDay'){e.stopPropagation();plusDeJours()}},true);
+
+/* ---------- Tuto du hub : on montre chaque élément, un par un ---------- */
+function coach(etapes,fin){let i=0;const o=document.createElement('div');o.id='coach';document.body.appendChild(o);
+ const aff=()=>{const E=etapes[i],el=document.querySelector(E.sel);if(!el||!el.getBoundingClientRect().width){i++;return i<etapes.length?aff():finir()}
+  const r=el.getBoundingClientRect(),m=6,bas=r.top+r.height/2>innerHeight*.55;
+  o.innerHTML=`<div class="co-hole" style="left:${r.left-m}px;top:${r.top-m}px;width:${r.width+2*m}px;height:${r.height+2*m}px"></div>
+   <div class="co-b" style="${bas?'bottom:'+(innerHeight-r.top+m+14)+'px':'top:'+(r.bottom+m+14)+'px'}"><small>${i+1} / ${etapes.length}</small><b>${esc(E.t)}</b><p>${esc(E.p)}</p><div class="btn" id="coOk">${i<etapes.length-1?'Suivant ›':'C\'est parti'}</div></div>`;
+  AU.jouer((I,t)=>I.tick(t));document.getElementById('coOk').onclick=ev=>{ev.stopPropagation();i++;i<etapes.length?aff():finir()}};
+ const finir=()=>{o.remove();fin&&fin()};o.onclick=e=>e.stopPropagation();aff()}
+function tutoHub(){if(S.tuto)return;S.tuto=1;sauver();
+ coach([{sel:'#obj',t:'L\'objectif',p:'Ce que tu dois faire maintenant. Touche « Y aller » : le jeu t\'emmène au bon endroit.'},
+  {sel:'#hudJours',t:'Les jours libres',p:explJours()+' Chaque journée de studio ou au quartier en prend un. Touche ici pour revoir l\'explication.'},
+  {sel:'#hubTiles',t:'Les lieux',p:'Le studio pour enregistrer, le quartier pour voir le groupe, l\'école… Une pastille rouge veut dire que quelqu\'un t\'attend là-bas.'},
+  {sel:'#telBtn',t:'Ton téléphone',p:'C\'est ton outil de manager : les messages du groupe, sortir un son, les réseaux, les contrats, les concerts. La pastille rouge = du nouveau.'},
+  {sel:'#finSem',t:'Finir la semaine',p:'Quand tes jours sont utilisés, finis la semaine : les écoutes tombent, l\'argent arrive, et une nouvelle semaine commence.'}])}
+window.tutoHub=tutoHub;
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});

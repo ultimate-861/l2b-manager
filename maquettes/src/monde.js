@@ -148,7 +148,7 @@ function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.crenea
  put('hudDate',esc(libJour()));
  put('hudSco',sc.fini?'Plus de cours · 100 % musique':esc(sc.examen?sc.examen:(vac?'Vacances scolaires · '+sc.classe:sc.classe+' · cours en semaine')));
  put('hudJours',JN.map((n,i)=>{const libre=L.includes(i),passe=libre&&(jc==null||i<jc),cl=i===jc?'auj':libre&&!passe?'libre':libre?'fait':(!sc.fini&&!vac&&i<5)?'cours':'off';
-  return `<i class="${cl}" title="${n}">${n[0]}${i===4&&prog?'<u>♪</u>':''}</i>`}).join('')+`<span class="leg">${c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':''):'semaine finie'}</span>`);
+  return `<i class="${cl}" title="${n}">${n[0]}${i===4&&prog?'<u>♪</u>':''}</i>`}).join('')+`<span class="leg">${c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':''):'semaine finie'} ⓘ</span>`);
  put('hudArgent',eu0(S.groupe));
  const u=S.inbox.filter(m=>!m.lu).length+S.offres.length;const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
@@ -175,7 +175,7 @@ document.getElementById('obj').onclick=()=>{if(OBJ&&OBJ[2])OBJ[2]()};
 function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l=>l.type==='studio'),pref=stus.find(l=>l.nom===ST.studio)||stus[0];
  /* un seul « Studio » : le choix du studio se fait dans l'écran studio */
  const L=L0.filter(l=>l.type!=='studio');if(pref)L.splice(1,0,Object.assign({},pref,{hubStudio:1}));put('hubQ',S.semaine.creneaux?esc(libJour())+' · qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
- put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;return `<div class="tile" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.hubStudio?'Studio':l.nom)}</b><small>${esc(l.hubStudio?'Enregistrer un son · '+l.nom:l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
+ put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;const off=l.hubStudio&&S.semaine.creneaux<1;return `<div class="tile${off?' off':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.hubStudio?'Studio':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':'Enregistrer un son · '+l.nom):l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
 window.majMonde=majMonde;window.apresStudio=()=>{};
@@ -193,6 +193,7 @@ function ouvrirLieu(id){const l=(window._L||lieux()).find(x=>x.id===id);if(!l)re
  const att=enAttente(l.id);
  if(att.length){const a=att[0];if(a.k==='scene'){const sc=SCENES.find(x=>x.id===a.p.id);S.scenes.attente=S.scenes.attente.filter(p=>p!==a.p);S.scenes.fait.push(a.p.cle);sauver();return jouer(sc,l,null,a.p.ctx)}
   if(a.k==='offre')return jouerOffre(a.o,l);if(a.k==='concert')return jouerConcert(a.c,l)}
+ if(l.type==='studio'&&S.semaine.creneaux<1&&!Object.values(S.titres).some(t=>t.etat==='pret'))return plusDeJours();
  if(l.type==='studio'&&l.ouvert){const sc=SC_STUDIO.find(x=>{const k=cleDe(x);if(S.scenes.fait.includes(k))return false;try{return x.quand(l)}catch(e){return false}});
   if(sc){S.scenes.fait.push(cleDe(sc));sauver();return jouer(sc,l,()=>ouvrirStudio(l.studio.nom))}return ouvrirStudio(l.studio.nom)}
  menuLieu(l)}
@@ -215,7 +216,7 @@ function menuLieu(l){ouvrirScene(l.photo,l.nom,l.sous,l.ill);const c=S.semaine.c
  else if(l.type==='label'){const c2=S.contrat;h=c2?`<div class="card"><small class="mut">Votre label</small><div style="font-weight:700;font-size:17px">${esc(c2.label)}</div><div class="li"><span>Votre part</span><span>${Math.round(c2.part*100)} %</span></div><div class="li"><span>Avance restant à rembourser</span><span>${eu0(c2.recoup)}</span></div></div>`:'<p class="sc-p">Personne ne vous attend ici pour l\'instant. Les labels viennent quand le groupe pèse : fans, écoutes, buzz.</p>'}
  else if(l.type==='radio'){h=`<p class="sc-p">Les médias viendront vers vous quand le buzz sera là.</p><div class="lbl">Ils ont reçu L2B dans la réalité</div><div class="card">${DD.medias.filter(m=>['média','radio','télé'].includes(m.type)).slice(0,8).map(m=>`<div class="li"><span style="color:#fff">${esc(m.chaine)}</span><span>${kfmt(m.vues)} vues</span></div>`).join('')}</div>`}
  put('scPanel',h)}
-document.getElementById('scPanel').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||a.classList.contains('dis'))return;const k=a.dataset.act,l=LIEU;
+document.getElementById('scPanel').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;if(a.classList.contains('dis')){const why=(a.querySelector('small')||{}).textContent||'';if(S.semaine.creneaux<1&&!/Déjà/.test(why))return plusDeJours();return wtoast(why&&!/^Prend/.test(why)?esc(why):'Pas possible pour l\'instant.')}const k=a.dataset.act,l=LIEU;
  if(k==='chambre')return ouvrirStudio(M.studiosDispos(S)[0].nom);
  if(k==='reserver'){CC.salle=l.salle.nom;CC.prix=null;fermerScene();return ouvrirTel('concert')}
  if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');

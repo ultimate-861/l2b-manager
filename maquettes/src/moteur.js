@@ -268,11 +268,14 @@ function semaineSuivante(S){
 
 /* Messages du quotidien dans le style public des membres (aucune parole recopiée) */
 function petitMessage(S){const k=pick(S,['KLN','iDS','D2']);const m=S.membres.find(x=>x.id===k);
- const L={KLN:['J\'ai une mélodie dans la tête depuis ce matin 🐐','Faut qu\'on retourne au studio, j\'ai un refrain ✨','On fait pas les petios, on le sort grando 🐐'],
-  iDS:['Frérot t\'es pas dynamique là, on bouge quand ? ⭕️','Le Bois nous suit, faut envoyer 🧨','Tout pour l\'équipe frérot ⭕️'],
-  D2:['On sort quand ?? ⏳👀','Wsh je suis dynamique moi, on va au studio ou quoi ⏳','Tu captes la VAR ? Faut un clip là 👀']};
  if(m.energie<30)return msg(S,k,{KLN:'Je suis rincé, on peut souffler un peu ?',iDS:'Frérot on est cramés, faut une pause.',D2:'Je dors debout là ⏳ on se pose une semaine ?'}[k]);
- msg(S,k,pick(S,L[k]))}
+ const T=Object.values(S.titres),pret=T.some(t=>t.etat==='pret');
+ const L={KLN:['J\'ai une mélodie dans la tête depuis ce matin 🐐','Faut qu\'on retourne au studio, j\'ai un refrain ✨','On fait pas les petios, on le sort grando 🐐','J\'ai capté un délire pour le prochain son ✨','Ce soir je reste dans mon coin, j\'écris 🐐','Le prochain refrain va régaler les gens, je te dis ✨','Faut level up frérot. Paris nous attend 🐐','Mets-toi sur le prochain son, celui-là c\'est le movie ✨','La fami a écouté le dernier son, ils ont capté le délire 🐐'],
+  iDS:['Frérot t\'es pas dynamique là, on bouge quand ? ⭕️','Le Bois nous suit, faut envoyer 🧨','Tout pour l\'équipe frérot ⭕️','Je suis dynamique aujourd\'hui, on dynamise tout ⭕️🧨','Bois-l\'Abbé c\'est le noyau, on oublie jamais ⭕️','J\'ai un couplet, ça va booster le son 🧨','Les grandos du quartier ont écouté. Ils ont dit c\'est dynamique ⭕️','Fast life frérot, on ralentit pas 🧨','Réponds au bigo frérot 😭⭕️'],
+  D2:['Wsh je suis dynamique moi, on va au studio ou quoi ⏳','Tu captes la VAR ? Faut un clip là 👀','La graille chez moi ce soir, après on bosse ⏳','On est des anciens jeunes maintenant, faut assumer 👀','J\'ai cette VAR pour le prochain délire ⏳','Chacun fait parler son univers, c\'est ça L2B 👀','Ça nous booste de voir les gens chanter nos sons ⏳']};
+ const pool=L[k].slice();if(pret)pool.push({KLN:'Le son il est prêt, on attend quoi pour le sortir ? 🐐',iDS:'Frérot le son est prêt, sors-le ⭕️',D2:'On sort quand ?? Le son il est prêt ⏳👀'}[k]);
+ S.msgVus=S.msgVus||[];let libres=pool.filter(x=>!S.msgVus.includes(x));if(!libres.length){S.msgVus=S.msgVus.filter(x=>!pool.includes(x));libres=pool}
+ const t=pick(S,libres);S.msgVus.push(t);if(S.msgVus.length>60)S.msgVus.shift();msg(S,k,t)}
 
 function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
  D.opportunites.forEach((o,i)=>{if(S.dejaOpp.includes(i)||d<o.date)return;
