@@ -62,7 +62,7 @@ function nouvellePartie(seed){
 function msg(S,de,texte,extra){const m=Object.assign({t:S.t,de,texte,lu:false},extra||{});S.inbox.push(m);S.notifs.push({app:'messages',titre:de,texte});return m}
 function notif(S,app,titre,texte){S.notifs.push({app,titre,texte})}
 function journal(S,texte,reel){S.journal.push({t:S.t,texte,reel:!!reel})}
-function payer(S,compte,lib,montant){montant=eur(montant);S[compte]=eur(S[compte]+montant);S.ledger.push({t:S.t,compte,lib,montant});return true}
+function payer(S,compte,lib,montant){montant=eur(montant);if(!montant)return true;S[compte]=eur(S[compte]+montant);S.ledger.push({t:S.t,compte,lib,montant});return true}
 function membresQui(S,ids){return S.membres.filter(m=>!ids||ids.includes(m.id))}
 const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
 
@@ -115,7 +115,8 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
   const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*15:0)+gauss(S)*(perf!=null?5:7);
-  ts.q=clamp(ts.q+(cible-ts.q)*(ts.seances?0.38:0.92),0,100);ts.seances++;
+  /* 1re séance : le son prend le niveau de la séance. Ensuite on peaufine : ça ne peut qu'améliorer (peu si le studio ou la prod limitent) */
+  ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
  S.semaine.creneaux-=seances;ts.etat='pret';

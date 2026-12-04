@@ -102,9 +102,9 @@ const SC_STUDIO=[
  {id:'premierStudio',quand:l=>l.studio.palier>=1,titre:'Premier vrai studio',
   lignes:l=>[N(l.nom+'. Une cabine, un vrai micro, un ingé son.'),['Ingé son','Trois heures minimum. On enregistre voix par voix. Qui passe en premier ?']],
   choix:[{t:'KLN, pour poser le refrain',eff:{moral:{KLN:5},q:2},rep:[['KLN','Je vais le tuer ce refrain 🐐']]},{t:'iDS, pour lancer l\'énergie',eff:{moral:{iDS:5},q:2},rep:[['iDS','Lance la prod ⭕️🧨']]},{t:'D2, il est le plus stressé',eff:{moral:{D2:7},confiance:{D2:3}},rep:[['D2','Merci frérot ⏳']]}]},
- {id:'dispute',cle:()=>'disp'+Math.floor(S.t/10),quand:()=>Object.values(S.titres).some(t=>t.etat==='pret'&&t.seances>=2)&&M.alea(S)<.35,titre:'Qui prend le refrain ?',
-  lignes:[N('Dans la cabine, le ton monte.'),['KLN','Le refrain c\'est moi, c\'est ma mélodie.'],['iDS','Frérot t\'as eu un prime sur les trois derniers. Mets-toi, là c\'est mon tour.']],
-  choix:[{t:'Le refrain à KLN',eff:{moral:{KLN:6,iDS:-7},q:2},rep:[['iDS','Je capte cette VAR… mais le prochain il est pour moi.']]},{t:'Le refrain à iDS',eff:{moral:{iDS:6,KLN:-7},q:1},rep:[['KLN','Ok je reste dans mon coin. On verra bien ce que ça donne.']]},{t:'Enregistrer les deux et garder le meilleur (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('La version de KLN gagne de peu. Tout le monde l\'accepte.')]}]},
+ {id:'dispute',cle:()=>'disp'+Math.floor(S.t/10),quand:()=>Object.values(S.titres).some(t=>t.etat==='pret'&&t.seances>=2)&&M.alea(S)<.35,titre:'Le refrain',
+  lignes:[N('En cabine, deux idées de refrain tournent. Ils te demandent ton avis.'),['KLN','J\'ai une mélodie pour le refrain, écoute ✨'],['iDS','Et si on le faisait à trois ? Tout pour l\'équipe ⭕️'],['D2','Les deux sont lourdes, choisis frérot ⏳']],
+  choix:[{t:'La mélodie de KLN',eff:{moral:3,q:2},rep:[['iDS','Validé, elle est trop forte cette mélodie 🧨'],['D2','On pose nos ad-libs dessus ⏳']]},{t:'Le refrain à trois voix',eff:{moral:4,q:2},rep:[['D2','Les trois sur le refrain, c\'est ça L2B ⏳'],['KLN','Ensemble 🐐']]},{t:'Essayer les deux versions (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('Ils écoutent les deux versions ensemble et gardent la meilleure. Tout le monde valide.')]}]},
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
 function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(A.fait.includes(p.cle))return false;if(p.exp<S.t){A.fait.push(p.cle);return false}return true});

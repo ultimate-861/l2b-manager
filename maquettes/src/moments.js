@@ -159,10 +159,72 @@ function prise(opts,fin0){if(!opts.id)RADIO.suspendre();const fin=p=>{if(!opts.i
  raf=requestAnimationFrame(boucle)}
 window.PRISE=prise;
 function lancerPrise(){const studios=M.studiosDispos(S),st=studios.find(x=>x.nom===ST.studio),ts=S.titres[ST.titre],bm=M.beatmakersDispos(S).find(b=>b.nom===ST.beat);
- if(!ST.titre||!st)return;const prix=st.prix_h*Math.max(st.heures_min||2,3)+(ts&&ts.beat?0:bm.prix);
+ if(!ST.titre||!st)return;const prix=st.prix_h*Math.max(st.heures_min||2,3)+(ts&&ts.beat===bm.nom?0:bm.prix);
  if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
  if(S.groupe<prix)return wtoast('Pas assez d\'argent sur le compte du groupe ('+eu0(S.groupe)+' pour '+eu0(prix)+').');
- prise({id:ST.titre,titre:T(ST.titre).titre,studio:st.nom.replace(' (micro USB)',''),photo:PHOTO[st.nom]||'{{studio-console}}',qui:ST.qui},perf=>studioAction(perf))}
+ const o={id:ST.titre,titre:T(ST.titre).titre,studio:st.nom.replace(' (micro USB)',''),photo:PHOTO[st.nom]||'{{studio-console}}',qui:ST.qui.length?ST.qui:['KLN','iDS','D2']};
+ if(!ts||!ts.seances)return prise(o,perf=>studioAction(perf));
+ /* Son déjà enregistré : on ne réenregistre pas forcément, on peaufine */
+ const E=document.getElementById('take'),F=ts.fin||{},use=k=>(F[k]||0)>=2,J=[['mix','🎚','Mixage','Équilibrer les voix et la prod pour que tout sonne propre.'],['voix','🎛','Justesse des voix','Caler les voix sur la mélodie, comme un ingé son.'],['prise','🎙','Nouvelles prises','Réenregistrer les passages qui ne vont pas.']];
+ const conseil=J.filter(j=>!F[j[0]])[0];
+ put('take',`<div class="tk-bg" style="background-image:url(${o.photo})"></div><div class="pk"><small>${esc(o.studio)} · ${esc(o.titre)}</small><b>On fait quoi aujourd'hui ?</b><p>Le son est déjà enregistré. Choisis ce que vous peaufinez.${conseil?' Le DA conseille : <b style="display:inline;font-size:inherit">'+conseil[2].toLowerCase()+'</b>.':''}</p>
+  ${J.map(j=>`<div class="pk-c" data-k="${j[0]}"><span class="e">${j[1]}</span><div><b>${j[2]}</b><small>${j[3]}${use(j[0])?' <i>Déjà fait 2 fois : ça apporte moins.</i>':''}</small></div></div>`).join('')}
+  <div class="pk-x" id="pkX">Annuler</div></div>`);
+ E.classList.add('on');
+ document.getElementById('pkX').onclick=()=>{E.classList.remove('on');put('take','');if(window.RADIO)RADIO.finLire()};
+ E.querySelectorAll('.pk-c').forEach(c=>c.onclick=()=>{const k=c.dataset.k,mul=use(k)?.8:1,ok=perf=>{ts.fin=Object.assign({},ts.fin);ts.fin[k]=(ts.fin[k]||0)+1;studioAction(perf==null?null:perf*mul)};
+  E.classList.remove('on');put('take','');(k==='mix'?mixage:k==='voix'?justesse:prise)(o,ok)})}
+/* ---------- Finitions : fond sonore, écran de fin commun ---------- */
+function sonFinition(o){if(window.RADIO)RADIO.lire(o.id,30,ok=>{if(!ok){const c=AU.init();if(c){const go=()=>AU.prod(AU.now()+.2,12,0);c.state==='running'?go():c.resume().then(go).catch(()=>{})}}})}
+function finFinition(E,o,perf,quoi,stats,fin){AU.stop();if(window.RADIO)RADIO.finLire();const pc=perf==null?null:Math.round(perf*100);
+ const g=perf==null?['Séance rapide','Le DA fait le minimum.','#aeaeb2']:perf>=.85?[quoi+' parfait','KLN : « Là c\'est propre 🐐 »','#0a84ff']:perf>=.65?[quoi+' réussi','iDS : « Ça sonne dynamique ⭕️ »','#30d158']:perf>=.45?[quoi+' correct','Ça avance. Encore un peu de travail.','#ffd60a']:[quoi+' à refaire','D2 : « On reprendra, tranquille ⏳ »','#ff453a'];
+ if(perf!=null)AU.jouer((I,t)=>{I.tampon(t);if(perf>=.65){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}});
+ E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(o.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span>${stats}</div>`:''}<div class="btn" id="tkOk">Écouter le résultat ›</div></div>`);
+ document.getElementById('tkOk').onclick=e=>{e.stopPropagation();E.classList.remove('on');put('take','');fin(perf)}}
+/* Mixage : chaque piste a sa zone verte qui bouge avec le son ; garde les curseurs dedans */
+function mixage(o,fin){const E=document.getElementById('take'),P=o.qui.concat('Prod'),DUR=20,ATT=3;let fini=false,raf=0,acc=0,n=0,vert=0;
+ const C=P.map(()=>({b:.3+Math.random()*.4,ph:Math.random()*6,v:.5+Math.random()*.5})),V=P.map(()=>Math.random()<.5?.08+Math.random()*.15:.77+Math.random()*.15),H=.16;
+ put('take',`<div class="tk-bg" style="background-image:url(${o.photo})"></div><div class="tk-top"><div><small>${esc(o.studio)} · mixage</small><b>${esc(o.titre)}</b></div></div>
+  <div class="tk-prog" style="top:calc(env(safe-area-inset-top) + 70px)"><i id="tkProg"></i></div><div class="mx-q">Mix : <b id="mxQ">–</b></div>
+  <div class="mx" id="mx">${P.map((p,i)=>`<div class="mx-f" data-i="${i}"><div class="mx-tr" id="mxT${i}"><div class="mx-z" id="mxZ${i}"></div><div class="mx-k" id="mxK${i}"></div></div><b style="color:${MEM[p]||'#fff'}">${p==='Prod'?'Prod':p}</b></div>`).join('')}</div>
+  <div class="tk-help" id="tkHelp"><b>Le mixage</b>Glisse chaque curseur dans sa zone verte.<br>Le son bouge : les zones aussi, ajuste en continu.</div><div class="tk-skip" id="tkSkip">Séance rapide ›</div>`);
+ E.classList.add('on');sonFinition(o);const t0=performance.now()/1000+ATT,drag={};
+ const pos=(i,y)=>{const r=document.getElementById('mxT'+i).getBoundingClientRect();V[i]=Math.max(0,Math.min(1,1-(y-r.top)/r.height))};
+ E.querySelectorAll('.mx-f').forEach(f=>f.onpointerdown=e=>{e.preventDefault();const i=+f.dataset.i;drag[e.pointerId]=i;pos(i,e.clientY)});
+ const mv=e=>{if(drag[e.pointerId]!=null){e.preventDefault();pos(drag[e.pointerId],e.clientY)}},up=e=>{delete drag[e.pointerId]};
+ addEventListener('pointermove',mv,{passive:false});addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ function boucle(){if(fini)return;const t=performance.now()/1000-t0;if(t>-.6)document.getElementById('tkHelp').classList.add('off');let s=0;
+  P.forEach((p,i)=>{const c=C[i],cible=Math.max(H/2,Math.min(1-H/2,c.b+.28*Math.sin(c.ph+Math.max(0,t)*c.v)));const d=Math.abs(V[i]-cible),ok=d<H/2;
+   const z=document.getElementById('mxZ'+i),k=document.getElementById('mxK'+i);z.style.bottom=((cible-H/2)*100)+'%';z.style.height=(H*100)+'%';z.classList.toggle('ok',ok);
+   k.style.bottom=`calc(${V[i]*100}% - 14px)`;k.classList.toggle('ok',ok);s+=Math.max(0,1-d/.3)});
+  if(t>0){acc+=s/P.length;n++;const m=acc/n;put('mxQ',Math.round(m*100)+' %');document.getElementById('tkProg').style.width=Math.min(100,t/DUR*100)+'%'}
+  if(t>DUR)return terminer();raf=requestAnimationFrame(boucle)}
+ function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+  const m=n?acc/n:0,perf=rapide?null:Math.max(0,Math.min(1,(m-.3)/.6));finFinition(E,o,perf,'Mix',`<span><b>${P.length}</b>pistes</span>`,fin)}
+ document.getElementById('tkSkip').onclick=e=>{e.stopPropagation();terminer(true)};raf=requestAnimationFrame(boucle)}
+/* Justesse : la mélodie défile, garde la voix (le point) sur la ligne en glissant le doigt */
+function justesse(o,fin){const E=document.getElementById('take'),DUR=20,ATT=3,TOL=.07;let fini=false,raf=0,acc=0,n=0,dans=0,val=.5;
+ const notes=[];let tt=-2;while(tt<DUR+4){const d=.45+Math.random()*.5;notes.push({t:tt,d,y:.2+Math.random()*.6});tt+=d}
+ const cible=t=>{const i=notes.findIndex(x=>t<x.t+x.d);if(i<1)return notes[Math.max(0,i)].y;const a=notes[i-1],b=notes[i],k=Math.min(1,(t-b.t)/.14);return a.y+(b.y-a.y)*(k<0?0:(1-Math.cos(k*Math.PI))/2)};
+ put('take',`<div class="tk-bg" style="background-image:url(${o.photo})"></div><div class="tk-top"><div><small>${esc(o.studio)} · justesse des voix</small><b>${esc(o.titre)}</b></div></div>
+  <div class="tk-mic" id="tkMic"></div><div class="tk-prog"><i id="tkProg"></i></div><canvas class="ju" id="ju"></canvas>
+  <div class="tk-help" id="tkHelp"><b>La justesse</b>Glisse le doigt en haut ou en bas pour garder le point sur la ligne.<br>Sur la ligne = voix juste.</div><div class="tk-skip" id="tkSkip">Séance rapide ›</div>`);
+ E.classList.add('on');sonFinition(o);const cv=document.getElementById('ju'),cx=cv.getContext('2d'),t0=performance.now()/1000+ATT;
+ const taille=()=>{const r=cv.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0)};taille();
+ const pos=e=>{const r=cv.getBoundingClientRect();val=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height))};
+ E.onpointerdown=e=>{if(e.target.id==='tkSkip')return;e.preventDefault();pos(e)};const mv=e=>{if(e.buttons||e.pointerType==='touch')pos(e)};addEventListener('pointermove',mv);
+ function boucle(){if(fini)return;const t=performance.now()/1000-t0;if(t>-.6)document.getElementById('tkHelp').classList.add('off');
+  const r=cv.getBoundingClientRect(),W=r.width,Hh=r.height,X=W*.3,SEC=W/3.2,Y=y=>(1-y)*Hh;cx.clearRect(0,0,W,Hh);
+  const qi=o.qui[Math.min(o.qui.length-1,Math.floor(Math.max(0,t)/DUR*o.qui.length))],col=MEM[qi]||'#fff';
+  const mic=document.getElementById('tkMic');if(mic.dataset.id!==qi){mic.dataset.id=qi;mic.innerHTML=`${av(qi,44)}<div><small>Voix de</small><b style="color:${col}">${qi}</b></div>`}
+  cx.lineWidth=TOL*2*Hh;cx.lineCap='round';cx.strokeStyle='rgba(255,255,255,.08)';cx.beginPath();for(let x=0;x<=W;x+=4){const y=Y(cible(t+(x-X)/SEC));x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+  cx.lineWidth=3;cx.strokeStyle=col;cx.shadowColor=col;cx.shadowBlur=12;cx.beginPath();for(let x=0;x<=W;x+=4){const y=Y(cible(t+(x-X)/SEC));x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();cx.shadowBlur=0;
+  const d=Math.abs(val-cible(t)),ok=d<TOL;cx.fillStyle=ok?'#30d158':'#ff453a';cx.beginPath();cx.arc(X,Y(val),13,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke();
+  if(t>0&&t<DUR){acc+=Math.max(0,1-d/(TOL*3));n++;if(ok)dans++;document.getElementById('tkProg').style.width=(t/DUR*100)+'%'}
+  if(t>DUR)return terminer();raf=requestAnimationFrame(boucle)}
+ function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('pointermove',mv);E.onpointerdown=null;
+  const m=n?acc/n:0,perf=rapide?null:Math.max(0,Math.min(1,(m-.2)/.65));finFinition(E,o,perf,'Calage',`<span><b>${n?Math.round(dans/n*100):0} %</b>sur la ligne</span>`,fin)}
+ document.getElementById('tkSkip').onclick=e=>{e.stopPropagation();terminer(true)};raf=requestAnimationFrame(boucle)}
 window.lancerPrise=lancerPrise;
 window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision';sauver();sceneSortie()},350);return}passerJour()};
 
