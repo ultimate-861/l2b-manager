@@ -195,6 +195,15 @@ function poster(S,type,idee){if(S.semaine.posts[type])return {ok:false,msg:'Déj
  if(type==='insta')S.insta+=r0(S.insta*.004+S.fans*.01);if(type==='tiktok')S.tiktok+=r0(S.fans*.03+30*rnd(S));
  return {ok:true,msg:{insta:'Post Instagram publié.',tiktok:'TikTok publié.',snap:'Story Snapchat publiée.'}[type]}}
 
+/* Vacances : le temps passe plusieurs semaines d'un coup (les sons sortis continuent de rapporter) */
+function vacances(S,n){n=clamp(n|0,1,12);const fin=S.t+n,dans=t=>t>=S.t&&t<fin;
+ const s=S.sorties.find(x=>dans(x.t));if(s)return {ok:false,msg:'Une sortie est prévue pendant ces semaines. Pars après.'};
+ const c=S.concerts.find(x=>(x.etat==='vente'||x.etat==='invite')&&dans(x.t));if(c)return {ok:false,msg:'Vous avez un concert ('+c.salle.split(' (')[0]+') pendant ces semaines.'};
+ if(S.projet&&dans(S.projet.t))return {ok:false,msg:'Ton '+S.projet.type+' sort pendant ces semaines. Repousse-le ou pars moins longtemps.'};
+ const f0=S.fans;let st=0,rev=0;
+ for(let i=0;i<n;i++){S.membres.forEach(m=>{m.energie=clamp(m.energie+25,0,100);m.moral=clamp(m.moral+5,0,100)});S.semaine.creneaux=0;const r=semaineSuivante(S);st+=r.streams;rev+=r.revenus;S.buzz*=.97}
+ journal(S,'Vacances : '+n+' semaines loin du studio.');
+ return {ok:true,n,streams:st,revenus:rev,fans:S.fans-f0}}
 function repos(S){S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.moral=clamp(m.moral+6,0,100)});S.buzz*=.96;S.semaine.creneaux=0;return {ok:true,msg:'Semaine off : le groupe recharge.'}}
 
 /* ---------- Concerts ---------- */
@@ -363,7 +372,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

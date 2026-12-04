@@ -228,7 +228,7 @@ function renderContract(){const c=S.contrat;
 function vote(o){/* le groupe vote à la majorité ; chacun selon sa confiance en toi et l'offre */
  return S.membres.map(m=>({id:m.id,pour:(m.confiance/100)*.7+(o.type==='label'?o.part:.3)+Math.random()*.25>.75}))}
 /* ---------- Billetterie ---------- */
-const CC={salle:null,prix:null,sem:10};
+const CC={salle:null,prix:null,sem:10};let VAC=4;
 function prixRef(sa){return sa.jauge<500?15:sa.jauge<2000?28:sa.jauge<8000?42:62}
 function renderConcert(){const sal=DD.salles;if(!CC.salle)CC.salle=sal[0].nom;const sa=sal.find(s=>s.nom===CC.salle);if(!CC.prix||CC.prix._s!==sa.nom)CC.prix={v:prixRef(sa),_s:sa.nom};
  const d=Math.min(sa.jauge,M.demande(S,sa,CC.prix.v)),plan=S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').sort((a,b)=>a.t-b.t),fait=S.concerts.filter(c=>c.etat==='fait').slice(-6).reverse();
@@ -258,6 +258,7 @@ function renderAgenda(){const vac=M.enVacances(S);
   <div class="lbl">Sorties teasées par les autres</div><div class="card">${(S.rivaux||[]).filter(r=>r.t>=S.t).sort((a,b)=>a.t-b.t).map(r=>`<div class="li"><span style="color:#fff">${esc(M.venTxt(S,r.t))}</span><span>${esc(r.nom)} · ${r.type==='album'?'album':'son'}</span></div>`).join('')||'<div class="mut" style="font-size:13.5px">Personne n\'a teasé de sortie pour l\'instant.</div>'}<div class="mut" style="font-size:12.5px;margin-top:6px">Ils teasent 2 à 4 semaines avant. Sortir le même vendredi qu'un gros te coûte des écoutes.</div></div>
   <div class="lbl">Le groupe</div><div class="card">${S.membres.map(m=>`<div class="memrow">${av(m.id)}<div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${m.id}</b><small class="mut">niveau ${Math.round(m.niveau)}</small></div><small class="mut">Énergie ${Math.round(m.energie)} %</small>${bar(m.energie,m.energie<30?'#ff453a':'#30d158')}<small class="mut">Moral ${Math.round(m.moral)} %</small>${bar(m.moral,'#0a84ff')}</div></div>`).join('')}</div>
   <div class="btn" id="agRepos">Semaine off : tout le monde se repose</div>
+  <div class="lbl">Partir en vacances</div><div class="card"><div class="mut" style="font-size:13px;margin-bottom:8px">Le temps passe d'un coup : les vrais sons de L2B arrivent à leur date, le groupe recharge à fond. Les sons déjà sortis continuent de rapporter, mais le buzz retombe un peu.</div>${seg('vac',[[2,'2 sem.'],[4,'1 mois'],[8,'2 mois']],VAC)}<div class="btn gray" id="agVac" style="margin-top:8px">✈️ Partir ${VAC===2?'2 semaines':VAC===4?'1 mois':'2 mois'}</div></div>
   <p class="src">Vacances scolaires officielles de l'académie de Créteil (data.education.gouv.fr).</p>`)}
 /* ---------- Historique des notifications ---------- */
 function renderNotifs(){const H=(S.notifHist||[]).slice().reverse();let sem=null;
@@ -289,7 +290,7 @@ document.addEventListener('click',e=>{
  if(c&&!c.classList.contains('dis')){const n=c.parentElement.dataset.name,v=c.dataset.v;
   if(n==='titre')ST.titre=v;if(n==='studio')ST.studio=v;if(n==='beat')ST.beat=v;if(n==='n')ST.n=+v;
   if(n==='rtitre')RL.titre=v;if(n==='clip')RL.clip=v;if(n==='promo')RL.promo=+v;
-  if(n==='ptype')PJ.type=v;if(n==='psem')PJ.sem=+v;
+  if(n==='vac')VAC=+v;if(n==='ptype')PJ.type=v;if(n==='psem')PJ.sem=+v;
   if(n==='salle'){CC.salle=v;CC.prix=null}if(n==='prix')CC.prix.v=+v;if(n==='sem')CC.sem=+v;
   rafraichir();return}
  const q=e.target.closest('[data-qui]');if(q){const id=q.dataset.qui;ST.qui=ST.qui.includes(id)?ST.qui.filter(x=>x!==id):ST.qui.concat(id);if(!ST.qui.length)ST.qui=[id];renderStudio();return}
@@ -307,6 +308,7 @@ document.addEventListener('click',e=>{
   if(rep!=='non'&&(o.type==='label')){const v=vote(o),pour=v.filter(x=>x.pour).length;toast(`<span>Vote du groupe : ${v.map(x=>x.id+(x.pour?' ✓':' ✗')).join(' · ')}</span>`,2600);if(pour<2){S.offres=S.offres.filter(x=>x!==o);sauver();setTimeout(()=>toast('<span>Le groupe a dit non (majorité). L\'offre est refusée.</span>'),2700);rafraichir();window.majMonde&&majMonde();return}}
   const r=M.repondre(S,o.id,rep!=='non',rep==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);sauver();setTimeout(()=>toast(`<span>${esc(r.msg||'OK')}</span>`),o.type==='label'&&rep!=='non'?2700:0);rafraichir();window.majMonde&&majMonde();return}
  if(e.target.closest('#ccGo')){const r=M.reserver(S,{salle:CC.salle,semaines:CC.sem,prix:CC.prix.v});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
+ if(e.target.closest('#agVac')){if(S.chap1&&S.chap1!=='fini')return toast('<span>Finis d\'abord le début de l\'histoire.</span>');const r=M.vacances(S,VAC);if(!r.ok)return toast(`<span>${esc(r.msg)}</span>`);window.planifier&&planifier();sauver();go('home');setTimeout(()=>{window.rangerTel&&rangerTel();majMonde&&majMonde();(window.carteChap||((a,b,c,f)=>{toast(`<span>${esc(c)}</span>`);f()}))('De retour',r.n+' semaines de vacances',`Pendant ce temps : ${nf(r.streams)} écoutes, ${eu0(r.revenus)} de revenus, ${r.fans>=0?'+':''}${nf(r.fans)} fans. Le groupe est reposé et motivé.`,()=>{majMonde()})},500);return}
  if(e.target.closest('#agRepos')){const r=M.repos(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const y=e.target.closest('[data-yt]');if(y&&!y.dataset.yt)return wtoast('Pas de clip pour ce son : tu l\'as sorti en audio.');if(y){YTP=y.dataset.yt;renderYt();document.getElementById('yt').scrollTop=0;return}
  const rn=e.target.closest('#rgNew');if(rn){if(!rn.dataset.sur){rn.dataset.sur=1;rn.textContent='Touche encore pour tout effacer';setTimeout(()=>{if(rn.isConnected){delete rn.dataset.sur;rn.textContent='Nouvelle partie'}},4000);return}try{localStorage.removeItem(CLE)}catch(_){}location.reload();return}
