@@ -795,7 +795,7 @@ SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 /*POCHETTES*/
 /* poch() s'utilise dans url(...) : la HD (fichier en ligne) passe devant, l'image intégrée reste dessous si elle manque */
-const sansClip=id=>{if(/^ined/.test(id))return true;try{const x=S&&S.titres[id];return !!(x&&x.opts&&x.opts.clip==='Pas de clip')}catch(e){return false}};
+const sansClip=id=>{if(/^(ined|dz-)/.test(id))return true;try{const x=S&&S.titres[id];return !!(x&&x.opts&&x.opts.clip==='Pas de clip')}catch(e){return false}};
 const COVA={};function coverAudio(id){if(COVA[id])return COVA[id];const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d'),h=[...id].reduce((a,ch)=>a+ch.charCodeAt(0),0);
  const gr=g.createLinearGradient(0,0,640,360);gr.addColorStop(0,`hsl(${h%360},55%,22%)`);gr.addColorStop(1,`hsl(${(h*7)%360},60%,8%)`);g.fillStyle=gr;g.fillRect(0,0,640,360);
  g.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<5;i++){g.beginPath();g.arc(470,180,40+i*34,0,7);g.lineWidth=2;g.strokeStyle='rgba(255,255,255,'+(.14-i*.02)+')';g.stroke()}
