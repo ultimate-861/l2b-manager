@@ -319,7 +319,10 @@ window.tutoHub=tutoHub;
 const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=null;
  function placer(){const f=document.getElementById('rdPl');if(!f)return;const b=arme&&document.querySelector(arme.sel);
   if(!b||!b.offsetParent){f.classList.remove('arme');return}const r=b.getBoundingClientRect();
-  [['--ax',r.left],['--ay',r.top],['--aw',r.width],['--ah',r.height]].forEach(([k,v])=>f.style.setProperty(k,v+'px'));f.classList.add('arme')}
+  /* lecteur grand, centré sur le bouton, et découpé à la taille du bouton : on ne peut toucher que le milieu de la vidéo
+     (qui lance le son), jamais le titre ni le logo YouTube (qui ouvrent youtube.com) */
+  const W=Math.max(640,r.width+320),H=Math.max(360,r.height+260);
+  [['--ax',r.left+r.width/2-W/2],['--ay',r.top+r.height/2-H/2],['--aw',W],['--ah',H],['--cx',(W-r.width)/2],['--cy',(H-r.height)/2]].forEach(([k,v])=>f.style.setProperty(k,v+'px'));f.classList.add('arme')}
  setInterval(()=>{if(arme)placer()},200);
  /* toucher reçu par le lecteur (la page perd le focus) mais YouTube ne démarre pas : on lance quand même l'action */
  addEventListener('blur',()=>{if(!arme)return;const a=arme;setTimeout(()=>{if(arme===a){arme=null;placer();a.onPlay()}},1500)});
@@ -332,7 +335,7 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
   events:{onReady:()=>{pret=true;yt.setVolume(55);window.armTitre&&armTitre();if(veut&&!pause&&!AU.muet)jouer()},
-   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge)jouer();else yt.nextVideo()}},onError:()=>{try{yt.nextVideo()}catch(e){}}}})};
+   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge)jouer();else yt.nextVideo()}},onError:()=>{erreurs++;if(arme){arme=null;placer()}try{yt.nextVideo()}catch(e){}}}})};let erreurs=0;
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
  let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo()}catch(e){}},arret=()=>{if(pret)try{yt.pauseVideo()}catch(e){}};
  document.getElementById('rdN').onclick=e=>{e.stopPropagation();if(pret){yt.nextVideo()}};
@@ -342,7 +345,7 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
   suspendre(){pause++;arret()},reprendre(){pause=Math.max(0,pause-1);if(!pause)jouer()},
   /* joue LE son du joueur (studio, nuit de sortie) ; cb(true) dès que ça joue, cb(false) si YouTube ne répond pas */
   /* iPhone : un son ne peut démarrer que si on touche le lecteur lui-même → on le pose, invisible, sur le bouton */
-  armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet)return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else yt.cueVideoById({videoId:id,startSeconds:debut||0})}catch(e){}placer();return true},
+  armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet||erreurs>=2)return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else yt.cueVideoById({videoId:id,startSeconds:debut||0})}catch(e){}placer();return true},
   desarmer(){if(!arme)return;arme=null;placer();charge=false;jouer()},
   lire(id,debut,cb){if(!pret||AU.muet||!id){cb&&cb(false);return}
    let deja=false;try{deja=yt.getVideoData().video_id===id}catch(e){}
