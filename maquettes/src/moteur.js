@@ -262,11 +262,19 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
    Artistes réels du classement, dates de sortie inventées pour le jeu. ---------- */
 const MOISP=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],venTxt=(S,t)=>{const v=vendredi(S,t);return 'vendredi '+v.getUTCDate()+' '+MOISP[v.getUTCMonth()]};
 function rivalDu(S,t){return (S.rivaux||[]).find(r=>r.t===t)||null}
-function majRivaux(S){const C=DATA().concurrents.slice(0,25);S.rivaux=(S.rivaux||[]).filter(r=>r.t>=S.t);
- if(S.t<3||rnd(S)>.2+Math.min(.25,S.buzz/250))return;
- const t=S.t+2+Math.floor(rnd(S)*3),i=Math.floor(rnd(S)*C.length),c=C[i];if(rivalDu(S,t)||S.rivaux.some(r=>r.nom===c.nom))return;
- const album=rnd(S)<.35;S.rivaux.push({t,nom:c.nom,type:album?'album':'son',poids:clamp(.4+.45*(1-i/C.length)+(album?.15:0),.3,1)});
- notif(S,'agenda',c.nom,(album?'annonce son album':'teasé un nouveau son')+' pour '+venTxt(S,t)+'. Évite de sortir le même jour.')}
+/* Les autres artistes : uniquement leurs VRAIES sorties (titres et dates réels, Deezer), annoncées 2 à 4 semaines avant */
+const semDe=d=>Math.round((Date.parse(d)-Date.parse(DATA().debut))/(7*DAY)-4/7);
+function majRivaux(S){const C=DATA().concurrents.slice(0,25),R=DATA().sorties_rivaux||[];S.rivaux=(S.rivaux||[]).filter(r=>r.t>=S.t);S.rivVus=S.rivVus||[];
+ if(S.t<3)return;
+ const a=iso(new Date(dateOf(S).getTime()+14*DAY)),b=iso(new Date(dateOf(S).getTime()+31*DAY));
+ const L=R.filter(x=>x[0]>=a&&x[0]<=b&&!S.rivVus.includes(x[0]+x[1]+x[3]));if(!L.length)return;
+ /* les albums et EP sont toujours annoncés ; les singles, seulement de temps en temps (sinon trop de notifs) */
+ const gros=L.filter(x=>x[2]!=='s'),pris=gros.length?gros.slice(0,2):(rnd(S)<.2+Math.min(.2,S.buzz/250)?[L[Math.floor(rnd(S)*L.length)]]:[]);
+ L.filter(x=>x[2]==='s').forEach(x=>{if(!pris.includes(x))S.rivVus.push(x[0]+x[1]+x[3])});
+ pris.forEach(x=>{S.rivVus.push(x[0]+x[1]+x[3]);const t=semDe(x[0]),i=Math.max(0,C.findIndex(c=>c.nom===x[1])),album=x[2]!=='s';if(t<=S.t||rivalDu(S,t))return;
+  S.rivaux.push({t,nom:x[1],titre:x[3],type:x[2]==='a'?'album':x[2]==='e'?'EP':'son',poids:clamp(.4+.45*(1-i/C.length)+(album?.15:0),.3,1),reel:true});
+  notif(S,'agenda',x[1],'sort '+(x[2]==='a'?'son album':x[2]==='e'?'son EP':'son nouveau son')+' « '+x[3]+' » le '+new Date(x[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+' (vraie sortie). Évite de sortir la même semaine.')});
+ if(S.rivVus.length>400)S.rivVus=S.rivVus.slice(-400)}
 /* ---------- Projets : EP (4 sons) et album (8 sons), annoncés à l'avance ---------- */
 const PROJ={EP:{min:4,f:1.15,buzz:10,fans:.03,sortis:3},Album:{min:8,f:1.3,buzz:18,fans:.06,sortis:6}};
 /* Vrais sons de L2B qu'on peut avoir prêts pour un projet qui sort dans `semaines` (déjà prêts + ceux qui arrivent d'ici là) */
@@ -301,7 +309,7 @@ function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA()
 
 /* ---------- Top France (Spotify) de la semaine : artistes réels, chiffres simulés par le jeu ---------- */
 function classement(S){const D=DATA(),C=D.concurrents.slice(0,40),mk=marche(S),rv=rivalDu(S,S.t),sp=(D.plateformes.find(p=>p.id==='spotify')||{part:.42}).part;
- const L=C.map(c=>{const sort=rv&&rv.nom===c.nom;return {n:c.nom,ti:sort?(rv.type==='album'?'Nouvel album':'Nouveau son'):'Titre du moment',s:r0(c.streams/416*.7*mk*(.55+rnd(S)*.9)*(sort?2.6:1))}});
+ const L=C.map(c=>{const sort=rv&&rv.nom===c.nom;return {n:c.nom,ti:sort?(rv.titre||(rv.type==='album'?'Nouvel album':'Nouveau son')):'Titre du moment',s:r0(c.streams/416*.7*mk*(.55+rnd(S)*.9)*(sort?2.6:1))}});
  Object.values(S.titres).filter(t=>t.etat==='sorti'&&t.hist&&t.hist.length).forEach(t=>{const d=D.titres.find(x=>x.id===t.id);L.push({n:'L2B',ti:d?d.titre:'?',s:r0(t.hist[t.hist.length-1]*sp),moi:1})});
  L.sort((a,b)=>b.s-a.s);let r=L.findIndex(x=>x.moi)+1;if(r>C.length)r=0;  /* sous le dernier artiste suivi : hors classement */S.top={t:S.t,L:L.slice(0,20),rang:r||null};
  if(r){const av=S.rangMax||999;S.rangMax=Math.min(av,r);const P=[[1,'NUMÉRO 1 en France sur Spotify ! 🥇',15],[3,'dans le top 3 France',8],[10,'dans le top 10 France',5],[20,'dans le top 20 France',3],[50,'dans le top 50 France',2]].find(x=>r<=x[0]&&av>x[0]);
