@@ -27,6 +27,7 @@ function enVacances(S){const d=dateOf(S),k=iso(d),fin=iso(new Date(d.getTime()+4
  return DATA().vacances.some(([a,b])=>fin>=a&&k<=b)}
 /* Scolarité supposée d'après l'âge (nés en 2004, parcours sans redoublement) : 4e en 2017-2018, brevet 2019, bac 2022 */
 function scolarite(S){const d=iso(dateOf(S));
+ if(S.ecoleQuittee!=null)return {fini:true,classe:null,ecole:null,examen:null,quitte:true,texte:'École arrêtée : 100 % musique'};
  const C=[['2017-09-01','2018-07-07','4e','collège'],['2018-09-01','2019-07-06','3e','collège'],['2019-09-01','2020-07-04','Seconde','lycée'],['2020-09-01','2021-07-06','Première','lycée'],['2021-09-01','2022-07-01','Terminale','lycée']];
  const c=C.find(x=>d>=x[0]&&d<=x[1])||(d<'2022-07-01'?C.find(x=>d<x[0]):null);
  if(!c)return {fini:true,classe:null,ecole:null,examen:null,texte:'Plus de cours : 100 % musique'};
@@ -97,6 +98,7 @@ function majPalier(S){const T=Object.values(S.titres),av=S.palierStudio;
  if(S.palierStudio>av){const n=DATA().studios.find(x=>x.palier===S.palierStudio);notif(S,'messages','DA','Nouveaux studios accessibles : '+(n?n.nom_palier:'palier '+S.palierStudio)+'.');journal(S,'Nouveau palier de studios : '+(n?n.nom_palier:S.palierStudio)+'.')}}
 /* Effets d'un choix de scène */
 function appliquer(S,e){if(!e)return;const M=S.membres;
+ if(e.quitteEcole&&S.ecoleQuittee==null){S.ecoleQuittee=S.t;S.semaine.creneaux=Math.min(6,S.semaine.creneaux+4)}
  if(e.argent)payer(S,'groupe',e.lib||'Dépense',e.argent);
  if(e.buzz)S.buzz=clamp(S.buzz+e.buzz,0,100);
  if(e.fans)S.fans=Math.max(0,r0(S.fans+e.fans));
@@ -127,9 +129,11 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  const ms=membresQui(S,qui);
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*15:0)+gauss(S)*(perf!=null?5:7);
+  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)+gauss(S)*(perf!=null?5:7);
   /* 1re séance : le son prend le niveau de la séance. Ensuite on peaufine : ça ne peut qu'améliorer (peu si le studio ou la prod limitent) */
-  ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);ts.seances++;
+  ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);
+  /* séance de finition ratée : le son se dégrade un peu (plus c'est raté, plus ça abîme) */
+  if(ts.seances&&perf!=null&&perf<.35)ts.q=clamp(ts.q-(.35-perf)*22,0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
  S.semaine.creneaux-=seances;S.semaine.studio=(S.semaine.studio||0)+seances;ts.etat='pret';
@@ -339,6 +343,16 @@ function semaineSuivante(S){
   if(niv>ts.certif){ts.certif=niv;const t=D.titres.find(z=>z.id===ts.id);S.certifs.push({t:S.t,titre:t.titre,niveau:c[niv-1][0]});
    notif(S,'streams','SNEP',t.titre+' est certifié single de '+c[niv-1][0].toLowerCase()+' !');journal(S,t.titre+' : single de '+c[niv-1][0].toLowerCase()+'.');S.buzz=clamp(S.buzz+6*niv,0,100);S.membres.forEach(m=>m.moral=clamp(m.moral+10,0,100))}
  });
+/* 2 bis. EP et albums : ventes (1 vente = 1 500 écoutes de ses sons, règle SNEP) + CD, vinyles et téléchargements, certifications d'album */
+ (S.projets||[]).forEach(P=>{const w=S.t-P.t;if(w<0)return;const sons=sortis.filter(ts=>ts.projet===P.nom),st=sons.reduce((a,ts)=>a+(ts.hist[ts.hist.length-1]||0),0);
+  const phys=r0(S.fans*(P.type==='Album'?.035:.015)*Math.pow(.62,w)*(.9+rnd(S)*.2));  // réglage : achats des fans, surtout la 1re semaine
+  P.ventes=(P.ventes||0)+st/D.certifs.stream_par_vente+phys;P.phys=(P.phys||0)+phys;
+  if(phys>0)payer(S,'groupe','Ventes CD, vinyles, téléchargements · '+P.nom+' ('+phys+')',phys*(S.contrat?4:7));  // réglage : part du groupe par exemplaire
+  const C=D.certifs.album,niv=C.filter(z=>P.ventes>=z[1]).length;
+  if(niv>(P.certif||0)){P.certif=niv;const n=C[niv-1][0];S.certifs.push({t:S.t,titre:P.nom,niveau:n,album:true});S.buzz=clamp(S.buzz+5+3*niv,0,100);S.fans=r0(S.fans*1.02);
+   S.membres.forEach(m=>m.moral=clamp(m.moral+12,0,100));payer(S,'groupe','Prime de certification · '+P.nom,(S.contrat?1500:800)*niv);
+   notif(S,'streams','SNEP',P.type+' « '+P.nom+' » certifié '+n.toLowerCase()+' ! ('+Math.round(P.ventes).toLocaleString('fr-FR')+' ventes)');journal(S,P.type+' « '+P.nom+' » : '+n.toLowerCase()+'.');
+   msg(S,'KLN',niv>=5?'UN PROJET DIAMANT FRÉROT 💎🐐':'Projet '+n.toLowerCase()+' frérot 🐐 On l\'a fait ensemble.')}});
  /* 3. Argent : chaque écoute est payée au taux de sa plateforme ; une partie est gratuite et paie ~4× moins */
  const parPF=PL.map(p=>({id:p.id,nom:p.nom,streams:r0(sem*p.part),eur:sem*p.part*((1-D.part_gratuit)+D.part_gratuit*D.facteur_gratuit)*p.eur_1000/1000}));
  let brut=parPF.reduce((s,p)=>s+p.eur,0),net;
@@ -348,9 +362,10 @@ function semaineSuivante(S){
  if(net>.5)payer(S,'groupe','Streams · '+(S.contrat?S.contrat.label:'distributeur'),net);
  if(yt>.5)payer(S,'groupe','YouTube · publicités',yt);
  const com=(Math.max(0,net)+yt)*S.commission;if(com>.5){payer(S,'groupe','Commission manager ('+r0(S.commission*100)+' %)',-com);payer(S,'perso','Commission sur les revenus du groupe',com)}
- /* Chaque mois : comptable dès que ça rapporte, et versement aux membres de la moitié de ce qui dépasse 15 000 € (après charges) */
+ /* Chaque mois : comptable dès que ça rapporte, et versement aux membres d'une part des revenus du mois */
  if(S.t%4===3){const mois=S.hist.slice(-4).reduce((a,h)=>a+h.revenus,0);if(mois>2000)payer(S,'groupe','Comptable',-180);
-  if(S.groupe>15000){const v=r0((S.groupe-15000)*.5);payer(S,'groupe','Versement aux membres (après charges et impôts)',-v)}}
+  /* versement aux membres : 30 % des revenus du mois seulement, et jamais en dessous de 15 000 € sur le compte */
+  const v=r0(Math.min(mois*.4,Math.max(0,S.groupe-15000)));if(v>50){payer(S,'groupe','Versement aux membres (40 % des revenus du mois)',-v);notif(S,'banque','Banque','Versement du mois aux membres : '+v+' € (40 % des revenus).')}}
  /* 4. Fans, buzz, abonnés */
  const fansAv=S.fans;const FANS_MAX=1.1e6;S.fans=r0(S.fans*.996+(nouveaux+S.buzz*.25)*Math.max(0,1-S.fans/FANS_MAX));S.buzz=clamp(S.buzz*.88+Math.log10(1+sem)*.3,0,100);
  S.yt=r0(S.yt+ytv*.0016);S.insta=r0(S.insta+(S.fans-fansAv)*.35+S.buzz*.5);

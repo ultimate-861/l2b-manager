@@ -4,9 +4,16 @@ S.scenes=S.scenes||{fait:[],attente:[]};
 const moyM=k=>S.membres.reduce((a,m)=>a+m[k],0)/3;
 
 /* ---------- Carte : projection des vraies coordonnées ---------- */
-const K=9000,LON0=2.19,LAT0=48.915,LON1=2.575,LAT1=48.772,CX=.658;
-const P=(lat,lon)=>[(lon-LON0)*CX*K,(LAT0-lat)*K];
-const MW=Math.round((LON1-LON0)*CX*K),MH=Math.round((LAT0-LAT1)*K);
+/* Projection Web Mercator au zoom 13 : la même que les vraies tuiles de carte (OpenStreetMap), pour que tout tombe pile */
+const LON0=2.19,LAT0=48.915,LON1=2.575,LAT1=48.772,ZT=13,W13=256*2**ZT;
+const mx=lon=>(lon+180)/360*W13,my=lat=>{const s=Math.sin(lat*Math.PI/180);return (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*W13};
+const X0=mx(LON0),Y0=my(LAT0);
+const P=(lat,lon)=>[mx(lon)-X0,my(lat)-Y0];
+const MW=Math.round(mx(LON1)-X0),MH=Math.round(my(LAT1)-Y0);
+/* Vraies tuiles de carte (fond sombre CARTO, données OpenStreetMap) ; si pas de réseau, le plan dessiné reste dessous */
+function tuiles(){let h='';const tx0=Math.floor(X0/256),ty0=Math.floor(Y0/256),tx1=Math.floor((X0+MW)/256),ty1=Math.floor((Y0+MH)/256);
+ for(let x=tx0;x<=tx1;x++)for(let y=ty0;y<=ty1;y++)h+=`<img class="tu" alt="" loading="lazy" src="https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/${ZT}/${x}/${y}@2x.png" style="left:${x*256-X0}px;top:${y*256-Y0}px" onerror="this.remove()">`;
+ return `<div id="tiles">${h}</div><div id="mapAttr">© OpenStreetMap · © CARTO</div>`}
 const ligne=(pts,attr)=>`<polyline points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
 const poly=(pts,attr)=>`<polygon points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
 const SEINE=[[48.770,2.415],[48.790,2.408],[48.805,2.405],[48.817,2.400],[48.826,2.386],[48.835,2.377],[48.846,2.366],[48.852,2.355],[48.856,2.343],[48.858,2.333],[48.863,2.320],[48.862,2.305],[48.858,2.293],[48.851,2.282],[48.843,2.272],[48.833,2.262],[48.826,2.250],[48.832,2.234],[48.845,2.225],[48.860,2.222],[48.873,2.228],[48.885,2.243],[48.896,2.262],[48.906,2.280],[48.913,2.300],[48.918,2.320],[48.922,2.335]];
@@ -56,7 +63,15 @@ const SCENES=[
   lignes:[N('Le pays est confiné (fait réel). Plus de studio, plus de concerts, plus de lycée en classe.'),['D2','On a toujours le micro USB dans ma chambre.'],['KLN','Tout le monde est sur le bigo en ce moment. On a capté qu\'il y avait un jeu à faire.']],
   choix:[{t:'Tout miser sur les réseaux : un post par jour',eff:{buzz:6,insta:400,energie:-6,journal:'Confinement : les réseaux à fond.'},rep:[N('Les vues montent. Les gens s\'ennuient et découvrent des sons.')]},
    {t:'Écrire un maximum pour la suite',eff:{niveau:3,moral:2},rep:[['iDS','J\'ai trois couplets d\'avance frérot. Chacun fait parler son univers ⭕️']]}]},
- {id:'bac',lieu:'ecole',quand:()=>entre('2022-06-01','2022-06-14'),reel:1,titre:'Juin 2022 · le bac',
+ {id:'quitter',lieu:'ecole',quand:()=>S.ecoleQuittee==null&&jour()>='2020-09-01'&&(S.fans>=15000||!!S.contrat||S.palierStudio>=2),titre:'Rentrée · l\'école ou la musique ?',
+  lignes:[N('Ils ont 16 ans : l\'école n\'est plus obligatoire. Les sons tournent, les dates s\'enchaînent, et les cours prennent toute la semaine.'),['KLN','Frérot, on peut pas faire les deux à fond. Les gens attendent nos sons.'],['iDS','On a parlé avec la fami. C\'est chaud, mais on veut tenter notre chance ⭕️'],['D2','Si on arrête, c\'est pour tout donner. Pas pour traîner ⏳'],N('Dans la vraie vie, L2B a quitté l\'école pour la musique.')],
+  choix:[{t:'« On arrête l\'école. 100 % musique, comme dans la vraie vie. »',eff:{quitteEcole:1,moral:8,confiance:3,journal:'L2B quitte l\'école pour se consacrer à la musique.'},rep:[N('Plus de cours : 6 jours de musique par semaine.'),['KLN','On a plus le droit à l\'erreur maintenant. On y va ensemble 🐐']]},
+   {t:'« Encore un peu. On en reparle plus tard. »',eff:{confiance:{KLN:-2,iDS:-2,D2:-2}},rep:[['iDS','Ok… mais on en reparle vite frérot.']]}]},
+ {id:'quitter2',lieu:'ecole',quand:()=>S.ecoleQuittee==null&&jour()>='2020-09-01'&&(S.fans>=15000||!!S.contrat||S.palierStudio>=2)&&jour()>='2021-01-04'&&S.scenes.fait.includes('quitter'),titre:'Le choix, encore',
+  lignes:[N('Les absences s\'accumulent. Le groupe ne pense plus qu\'à la musique.'),['D2','Frérot, on est sûrs de nous. On arrête.']],
+  choix:[{t:'« Ok. On arrête l\'école. »',eff:{quitteEcole:1,moral:8,journal:'L2B quitte l\'école pour se consacrer à la musique.'},rep:[N('Plus de cours : 6 jours de musique par semaine.')]},
+   {t:'« On va jusqu\'au bac. »',eff:{moral:-6},rep:[['KLN','Bon. On fera avec.']]}]},
+ {id:'bac',lieu:'ecole',quand:()=>S.ecoleQuittee==null&&entre('2022-06-01','2022-06-14'),reel:1,titre:'Juin 2022 · le bac',
   lignes:[N('Le bac : philosophie le 15 juin, grand oral jusqu\'à fin juin (vraies dates). Dernière ligne droite.'),['KLN','Après ça, plus jamais de cours. 100 % musique.']],
   choix:[{t:'Pause musique jusqu\'au bac',eff:{energie:15,moral:-3,creneaux:-9,journal:'Pause musique pour le bac.'},rep:[['D2','On finit ça proprement ⏳']]},
    {t:'Continuer à petit rythme',eff:{energie:-10},rep:[['iDS','Je capte cette VAR. On gère les deux ⭕️']]}]},
@@ -128,7 +143,7 @@ function construireCarte(){
   ${ligne(MARNE,'fill="none" stroke="#1f4466" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"')}
   ${VILLES.map(([n,la,lo,f])=>{const[x,y]=P(la,lo);return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="${f}" fill="${f>14?'rgba(255,255,255,.18)':'rgba(255,255,255,.4)'}" text-anchor="middle" font-weight="${f>14?800:600}" letter-spacing="${f>14?8:.5}" font-family="-apple-system,Segoe UI,Arial">${n}</text>`}).join('')}
   <text x="${MW-10}" y="${MH-10}" font-size="10" fill="rgba(255,255,255,.3)" text-anchor="end" font-family="-apple-system,Arial">Plan schématique · positions réelles approximatives</text></svg>`;
- document.getElementById('mapIn').innerHTML=svg+'<div id="pins"></div>';
+ document.getElementById('mapIn').innerHTML=svg+tuiles()+'<div id="pins"></div>';
  document.getElementById('mapIn').style.cssText=`width:${MW}px;height:${MH}px`;
 }
 function majPins(){const L=lieux();window._L=L;
