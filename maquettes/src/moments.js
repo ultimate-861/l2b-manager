@@ -162,8 +162,8 @@ window.apresStudio=()=>{if(S.chap1==='studio'){setTimeout(()=>{S.chap1='decision
 
 /* ---------- Nuit de sortie : le compteur en direct ---------- */
 const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je l\'ai partagé dans le groupe du bât.'],['KLN','Attends, le week-end ça va monter.'],['iDS','On a mis des sous là-dedans frérot 😭']],
- CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost ⏳'],['KLN','On construit tranquille. C\'est carré.']],
- HIT:[['KLN','LE SANG REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le 94 est dessus ⭕️🧨'],['Un fan','BLB représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
+ CORRECT:[['iDS','Ça tourne tranquille ⭕️'],['Un fan','le refrain reste dans la tête'],['D2','Des gens de Créteil l\'ont repost, en vérité ça bouge ⏳'],['KLN','On construit tranquille. C\'est carré.']],
+ HIT:[['KLN','LE SANG REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin, c\'est dedans 🔥'],['iDS','Tout le tieks est dessus ⭕️🧨'],['Un fan','BLB représente 🔥'],['D2','Ma mère l\'a entendu au marché 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
 function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
