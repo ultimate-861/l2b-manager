@@ -301,7 +301,7 @@ window.nuitConcert=nuitConcert;
   const cc=S.concerts.filter(c=>c.t===avant&&c.etat==='fait'&&!c.vu),apres=()=>cc.length?nuitConcert(cc[0],suite):suite();
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,apres)}
   if(cc.length)return nuitConcert(cc[0],suite);
-  const w=document.getElementById('week');put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
+  const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
   put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
   w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
 
