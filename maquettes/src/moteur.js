@@ -140,7 +140,7 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  return {ok:true,msg:avisDA(ts.q),cout:total,q:ts.q};
 }
 
-function coutSortie(S,{clip,teaser,tiktok,promo}){const r=realsDispos(S).find(x=>x.nom===clip)||{prix:0};return r.prix+(teaser?150:0)+(tiktok?0:0)+(promo||0)}
+function coutSortie(S,{clip,teaser,tiktok,promo,lieu}){const r=realsDispos(S).find(x=>x.nom===clip)||{prix:0},l=vraiClip(clip)&&LIEUX_CLIP.find(x=>x[0]===lieu);return r.prix+(l?l[1]:0)+(teaser?150:0)+(tiktok?0:0)+(promo||0)}
 /* Chances affichées avant de valider (le DA donne une fourchette, pas la vérité) */
 function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];if(!t||!ts)return null;
  let hit=0,viral=0,flop=0;const N=300,save=S.rng;S.rng=(S.rng^0x5bd1e995)|0;
@@ -156,7 +156,8 @@ function calculPic(S,t,ts,o,essai){
  const fanStreams=S.fans*(1+2.5*a);
  let reach=1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
  reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
- if(t.feat)reach*=1.35;
+ if(t.feat)reach*=1.35;if(o.featx)reach*=1.3;
+ {const l=vraiClip(o.clip)&&LIEUX_CLIP.find(x=>x[0]===o.lieu);if(l)reach*=1+l[2]/30}
  if(o.projet)reach*=o.projet;
  const clash=o.clash||0;reach*=1-clash*.3;
  /* Mauvaise surprise : même au sommet, un son peut ne pas prendre (attentes trop hautes, public lassé, mauvais timing) */
@@ -176,9 +177,10 @@ function sortir(S,opts){
  if(S.projet&&S.projet.t===S.t)return {ok:false,msg:'Ton '+S.projet.type+' sort ce vendredi : garde ce son pour le projet.'};
  const cout=coutSortie(S,opts);if(S.groupe<cout)return {ok:false,msg:'Pas assez d\'argent ('+r0(cout)+' €).'};
  if(opts.clip&&opts.clip!=='Au téléphone'&&opts.clip!=='Pas de clip'){const R=realsDispos(S).find(x=>x.nom===opts.clip);payer(S,'groupe','Clip · '+R.nom+' · '+t.titre,-R.prix)}
+ {const l=vraiClip(opts.clip)&&LIEUX_CLIP.find(x=>x[0]===opts.lieu);if(l&&l[1])payer(S,'groupe','Tournage du clip à '+l[0]+' · '+t.titre,-l[1])}
  if(opts.teaser)payer(S,'groupe','Teasers et extraits · '+t.titre,-150);
  if(opts.promo)payer(S,'groupe','Promo réseaux · '+t.titre,-opts.promo);
- ts.etat='programme';ts.opts=Object.assign({},opts);
+ ts.etat='programme';ts.opts=Object.assign({},opts);if(S.featPret&&!t.feat){ts.opts.featx=S.featPret.nom;journal(S,'« '+t.titre+' » avec '+S.featPret.nom+' en feat (simulé).');S.featPret=null}
  S.sorties.push({t:S.t,id:t.id});
  return {ok:true,msg:'Sortie programmée '+venTxt(S,S.t)+' à minuit.'};
 }
@@ -249,6 +251,8 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
   return {ok:true,msg:'Contrat signé.'}}
  if(o.type==='producteur'){S.producteurs.push(o.nom);journal(S,o.nom+' rejoint l\'équipe.',o.reel);return {ok:true,msg:o.nom+' est dans l\'équipe.'}}
  if(o.type==='scene'){S.concerts.push({salle:o.salle,jauge:o.jauge,cout:0,paye:0,prix:0,cachet:o.cachet,t:S.t+o.dans,vendus:o.jauge,etat:'invite',premiere:o.premiere});return {ok:true,msg:'Date ajoutée à l\'agenda.'}}
+ if(o.type==='video'){if(S.semaine.creneaux<1){S.offres.push(o);return {ok:false,msg:'Plus de journée libre cette semaine : il faut une journée pour tourner.'}}S.semaine.creneaux--;S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.insta+=r0(o.fans*.5);S.yt=r0(S.yt+o.fans*.3);S.membres.forEach(m=>{m.energie=clamp(m.energie-8,0,100);m.moral=clamp(m.moral+5,0,100)});journal(S,'Vidéo avec '+o.titre.replace(' veut tourner ',' : ').replace(' avec L2B.',''),true);notif(S,'messages',o.de,'La vidéo est en ligne. Les commentaires s\'enflamment.');return {ok:true,msg:'Tournage fait : la vidéo sort cette semaine.'}}
+ if(o.type==='feat'){S.featPret={nom:o.de};journal(S,'Feat prévu avec '+o.de+' (simulé).');return {ok:true,msg:o.de+' posera sur votre prochain son.'}}
  if(o.type==='media'){S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.membres.forEach(m=>m.energie=clamp(m.energie-6,0,100));journal(S,o.titre,o.reel);return {ok:true,msg:'Fait. Gros coup de projecteur.'}}
  return {ok:true}}
 
@@ -317,7 +321,7 @@ function payerDefis(S){defisEtat(S).filter(d=>d.fait).forEach(x=>{const d=DEFIS.
  notif(S,'agenda','Défi réussi','« '+d.t+' » : '+d.rl+'.');S.defisFaits=(S.defisFaits||0)+1})}
 
 function semaineSuivante(S){
- S.notifs=[];majPalier(S);payerDefis(S);const D=DATA(),PL=D.platforms||D.plateformes;
+ S.notifs=[];S.nfVus=0;majPalier(S);payerDefis(S);const D=DATA(),PL=D.platforms||D.plateformes;
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
@@ -405,6 +409,18 @@ function petitMessage(S){const k=pick(S,['KLN','iDS','D2']);const m=S.membres.fi
  S.msgVus=S.msgVus||[];let libres=pool.filter(x=>!S.msgVus.includes(x));if(!libres.length){S.msgVus=S.msgVus.filter(x=>!pool.includes(x));libres=pool}
  const t=pick(S,libres);S.msgVus.push(t);if(S.msgVus.length>60)S.msgVus.shift();msg(S,k,t)}
 
+/* Vraies émissions et chaînes YouTube qui ont fait des vidéos avec L2B (le moment dans la partie est simulé) */
+const VIDEOS=[{id:'krew',ch:'Krew TV',fmt:'La Boîte',min:3000,b:5},{id:'raprnb',ch:'RapRnB',fmt:'Interview au quartier',min:4000,b:5},{id:'booska-1son',ch:'Booska-P',fmt:'1 son en 1 h',min:20000,b:9},
+ {id:'dose-bloc',ch:'Dose Rap',fmt:'Le Bloc',min:30000,b:8},{id:'dose-geo',ch:'Dose Rap',fmt:'GeoGuessr au Bois-l\'Abbé',min:50000,b:8},{id:'planete-rap',ch:'Planète Rap (Skyrock)',fmt:'Semaine spéciale L2B',min:60000,b:12},
+ {id:'trace',ch:'Trace',fmt:'Fact check',min:60000,b:8},{id:'slash',ch:'Slash Musique',fmt:'Le face-à-face',min:80000,b:8},{id:'booska-gova',ch:'Booska-P',fmt:'Dans la gova',min:120000,b:10},
+ {id:'konbini',ch:'Konbini',fmt:'Interview',min:150000,b:12},{id:'justriadh',ch:'Just Riadh',fmt:'48 h avec L2B',min:200000,b:13},{id:'redbull',ch:'Red Bull Binks',fmt:'Sur mesure',min:250000,b:12},
+ {id:'shades',ch:'Shades France',fmt:'Interview croisée',min:300000,b:11},{id:'legendes',ch:'Légendes urbaines (France 24 / RFI)',fmt:'Portrait de L2B',min:400000,b:13}];
+/* Artistes avec qui L2B a vraiment fait des sons (le feat proposé dans la partie est simulé) */
+const FEATS=[['Koba LaD',90000],['Rsko',90000],['Franglish',120000],['SDM',150000],['Keblack',150000],['Bramsito',150000],['La Mano 1.9',200000],['Gazo',250000],['Niska',300000]];
+/* Lieux de tournage des clips : à l'étranger seulement quand le groupe a percé (prix et bonus = réglages) */
+const LIEUX_CLIP=[['Au quartier',0,0,0],['Paris',800,2,0],['Marrakech',9000,6,1],['Barcelone',12000,6,1],['Londres',15000,7,1],['Bangkok',30000,9,1],['Dubaï',35000,10,1],['New York',45000,11,1]];
+function lieuxClip(S){const loin=S.fans>=150000||!!S.contrat;return LIEUX_CLIP.filter(l=>!l[3]||loin)}
+const vraiClip=c=>c&&c!=='Au téléphone'&&c!=='Pas de clip';
 function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
  D.opportunites.forEach((o,i)=>{if(S.dejaOpp.includes(i)||d<o.date)return;
   const pret=o.type==='label'?S.fans>(o.nom==='Kyoh Productions'?2500:6000):o.type==='premiere_partie'?S.fans>(o.nom==='4Keus'?3000:40000):o.type==='producteur'?S.fans>15000:S.fans>30000;
@@ -418,6 +434,14 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
  if(S.fans>1500&&rnd(S)<.08&&!S.offres.some(o=>o.type==='scene')){const c=r0(clamp(S.auditeurs*.004,150,30000)/50)*50;
   const sal=pick(S,['Soirée à Créteil','Showcase à Évry','Soirée à Paris 13e','Showcase à Champigny']);S.offres.push({id:id+'sc',type:'scene',titre:sal+' ('+c+' € de cachet)',salle:sal,jauge:300,cachet:c,dans:2,expire:S.t+2});
   msg(S,'Booker',pick(S,['On me propose ','J\'ai une date pour vous : ','Plan de dernière minute : '])+sal.replace(/^Soirée/,'une soirée').replace(/^Showcase/,'un showcase')+' dans deux semaines, '+c+' € de cachet. '+pick(S,['Ça te va ?','Je confirme ?','Tu me dis vite ?']))}
+ /* Vidéos YouTube proposées par de vrais médias */
+ S.vidFaites=S.vidFaites||[];S.featsFaits=S.featsFaits||[];
+ if(rnd(S)<.07&&!S.offres.some(o=>o.type==='video')){const L=VIDEOS.filter(v=>S.fans>=v.min&&!S.vidFaites.includes(v.id));if(L.length){const v=L[L.length-1-Math.floor(rnd(S)*Math.min(3,L.length))];S.vidFaites.push(v.id);
+  S.offres.push({id:id+'v'+v.id,type:'video',vid:v.id,de:v.ch,titre:v.ch+' veut tourner « '+v.fmt+' » avec L2B.',buzz:v.b,fans:r0(S.fans*v.b/400),expire:S.t+3,reel:true});
+  msg(S,'Attachée de presse',v.ch+' veut faire une vidéo avec vous : « '+v.fmt+' ». Ça prend une journée. On y va ?');msg(S,'iDS','Frérot '+v.ch+' veut nous ⭕️ On est dynamiques là')}}
+ /* Feats : des artistes proposent un son ensemble */
+ if(rnd(S)<.05&&!S.featPret&&!S.offres.some(o=>o.type==='feat')){const L=FEATS.filter(f=>S.fans>=f[1]&&!S.featsFaits.includes(f[0]));if(L.length){const f=L[Math.floor(rnd(S)*L.length)][0];S.featsFaits.push(f);
+  S.offres.push({id:id+'f'+f,type:'feat',de:f,titre:f+' propose un feat à L2B.',expire:S.t+3});msg(S,f,'Wesh L2B, j\'ai kiffé vos derniers sons. On fait un feat ?');msg(S,'KLN','Frérot '+f+' veut un feat avec nous 🐐')}}
  /* Grande maison de disques quand le groupe pèse vraiment (termes réels non publics : contrat de marché) */
  if(S.auditeurs>400000&&!S.contrat?.label?.includes('Capitol')&&!S.offres.some(o=>o.de==='Capitol Music France')&&rnd(S)<.06){
   const av=r0(clamp(S.auditeurs*.15,60000,400000)/1000)*1000;S.offres.push({id:id+'cap',type:'label',de:'Capitol Music France',titre:'Capitol Music France (Universal) propose un contrat de licence.',contrat:'Licence (major)',avance:av,part:.28,duree:3,expire:S.t+4});
@@ -425,6 +449,6 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
 }
 
 const API={defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
- titresDispos,studiosDispos,chambreOk,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
+ titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

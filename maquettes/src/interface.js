@@ -51,7 +51,7 @@ function put(id,html){document.getElementById(id).innerHTML=html}
 
 /* ---------- Écran verrouillé ---------- */
 const APPNOTIF={messages:['messages','msglist'],streams:['distrib','streams'],agenda:['agenda','agenda'],banque:['banque','bank'],contrats:['contrats','contract']};
-function renderLock(){
+function renderLock(){S.nfVus=S.notifs.length;
  put('lkDate',dateLongue());
  const N=S.notifs.slice(-4).reverse();
  put('lkNotifs',N.map(n=>{const a=APPNOTIF[n.app]||APPNOTIF.messages;return `<div class="notif" data-go="${n.go||a[1]}">${icon(a[0],38)}<div class="tx"><div class="hd">${esc(n.titre)} <span>${n===N[0]?'maintenant':'cette semaine'}</span></div><p>${esc(n.texte)}</p></div></div>`}).join('')+`<div class="notif-more" data-go="notifs">${S.notifs.length>4?'+'+(S.notifs.length-4)+' autres · ':''}Voir l\'historique ›</div>`);
@@ -67,7 +67,7 @@ function renderHome(){
  put('hmMem',S.membres.map(m=>`<div class="mem">${av(m.id)}<div>${m.id}<div class="bar"><i style="width:${m.energie}%;background:${m.energie<30?'#ff453a':m.energie<55?'#ffd60a':'#30d158'}"></i></div></div></div>`).join(''));
  put('hmCash',eu0(S.groupe));put('hmPerso','Ton compte : '+eu0(S.perso));put('hmNextT',esc(p[0]));put('hmNext',esc(p[1]));
  const unread=S.inbox.filter(m=>!m.lu).length,offres=S.offres.length;
- document.querySelectorAll('#home .app').forEach(a=>{const b=a.querySelector('.badge');const n=a.dataset.go==='msglist'?unread:a.dataset.go==='contract'?offres:0;if(b)b.remove();if(n)a.insertAdjacentHTML('beforeend',`<div class="badge">${n}</div>`)});
+ document.querySelectorAll('#home .app').forEach(a=>{const b=a.querySelector('.badge');const n=a.dataset.go==='msglist'?unread:a.dataset.go==='contract'?offres:a.dataset.go==='notifs'?S.notifs.length:0;if(b)b.remove();if(n)a.insertAdjacentHTML('beforeend',`<div class="badge">${n}</div>`)});
 }
 /* ---------- Messages ---------- */
 const GROUPE='L2B ⭕️🐐⏳';
@@ -139,7 +139,7 @@ function renderRelease(){
  const reals=M.realsDispos(S);if(!reals.find(r=>r.nom===RL.clip))RL.clip=reals[0].nom;
  if(!RL.titre){put('relBody',navb('streams','Sortie')+'<p class="vide">Aucun son prêt. Va d\'abord dans un studio (sur la carte).</p>'+blocProjet());return}
  const rv=M.rivalDu(S,S.t),rv1=M.rivalDu(S,S.t+1);
- const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo,clash:rv?rv.poids:0});
+ const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,lieu:RL.lieu,featx:S.featPret&&!t.feat?S.featPret.nom:null,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo,clash:rv?rv.poids:0});
  const deja=S.sorties.some(x=>x.t===S.t),fri=M.vendredi(S);
  put('relBody',navb('streams','Sortie')+`
   <div class="cover" style="background-image:url(${poch(t.id)})"></div>
@@ -149,6 +149,8 @@ function renderRelease(){
    <div class="li"><span style="color:#fff">Date</span><span>vendredi ${fri.getUTCDate()} ${MOISL[fri.getUTCMonth()]} · 00:00</span></div>
    ${rv?`<div class="rvw">⚠️ <b>${esc(rv.nom)}</b> sort aussi ce vendredi (${rv.type==='album'?'album':'nouveau son'}, teasé). Tu vas perdre des écoutes la première semaine.${rv1?'':' Attends une semaine si tu peux.'}</div>`:rv1?`<div class="rvw ok">La semaine prochaine, ${esc(rv1.nom)} sort un ${rv1.type}. Ce vendredi, la voie est libre.</div>`:''}
    <div class="lbl" style="margin-top:8px">Clip</div>${chips('clip',reals.map(r=>[r.nom,esc(r.nom)+` <small>${r.prix?eu0(r.prix):'gratuit'}</small>`]),RL.clip)}
+   ${RL.clip!=='Pas de clip'&&RL.clip!=='Au téléphone'?(()=>{const LC=M.lieuxClip(S);if(!LC.find(l=>l[0]===RL.lieu))RL.lieu=LC[0][0];return `<div class="lbl" style="margin-top:8px">Où tourner le clip</div>${chips('lieu',LC.map(l=>[l[0],(l[3]?'✈️ ':'')+esc(l[0])+` <small>${l[1]?'+'+eu0(l[1]):'gratuit'}</small>`]),RL.lieu)}${LC.length<5?'<div class="mut" style="font-size:12px">Les tournages à l\'étranger se débloquent avec un contrat ou 150 000 fans.</div>':''}`})():''}
+   ${S.featPret&&!t.feat?`<div class="card" style="border:1px solid rgba(255,214,10,.4)">🎤 <b>Feat avec ${esc(S.featPret.nom)}</b><div class="mut" style="font-size:12.5px">Il pose sur ce son : plus d'écoutes (son simulé).</div></div>`:''}
    <div class="li"><span style="color:#fff">Teasers 5 jours avant <small class="mut">150 €</small></span><div class="tog${RL.teaser?'':' off'}" data-tog="teaser"></div></div>
    <div class="li"><span style="color:#fff">Extrait TikTok</span><div class="tog${RL.tiktok?'':' off'}" data-tog="tiktok"></div></div>
    <div class="lbl">Promo réseaux</div>${seg('promo',[[0,'0 €'],[300,'300 €'],[1000,'1 000 €'],[3000,'3 000 €']],RL.promo)}
@@ -231,7 +233,7 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(!sor){BILAN=null;return}const t=T(sor.id),k=sor.hist[0]/Math.max(1,M.attendu(Object.assign({},S,{t:S.t-1})));
  const verdict=sor.viral?'VIRAL':k>1.6?'HIT':k<.55?'FLOP':'CORRECT',R=[];
  if(sor.a>.7)R.push('+Le son est fort : ton DA y croyait.');else if(sor.a<.35)R.push('-Le son n\'était pas encore au niveau.');
- if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Clip filmé au téléphone.');
+ if(sor.opts.featx)R.push('+Feat avec '+sor.opts.featx+'.');if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+(sor.opts.lieu&&sor.opts.lieu!=='Au quartier'?', tourné à '+sor.opts.lieu:'')+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.surprise)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
  S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
@@ -254,7 +256,7 @@ function renderBank(){const L=S.ledger.slice(-60).reverse();
 /* ---------- Contrats ---------- */
 function renderContract(){const c=S.contrat;
  put('ctBody',navb('home','Contrats')+(c?`<div class="card"><small class="mut">Contrat en cours</small><div style="font-size:18px;font-weight:700;margin:2px 0">${esc(c.label)}</div><div class="li"><span>Type</span><span>${esc(c.type)}</span></div><div class="li"><span>Votre part</span><span>${Math.round(c.part*100)} %</span></div><div class="li"><span>Avance à rembourser</span><span>${eu0(c.recoup)}</span></div><div class="li"><span>Fin</span><span>${M.libSemaine(S,c.fin)}</span></div></div>`:'<div class="card"><b>Indépendant</b><div class="mut" style="font-size:13px">Un distributeur numérique prend ~10 %. Vous financez tout.</div></div>')+
- '<div class="lbl">Propositions</div>'+(S.offres.map(o=>`<div class="card offre"><small class="mut">${o.reel?'✓ fait réel · ':''}${o.type==='label'?'Contrat':o.type==='scene'?'Scène':o.type==='media'?'Média':'Équipe'} · répondre avant ${M.libSemaine(S,o.expire)}</small><div style="font-weight:700;margin:3px 0 6px">${esc(o.titre)}</div>${o.type==='label'?`<div class="li"><span>Type</span><span>${esc(o.contrat)}</span></div><div class="li"><span>Avance</span><span>${eu0(o.avance)}</span></div><div class="li"><span>Votre part</span><span>${Math.round(o.part*100)} %</span></div><div class="li"><span>Durée</span><span>${o.duree} an${o.duree>1?'s':''}</span></div>`:o.cachet?`<div class="li"><span>Cachet</span><span>${eu0(o.cachet)}</span></div>`:''}
+ '<div class="lbl">Propositions</div>'+(S.offres.map(o=>`<div class="card offre"><small class="mut">${o.reel?'✓ fait réel · ':''}${o.type==='label'?'Contrat':o.type==='scene'?'Scène':o.type==='media'?'Média':o.type==='video'?'Vidéo YouTube · 1 journée':o.type==='feat'?'Feat':'Équipe'} · répondre avant ${M.libSemaine(S,o.expire)}</small><div style="font-weight:700;margin:3px 0 6px">${esc(o.titre)}</div>${o.type==='label'?`<div class="li"><span>Type</span><span>${esc(o.contrat)}</span></div><div class="li"><span>Avance</span><span>${eu0(o.avance)}</span></div><div class="li"><span>Votre part</span><span>${Math.round(o.part*100)} %</span></div><div class="li"><span>Durée</span><span>${o.duree} an${o.duree>1?'s':''}</span></div>`:o.cachet?`<div class="li"><span>Cachet</span><span>${eu0(o.cachet)}</span></div>`:''}
   <div class="row2"><div class="btn gray" data-offre="${o.id}" data-rep="non">Refuser</div><div class="btn" data-offre="${o.id}" data-rep="oui">Accepter</div></div>${o.type==='label'?`<div class="btn gray" style="margin-top:8px" data-offre="${o.id}" data-rep="contre">Contre-proposer (+50 % d'avance, +5 pts)</div>`:''}</div>`).join('')||'<p class="vide">Aucune proposition pour l\'instant. Elles arrivent quand le groupe pèse.</p>')+
  '<p class="src">Contrats réels de L2B non publics : offres réalistes du marché (avance remboursable, part de l\'artiste).</p>')}
 function vote(o){/* le groupe vote à la majorité ; chacun selon sa confiance en toi et l'offre */
@@ -326,7 +328,7 @@ document.addEventListener('click',e=>{
  const c=e.target.closest('.chips>div,.seg>div');
  if(c&&!c.classList.contains('dis')){const n=c.parentElement.dataset.name,v=c.dataset.v;
   if(n==='titre')ST.titre=v;if(n==='studio')ST.studio=v;if(n==='beat')ST.beat=v;if(n==='n')ST.n=+v;
-  if(n==='rtitre')RL.titre=v;if(n==='clip')RL.clip=v;if(n==='promo')RL.promo=+v;
+  if(n==='rtitre')RL.titre=v;if(n==='clip')RL.clip=v;if(n==='lieu')RL.lieu=v;if(n==='promo')RL.promo=+v;
   if(n==='vac')VAC=+v;if(n==='ptype')PJ.type=v;if(n==='psem')PJ.sem=+v;
   if(n==='salle'){CC.salle=v;CC.prix=null}if(n==='prix')CC.prix.v=+v;if(n==='sem')CC.sem=+v;
   rafraichir();return}

@@ -129,7 +129,8 @@ function enAttente(lid){const L=[];
  S.offres.forEach(o=>{if(lieuOffre(o)===lid)L.push({k:'offre',o})});
  S.concerts.filter(c=>c.etat==='fait'&&!c.vu&&c.t>=S.t-2).forEach(c=>{if(('salle:'+c.salle)===lid||(!SAL[c.salle]&&lid==='quartier'))L.push({k:'concert',c})});
  return L}
-function lieuOffre(o){return o.type==='label'?'label':o.type==='media'?'radio':o.type==='scene'?(SAL[o.salle]?'salle:'+o.salle:'quartier'):'quartier'}
+const VPH={'krew':'{{reel/medias/krew}}','raprnb':'{{reel/medias/raprnb}}','booska-1son':'{{reel/medias/booska-1son}}','dose-bloc':'{{reel/medias/dose-bloc}}','dose-geo':'{{reel/medias/dose-geo}}','planete-rap':'{{reel/medias/planete-rap}}','trace':'{{reel/medias/trace}}','slash':'{{reel/medias/slash}}','booska-gova':'{{reel/medias/booska-gova}}','konbini':'{{reel/medias/konbini}}','justriadh':'{{reel/medias/justriadh}}','redbull':'{{reel/medias/redbull}}','shades':'{{reel/medias/shades}}','legendes':'{{reel/medias/legendes}}'};
+function lieuOffre(o){return o.type==='label'?'label':o.type==='media'||o.type==='video'?'radio':o.type==='feat'?'quartier':o.type==='scene'?(SAL[o.salle]?'salle:'+o.salle:'quartier'):'quartier'}
 
 /* ---------- Monde : rendu ---------- */
 const WL=document.getElementById('world');
@@ -172,7 +173,7 @@ function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.crenea
  const u=S.inbox.filter(m=>!m.lu).length+S.offres.length;const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
 function dansHub(l){return l.type==='quartier'||l.type==='ecole'||(l.type==='studio'&&l.ouvert&&/\b94\d{3}\b/.test(l.sous))||(l.type==='salle'&&/^Salle des fêtes/.test(l.salle.nom))}
-function majCarte(){if(!S.carte&&(S.palierStudio>=2||S.contrat||S.fans>=8000||S.offres.some(o=>o.type==='label'||o.type==='media'))){S.carte=true;sauver()}
+function majCarte(){if(!S.carte&&(S.palierStudio>=2||S.contrat||S.fans>=8000||S.offres.some(o=>o.type==='label'||o.type==='media'||o.type==='video'))){S.carte=true;sauver()}
  const ok=S.carte&&S.scenes.fait.includes('paris');document.body.classList.toggle('hubmode',!ok);return ok}
 function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='pret'),prog=S.sorties.find(x=>x.t>=S.t),sortis=T0.filter(t=>t.etat==='sorti').length,carte=document.body.classList.contains('hubmode')?false:true;
  const L=window._L||lieux(),pend=L.find(l=>enAttente(l.id).length&&(carte||dansHub(l)));
@@ -270,8 +271,10 @@ function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='funct
  dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,(typeof c.rep==='function'?c.rep():c.rep)||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
 function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot. Tu captes ?']],
-  media:[['Attachée de presse',o.titre],['iDS','Capte, ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']]}[o.type]||[[ '',o.titre]];
- ouvrirScene(l.photo,o.type==='label'?'Rendez-vous · '+(o.de||''):o.titre,l.nom,l.ill);
+  media:[['Attachée de presse',o.titre],['iDS','Capte, ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']],
+  video:[['Attachée de presse',o.titre],['Attachée de presse','Une journée de tournage. Ça va faire parler de vous.'],['D2','On est des anciens jeunes, on assume la caméra ⏳']],
+  feat:[[o.de,'Wesh L2B, j\'ai kiffé vos derniers sons. On fait un feat ?'],['KLN','Frérot, c\'est un vrai level up 🐐'],['','S\'il accepte, il posera sur votre prochain son (feat simulé).']]}[o.type]||[[ '',o.titre]];
+ if(o.type==='video'&&VPH[o.vid])ouvrirScene(VPH[o.vid],o.de,'Vraie vidéo de '+o.de+' avec L2B (miniature YouTube) · moment de la partie simulé',false);else ouvrirScene(l.photo,o.type==='label'?'Rendez-vous · '+(o.de||''):o.titre,l.nom,l.ill);
  const C=o.type==='label'?[{t:'Accepter (vote du groupe)',r:'oui'},{t:'Contre-proposer : +50 % d\'avance, +5 points',r:'contre'},{t:'Refuser',r:'non'}]:[{t:'Accepter',r:'oui'},{t:'Refuser',r:'non'}];
  dialogue(D,()=>choix(C,c=>{const a=snap();let rep=[];
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
@@ -299,7 +302,7 @@ function ouvrirTel(id){finishBusy();if(id){if(id==='lock'){hideAll('lock');show(
 function rangerTel(){if(!TEL)return;finishBusy();TEL=false;if(telAnim)telAnim.stop();document.body.classList.remove('tel');
  telAnim=spring({from:0,to:1,response:.42,damping:1,onUpdate:x=>{PW.style.transform=`translateY(${x*100}%)`;PW.style.setProperty('--bd',1-x)},onDone:()=>{PW.classList.add('off');PW.style.transform=''}});majMonde()}
 window.ouvrirTel=ouvrirTel;
-document.getElementById('telBtn').onclick=()=>ouvrirTel(cur==='lock'?'home':null);
+document.getElementById('telBtn').onclick=()=>ouvrirTel(S.notifs.length>(S.nfVus||0)?'lock':cur==='lock'?'home':null);
 document.getElementById('rangeBtn').onclick=rangerTel;
 PW.addEventListener('click',e=>{if(e.target===PW)rangerTel()});
 
