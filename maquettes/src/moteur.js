@@ -285,8 +285,8 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
  });
  /* Showcases : petits cachets, indispensables au début (réglage : cachet selon l'audience) */
  if(S.fans>1500&&rnd(S)<.08&&!S.offres.some(o=>o.type==='scene')){const c=r0(clamp(S.auditeurs*.004,150,30000)/50)*50;
-  S.offres.push({id:id+'sc',type:'scene',titre:'Showcase en soirée ('+c+' € de cachet)',salle:pick(S,['Soirée à Créteil','Showcase à Évry','Soirée à Paris 13e','Showcase à Champigny']),jauge:300,cachet:c,dans:2,expire:S.t+2});
-  msg(S,'Booker','On me propose un showcase à '+c+' €. Ça te va ?')}
+  const sal=pick(S,['Soirée à Créteil','Showcase à Évry','Soirée à Paris 13e','Showcase à Champigny']);S.offres.push({id:id+'sc',type:'scene',titre:sal+' ('+c+' € de cachet)',salle:sal,jauge:300,cachet:c,dans:2,expire:S.t+2});
+  msg(S,'Booker',pick(S,['On me propose ','J\'ai une date pour vous : ','Plan de dernière minute : '])+sal.replace(/^Soirée/,'une soirée').replace(/^Showcase/,'un showcase')+' dans deux semaines, '+c+' € de cachet. '+pick(S,['Ça te va ?','Je confirme ?','Tu me dis vite ?']))}
  /* Grande maison de disques quand le groupe pèse vraiment (termes réels non publics : contrat de marché) */
  if(S.auditeurs>400000&&!S.contrat?.label?.includes('Capitol')&&!S.offres.some(o=>o.de==='Capitol Music France')&&rnd(S)<.06){
   const av=r0(clamp(S.auditeurs*.15,60000,400000)/1000)*1000;S.offres.push({id:id+'cap',type:'label',de:'Capitol Music France',titre:'Capitol Music France (Universal) propose un contrat de licence.',contrat:'Licence (major)',avance:av,part:.28,duree:3,expire:S.t+4});

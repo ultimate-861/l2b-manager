@@ -64,12 +64,12 @@ const SCENES=[
   lignes:[N('Plus de cours. Six jours par semaine pour la musique.'),['KLN','On passe en mode pro maintenant 🐐']],
   choix:[{t:'« Studio tous les jours dès la semaine prochaine »',eff:{niveau:2,energie:-10,journal:'Fin des cours : L2B passe à plein temps.'},rep:[['iDS','On va tout casser ⭕️🧨']]},
    {t:'« D\'abord des vraies vacances »',eff:{energie:30,moral:10},rep:[['D2','Enfin ⏳👀']]}]},
- {id:'hit',lieu:'quartier',cle:()=>'hit'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&['HIT','VIRAL'].includes(S.dernierVerdict.v),titre:'Le quartier en parle',
-  lignes:()=>[N('Au Bois-l\'Abbé, les petits connaissent déjà les paroles de '+T(S.dernierVerdict.id).titre+'.'),['KLN','Frérot, au city tout le monde le chante 🐐'],['iDS','Faut battre le fer tant qu\'il est chaud.']],
+ {id:'hit',lieu:'quartier',cle:()=>'hit'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&['HIT','VIRAL'].includes(S.dernierVerdict.v),titre:'Le quartier en parle',ctx:()=>S.dernierVerdict.id,
+  lignes:(l,id)=>[N('Au Bois-l\'Abbé, les petits connaissent déjà les paroles de '+T(id||S.dernierVerdict.id).titre+'.'),['KLN','Frérot, au city tout le monde le chante 🐐'],['iDS','Faut battre le fer tant qu\'il est chaud.']],
   choix:[{t:'Tourner une vidéo avec tout le quartier',eff:{buzz:6,fans:S=>S.fans*.03,energie:-8},rep:[N('La vidéo tourne dans tous les groupes Snap du 94.')]},
    {t:'Rester concentrés : retour au studio',eff:{niveau:1,moral:3},rep:[['D2','Le prochain doit être encore plus fort ⏳']]}]},
- {id:'flop',lieu:'quartier',cle:()=>'flop'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&S.dernierVerdict.v==='FLOP',titre:'Coup dur',
-  lignes:()=>[N(T(S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a mis de l\'argent pour rien.'],['KLN','C\'est le son ou c\'est nous ?']],
+ {id:'flop',lieu:'quartier',cle:()=>'flop'+S.dernierVerdict.t,quand:()=>S.dernierVerdict&&S.dernierVerdict.t>=S.t-2&&S.dernierVerdict.v==='FLOP',titre:'Coup dur',ctx:()=>S.dernierVerdict.id,
+  lignes:(l,id)=>[N(T(id||S.dernierVerdict.id).titre+' n\'a pas pris. Le groupe est en bas du bloc, personne ne parle.'),['D2','On a mis de l\'argent pour rien.'],['KLN','C\'est le son ou c\'est nous ?']],
   choix:[{t:'Parler, analyser ce qui n\'a pas marché',eff:{moral:8,confiance:2},rep:[['iDS','T\'as raison. On apprend et on revient ⭕️']]},
    {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','Ok. Mais le prochain on le travaille vraiment.']]}]},
  {id:'fatigue',lieu:'quartier',cle:()=>'fat'+Math.floor(S.t/6),quand:()=>S.membres.some(m=>m.energie<25),titre:'Ils sont à bout',
@@ -88,12 +88,12 @@ const SCENES=[
   lignes:[N('Des collégiens les reconnaissent à l\'arrêt de bus et sortent leurs téléphones.'),['Un fan','C\'est vous L2B ?! Une photo s\'il vous plaît !']],
   choix:[{t:'Photos, vidéo, story',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein 🐐']]},
    {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils filent au studio.')]}]},
- {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&S.titres[x.id].opts.clip!=='Au téléphone'),titre:'Tournage du clip',
-  lignes:()=>{const x=S.sorties.find(x=>x.t===S.t);return [N('Jour de tournage du clip de '+T(x.id).titre+' avec '+S.titres[x.id].opts.clip+'.'),['Réalisateur','On le fait où ? Ici au quartier, ou dans Paris ?']]},
+ {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&S.titres[x.id].opts.clip!=='Au téléphone'),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
+  lignes:(l,id)=>{const x=S.titres[id]||{};return [N('Jour de tournage du clip de '+T(id).titre+(x.opts&&x.opts.clip?' avec '+x.opts.clip:'')+'.'),['Réalisateur','On le fait où ? Ici au quartier, ou dans Paris ?']]},
   choix:[{t:'Au Bois-l\'Abbé, avec tout le quartier derrière',eff:{buzz:5,fans:S=>S.fans*.02,energie:-6},rep:[N('Cinquante personnes dans le plan. Ça respire le 94.')]},
    {t:'Dans Paris, plus propre (600 €)',eff:{argent:-600,lib:'Lieu de tournage à Paris',buzz:3,moral:3},rep:[['iDS','Ça fait clip de grand ça ⭕️']]}]},
- {id:'clash',lieu:'radio',cle:()=>'clash'+S.t,quand:()=>Object.values(S.titres).some(t=>t.etat==='sorti'&&t.rival&&t.sortie===S.t-1),titre:'Même vendredi',
-  lignes:()=>{const t=Object.values(S.titres).find(t=>t.rival&&t.sortie===S.t-1);return [N(t.rival+' est sorti le même vendredi que '+T(t.id).titre+'. Les comptes de rap comparent les chiffres.'),['iDS','On répond ou quoi ?']]},
+ {id:'clash',lieu:'radio',cle:()=>'clash'+S.t,quand:()=>Object.values(S.titres).some(t=>t.etat==='sorti'&&t.rival&&t.sortie===S.t-1),titre:'Même vendredi',ctx:()=>Object.values(S.titres).find(t=>t.rival&&t.sortie===S.t-1).id,
+  lignes:(l,id)=>{const t=S.titres[id];return [N(t.rival+' est sorti le même vendredi que '+T(t.id).titre+'. Les comptes de rap comparent les chiffres.'),['iDS','On répond ou quoi ?']]},
   choix:[{t:'Rester classe : féliciter en story',eff:{buzz:2,moral:1},rep:[N('Les commentaires saluent la classe du groupe.')]},
    {t:'Jouer la carte de la compétition',eff:{buzz:5,moral:3,confiance:-2},rep:[N('Ça fait parler. Pas toujours en bien.')]}]},
 ];
@@ -108,7 +108,7 @@ const SC_STUDIO=[
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
 function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
- SCENES.forEach(sc=>{try{if(!sc.quand())return}catch(e){return}const k=cleDe(sc);if(A.fait.includes(k)||A.attente.some(p=>p.cle===k))return;A.attente.push({id:sc.id,cle:k,lieu:sc.lieu,exp:S.t+(sc.duree||3)})})}
+ SCENES.forEach(sc=>{try{if(!sc.quand())return}catch(e){return}const k=cleDe(sc);if(A.fait.includes(k)||A.attente.some(p=>p.cle===k))return;A.attente.push({id:sc.id,cle:k,lieu:sc.lieu,exp:S.t+(sc.duree||3),ctx:sc.ctx?sc.ctx():undefined})})}
 function enAttente(lid){const L=[];
  S.scenes.attente.filter(p=>p.lieu===lid).sort((a,b)=>(b.id==='paris')-(a.id==='paris')).forEach(p=>L.push({k:'scene',p}));
  S.offres.forEach(o=>{if(lieuOffre(o)===lid)L.push({k:'offre',o})});
@@ -187,7 +187,7 @@ function ouvrirScene(photo,titre,sous,ill){SCN.classList.add('on');const r=docum
 function fermerScene(){SCN.classList.remove('on');LIEU=null;majMonde()}
 function ouvrirLieu(id){const l=(window._L||lieux()).find(x=>x.id===id);if(!l)return;LIEU=l;
  const att=enAttente(l.id);
- if(att.length){const a=att[0];if(a.k==='scene'){const sc=SCENES.find(x=>x.id===a.p.id);S.scenes.attente=S.scenes.attente.filter(p=>p!==a.p);S.scenes.fait.push(a.p.cle);sauver();return jouer(sc,l)}
+ if(att.length){const a=att[0];if(a.k==='scene'){const sc=SCENES.find(x=>x.id===a.p.id);S.scenes.attente=S.scenes.attente.filter(p=>p!==a.p);S.scenes.fait.push(a.p.cle);sauver();return jouer(sc,l,null,a.p.ctx)}
   if(a.k==='offre')return jouerOffre(a.o,l);if(a.k==='concert')return jouerConcert(a.c,l)}
  if(l.type==='studio'&&l.ouvert){const sc=SC_STUDIO.find(x=>{const k=cleDe(x);if(S.scenes.fait.includes(k))return false;try{return x.quand(l)}catch(e){return false}});
   if(sc){S.scenes.fait.push(cleDe(sc));sauver();return jouer(sc,l,()=>ouvrirStudio(l.studio.nom))}return ouvrirStudio(l.studio.nom)}
@@ -238,7 +238,7 @@ function conclure(av0,rep,reel,ensuite){const pn=document.getElementById('scPane
   const D=diff(av0);pn.insertAdjacentHTML('beforeend',`${D.length?`<div class="res">${D.map(d=>`<span class="${d[1]?'pos':'neg'}">${d[0]}</span>`).join('')}</div>`:''}${reel?'<div class="res"><span class="reel">✓ Fait réel</span></div>':''}<div class="btn" id="scOk">Continuer</div>`);pn.scrollTop=pn.scrollHeight;
   document.getElementById('scOk').onclick=e=>{e.stopPropagation();sauver();if(S.scenes.fait.includes('paris')&&document.body.classList.contains('hubmode')){fermerScene();centrer(48.8075,2.5335,false);return}if(ensuite)ensuite();else if(LIEU&&enAttente(LIEU.id).length)ouvrirLieu(LIEU.id);else if(LIEU&&!['studio'].includes(LIEU.type))menuLieu(LIEU);else fermerScene();majHud()}};
  step()}
-function jouer(sc,l,ensuite){ouvrirScene(sc.photo||l.photo,sc.titre,l.nom,!sc.photo&&l.ill);const lignes=typeof sc.lignes==='function'?sc.lignes(l):sc.lignes;
+function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='function'?sc.lignes(l,ctx):sc.lignes}catch(e){return ensuite?ensuite():menuLieu(l)}ouvrirScene(sc.photo||l.photo,sc.titre,l.nom,!sc.photo&&l.ill);
  dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,c.rep||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
 function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot.']],

@@ -59,7 +59,7 @@ function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.
  document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',AU.muet?'🔇 Son coupé':'🔊 Joue avec le son')};
  const partir=fn=>{AU.init();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
- document.getElementById('tiNew').onclick=()=>{if(encours&&!confirm('Recommencer depuis octobre 2017 ? La partie en cours sera effacée.'))return;
+ document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.innerHTML='Touche encore : la partie en cours sera effacée';b.style.background='#ff453a';return}
   if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
   partir(()=>ouverture(debutChapitre1))}}
 function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite();if(!S.scenes.fait.includes('intro'))return debutChapitre1()}

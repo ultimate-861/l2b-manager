@@ -264,6 +264,6 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#ccGo')){const r=M.reserver(S,{salle:CC.salle,semaines:CC.sem,prix:CC.prix.v});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
  if(e.target.closest('#agRepos')){const r=M.repos(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const y=e.target.closest('[data-yt]');if(y){YTP=y.dataset.yt;renderYt();document.getElementById('yt').scrollTop=0;return}
- if(e.target.closest('#rgNew')){if(confirm('Effacer la partie en cours et recommencer en 2017 ?')){S=M.nouvellePartie((Math.random()*2**31)|0);sauver();BILAN=null;go('lock')}return}
+ const rn=e.target.closest('#rgNew');if(rn){if(!rn.dataset.sur){rn.dataset.sur=1;rn.textContent='Touche encore pour tout effacer';setTimeout(()=>{if(rn.isConnected){delete rn.dataset.sur;rn.textContent='Nouvelle partie'}},4000);return}try{localStorage.removeItem(CLE)}catch(_){}location.reload();return}
 },true);
 
