@@ -432,7 +432,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .nu-skip{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;z-index:2;background:rgba(40,40,44,.7);border-radius:16px;padding:6px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
 .nu-c{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 56px) 22px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:0 auto;text-align:center}
 .nu-h{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffd60a;font-weight:700;font-variant-numeric:tabular-nums}
-.nu-cov{width:min(220px,56vw);aspect-ratio:1;margin:16px auto 12px;border-radius:12px;background-size:cover;background-position:center;filter:blur(18px) grayscale(.6);opacity:.5;transition:all .8s cubic-bezier(.2,1.2,.4,1);transform:scale(.9);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.nu-cov{width:min(340px,82vw);aspect-ratio:16/9;margin:16px auto 12px;border-radius:12px;background-size:cover;background-position:center;filter:blur(18px) grayscale(.6);opacity:.5;transition:all .8s cubic-bezier(.2,1.2,.4,1);transform:scale(.9);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .nu-cov.on{filter:none;opacity:1;transform:none}
 .nu-ti b{display:block;font-size:24px;font-weight:800}.nu-ti span{color:rgba(255,255,255,.6)}
 .nu-k{margin-top:14px;min-height:64px;font-size:16px;color:rgba(255,255,255,.75)}.nu-k small{display:block;color:rgba(255,255,255,.6);font-size:13px;letter-spacing:1px}
@@ -737,6 +737,8 @@ SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=
   else{busy=spring({from:p,to:0,v:vx/w,response:.38,damping:1,onUpdate:f,onDone:()=>{busy=null;clean(a);clean(b);hideAll(a.id)}});busy.end=()=>{clean(a);clean(b);hideAll(a.id)}}})});
 
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
+/*POCHETTES*/
+const poch=id=>POCHETTES[id]||'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
 /*INTERFACE*/
 renderLock();renderHome();setClock('lock');
 /*MONDE*/

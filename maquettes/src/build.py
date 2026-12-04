@@ -1,6 +1,6 @@
 # Équivalent Python de build.ps1 : assemble les pages en un seul fichier (photos en base64, données, moteur).
 # Usage : python3 build.py            -> construit 03-prototype et 04-jeu
-import re, base64, io, os
+import re, base64, io, os, json
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__))
 photos = os.path.join(here, '..', 'photos')
@@ -13,8 +13,26 @@ def photo(name):
         buf = io.BytesIO(); im.resize((w, h), Image.LANCZOS).save(buf, 'JPEG', quality=82, optimize=True, progressive=True)
         cache[name] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
     return cache[name]
+def pochettes():
+    ids = sorted(set(re.findall(r'"id":"([A-Za-z0-9_-]{11})"', lire('donnees.js'))))
+    base = os.path.join(photos, 'l2b'); fichiers = [os.path.join(d, f) for d in os.listdir(base) for f in os.listdir(os.path.join(base, d))]
+    m = {}
+    for i in ids:
+        f = next((x for x in fichiers if x[:-4].endswith(i)), None)
+        if not f: continue
+        im = Image.open(os.path.join(base, f)).convert('RGB')
+        bb = im.convert('L').point(lambda v: 255 if v > 22 else 0).getbbox()  # bandes noires en haut et en bas
+        if bb and bb[3] - bb[1] > im.height * .5: im = im.crop((0, bb[1], im.width, bb[3]))
+        r = im.width / im.height  # recadrage centré en 16:9
+        if r > 16 / 9: w = int(im.height * 16 / 9); x = (im.width - w) // 2; im = im.crop((x, 0, x + w, im.height))
+        else: h = int(im.width * 9 / 16); y = (im.height - h) // 2; im = im.crop((0, y, im.width, y + h))
+        im = im.resize((480, 270), Image.LANCZOS); buf = io.BytesIO(); im.save(buf, 'JPEG', quality=74, optimize=True, progressive=True)
+        m[i] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
+    print('pochettes : %d / %d' % (len(m), len(ids)))
+    return 'const POCHETTES=' + json.dumps(m, separators=(',', ':')) + ';'
 def construire(src, out):
     html = lire(src)
+    if '/*POCHETTES*/' in html: html = html.replace('/*POCHETTES*/', pochettes())
     if '/*INTERFACE*/' in html: html = html.replace('/*INTERFACE*/', lire('interface.js'))
     if '/*MONDE*/' in html: html = html.replace('/*MONDE*/', lire('monde.js'))
     if '/*MOMENTS*/' in html: html = html.replace('/*MOMENTS*/', lire('moments.js'))

@@ -103,7 +103,7 @@ function renderRelease(){
  const t=T(RL.titre),ts=S.titres[RL.titre],cout=M.coutSortie(S,RL),ch=M.chances(S,{titreId:RL.titre,clip:RL.clip,teaser:RL.teaser,tiktok:RL.tiktok,promo:RL.promo});
  const deja=S.sorties.some(x=>x.t===S.t),fri=M.vendredi(S);
  put('relBody',navb('streams','Sortie')+`
-  <div class="cover" style="background-image:url(https://i.ytimg.com/vi/${t.id}/hqdefault.jpg)"></div>
+  <div class="cover" style="background-image:url(${poch(t.id)})"></div>
   <div style="text-align:center"><b style="font-size:20px">${esc(t.titre)}</b><div class="mut">L2B · ${ts.seances} journée${ts.seances>1?'s':''} de studio · ${esc(ts.beat||'')}</div></div>
   ${chips('rtitre',prets.map(x=>[x.id,esc(T(x.id).titre)]),RL.titre)}
   <div class="card">
@@ -181,7 +181,7 @@ function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.ins
  put(id+'Body',navb('home',cfg[0])+`<div class="prof">${icon(cfg[1],64)}<div><b>@${cfg[2]}</b>${cfg[3]!=null?`<div class="mut">${nf(cfg[3])} ${cfg[4]}</div>`:''}<div class="mut">Buzz : ${Math.round(S.buzz)}/100</div></div></div>
   <div class="btn${fait?' gray':''}" data-post="${id}">${fait?'Déjà posté cette semaine ✓':cfg[5]}</div>
   <p class="mut" style="font-size:13px;margin-top:12px">Un post nourrit le buzz, surtout autour d'une sortie. Sans actu, l'effet est faible.</p>
-  <div class="gal">${Object.values(S.titres).filter(t=>t.etat==='sorti').slice(-9).reverse().map(t=>`<div style="background-image:url(https://i.ytimg.com/vi/${t.id}/mqdefault.jpg)"></div>`).join('')}</div>`)}
+  <div class="gal">${Object.values(S.titres).filter(t=>t.etat==='sorti').slice(-9).reverse().map(t=>`<div style="background-image:url(${poch(t.id)})"></div>`).join('')}</div>`)}
 /* ---------- Banque ---------- */
 function renderBank(){const L=S.ledger.slice(-60).reverse();
  put('bkBody',`<div class="bank-top"><span class="bk" data-go="home" style="color:#a7f3d0">‹ Accueil</span><small style="display:block;margin-top:10px">Compte L2B · solde disponible</small><b>${eu(S.groupe)}</b><div class="acc"><div>Ton compte perso<b>${eu(S.perso)}</b></div><div>Ta commission<b>${Math.round(S.commission*100)} %</b></div></div></div>
@@ -230,7 +230,7 @@ function renderPhotos(){put('phBody',navb('home','Journal')+`<h2 class="h2">Ta c
 let YTP=null;
 function renderYt(){const L=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie);
  put('ytBody',navb('home','L2B · chaîne',nf(S.yt)+' abonnés')+`<div id="ytPlayer" class="yt-player">${YTP?`<iframe src="https://www.youtube-nocookie.com/embed/${YTP}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`:'<div class="pl"><b>Touche un clip pour voir le vrai clip de L2B</b></div>'}</div>`+
- (L.map(t=>{const d=T(t.id);return `<div class="yt-it" data-yt="${d.id}"><div class="th" style="background-image:url(https://i.ytimg.com/vi/${d.id}/mqdefault.jpg)"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>Vraies vues : ${kfmt(d.vues)}${d.real?' · Réal. '+esc(d.real):''}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
+ (L.map(t=>{const d=T(t.id);return `<div class="yt-it" data-yt="${d.id}"><div class="th" style="background-image:url(${poch(d.id)})"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>Vraies vues : ${kfmt(d.vues)}${d.real?' · Réal. '+esc(d.real):''}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
 /* ---------- Réglages ---------- */
 function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="card"><div class="li"><span style="color:#fff">Partie</span><span>${esc(semLabel())}</span></div><div class="li"><span style="color:#fff">Sauvegarde</span><span>automatique</span></div></div>
  <div class="btn gray" id="rgNew" style="color:#ff453a">Nouvelle partie</div>

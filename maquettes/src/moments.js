@@ -166,7 +166,7 @@ const COMM={FLOP:[['D2','Ça bouge pas trop… 👀'],['Un pote du quartier','Je
  HIT:[['KLN','FRÉROT REGARDE LES CHIFFRES 🐐'],['Un fan','en boucle depuis ce matin 🔥'],['iDS','Tout le 94 est dessus ⭕️🧨'],['Un fan','Bois-l\'Abbé représente'],['D2','Ma mère l\'a entendu au marché 😭']],
  VIRAL:[['iDS','ON EST PARTOUT SUR TIKTOK 😭⭕️'],['Un fan','qui sont ces petits ?? ils vont tout casser'],['KLN','Frérot des gens de Marseille font des vidéos sur le son 🐐'],['Un fan','le couplet de D2 💀'],['D2','Mon tel arrête pas de vibrer ⏳']]};
 function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
- const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(https://i.ytimg.com/vi/${ti.id}/hqdefault.jpg),url(${fond})`;
+ const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
  put('nuit',`<div class="nu-bg" id="nuBg" style="background-image:${img}"></div><div class="nu-sh"></div>
   <div class="nu-skip" id="nuSkip">Passer ›</div>
   <div class="nu-c"><div class="nu-h" id="nuH">Jeudi · 23:59:57</div><div class="nu-cov" id="nuCov" style="background-image:${img}"></div>
