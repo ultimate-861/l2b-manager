@@ -169,12 +169,13 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
 let OBJ=null;
 function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj()}
-function placerObj(){const h=document.getElementById('hud'),o=document.getElementById('obj');if(!h||!o)return;const b=h.getBoundingClientRect().bottom;if(b>0)o.style.top=Math.round(b+8)+'px'}
+function placerObj(){const h=document.getElementById('hud'),o=document.getElementById('obj');if(!h||!o)return;const b=h.getBoundingClientRect().bottom;if(b>0)o.style.top=Math.round(b+8)+'px';
+ requestAnimationFrame(()=>{const hi=document.querySelector('.hub-in'),ob=o.getBoundingClientRect().bottom;if(hi&&ob>0)hi.style.paddingTop=Math.round(ob+16)+'px'})}
 addEventListener('resize',()=>requestAnimationFrame(placerObj));
 document.getElementById('obj').onclick=()=>{if(OBJ&&OBJ[2])OBJ[2]()};
 function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l=>l.type==='studio'),pref=stus.find(l=>l.nom===ST.studio)||stus[0];
  /* un seul « Studio » : le choix du studio se fait dans l'écran studio */
- const L=L0.filter(l=>l.type!=='studio');if(pref)L.splice(1,0,Object.assign({},pref,{hubStudio:1}));put('hubQ',S.semaine.creneaux?esc(libJour())+' · qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
+ const L=L0.filter(l=>l.type!=='studio');if(pref)L.splice(1,0,Object.assign({},pref,{hubStudio:1}));put('hubQ',S.semaine.creneaux?'Qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
  put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;const off=l.hubStudio&&S.semaine.creneaux<1;return `<div class="tile${off?' off':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.hubStudio?'Studio':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':'Enregistrer un son · '+l.nom):l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
@@ -276,7 +277,7 @@ function ouvrirTel(id){finishBusy();if(id){if(id==='lock'){hideAll('lock');show(
 function rangerTel(){if(!TEL)return;finishBusy();TEL=false;if(telAnim)telAnim.stop();document.body.classList.remove('tel');
  telAnim=spring({from:0,to:1,response:.42,damping:1,onUpdate:x=>{PW.style.transform=`translateY(${x*100}%)`;PW.style.setProperty('--bd',1-x)},onDone:()=>{PW.classList.add('off');PW.style.transform=''}});majMonde()}
 window.ouvrirTel=ouvrirTel;
-document.getElementById('telBtn').onclick=()=>ouvrirTel(cur==='lock'?null:null);
+document.getElementById('telBtn').onclick=()=>ouvrirTel(cur==='lock'?'home':null);
 document.getElementById('rangeBtn').onclick=rangerTel;
 PW.addEventListener('click',e=>{if(e.target===PW)rangerTel()});
 
