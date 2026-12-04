@@ -260,13 +260,43 @@ function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.
  function fermer(){fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);AU.stop();RADIO.finLire();E.classList.remove('on');put('nuit','');fin()}
  document.getElementById('nuSkip').onclick=()=>{fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);put('nuK',`<span class="nu-num">${nf(tot)}</span><small>écoutes en 7 jours</small>`);put('nuLab','Jeudi · 23:59');document.getElementById('nuCov').classList.add('on');document.getElementById('nuSkip').remove();fini=false;verdict()}}
 
+/* Soirée de concert en direct : les portes, la salle qui se remplit, le show, puis le bilan */
+function nuitConcert(c,fin){const E=document.getElementById('nuit'),lv=photoLive(c.salle,c.jauge,c.t),nom=c.salle.split(' (')[0],inv=c.cachet&&!c.prix,plein=c.vendus>=c.jauge*.97,
+ tot=inv?c.jauge:c.vendus,pct=Math.round(tot/c.jauge*100),col=plein?'#30d158':pct>=70?'#ffd60a':'#ff453a',
+ gain=S.ledger.filter(x=>x.t===c.t&&x.compte==='groupe'&&x.lib.indexOf(c.salle)>=0).reduce((a,x)=>a+x.montant,0);
+ put('nuit',`<div class="nu-bg" style="background-image:url(${lv[0]})"></div><div class="nu-sh"></div><div class="nu-spot"></div>
+  <div class="nu-skip" id="nuSkip">Passer ›</div>
+  <div class="nu-c"><div class="nu-h" id="nuH">${esc(samediTxt(c.t))} · 19:30</div>
+   <div class="nu-cov on nu-live" style="background-image:url(${lv[0]})"></div><div class="nu-cap">${esc(lv[1])}</div>
+   <div class="nu-ti"><b>${esc(nom)}</b><span>${inv?(c.premiere?'Première partie de '+esc(c.premiere):'L2B invités'):'L2B en concert'} · ${nf(c.jauge)} places</span></div>
+   <div class="nu-k" id="nuK">Les portes ouvrent.</div><div class="nu-lab" id="nuLab"></div>
+   <div class="nu-notifs" id="nuN"></div><div id="nuV"></div></div>`);
+ E.classList.add('on');AU.init();let tm=[],fini=false,raf=0;const T_=(f,ms)=>tm.push(setTimeout(f,ms));
+ const say=(qui,txt)=>{const n=document.getElementById('nuN');if(!n)return;n.insertAdjacentHTML('afterbegin',`<div class="cnotif nu-no">${qui.length<4?av(qui,34):icon('messages',34)}<div><div class="hd">${esc(qui)} <span>en direct</span></div><p>${esc(txt)}</p></div></div>`);while(n.children.length>3)n.lastElementChild.remove();AU.jouer((I,t)=>I.ding(t))};
+ const L=[['iDS','Frérot regarde la queue dehors ⭕️'],['D2','Les loges sont prêtes. On se concentre ⏳'],['KLN','Écoute… ils chantent déjà 🐐'],['','Les lumières s\'éteignent.'],['KLN','BOIS-L\'ABBÉ, VOUS ÊTES LÀ ?!'],['','Toute la salle reprend le refrain.']];
+ const DUR=8000,d0=performance.now()+600;let li=0;
+ const f=()=>{if(fini)return;const k=Math.min(1,Math.max(0,(performance.now()-d0)/DUR)),e=1-Math.pow(1-k,2),val=Math.round(tot*e),h=19*60+30+Math.round(k*150);
+  put('nuK',`<span class="nu-num">${nf(val)}</span><small>personnes dans la salle</small>`);put('nuH',`${esc(samediTxt(c.t))} · ${Math.floor(h/60)}:${String(h%60).padStart(2,'0')}`);
+  if(li<L.length&&k>li/L.length){say(L[li][0]||'Salle',L[li][1]);if(li===3)AU.jouer((I,t)=>I.impact(t));if(li>=4)AU.jouer((I,t)=>I.foule(t,3,.35));li++}
+  if(k<1)raf=requestAnimationFrame(f);else T_(bilan,600)};
+ T_(()=>{AU.jouer((I,t)=>I.foule(t,4,.3));raf=requestAnimationFrame(f)},300);
+ function bilan(){if(fini)return;fini=true;AU.stop();AU.jouer((I,t)=>I.tampon(t));put('nuN','');put('nuLab','Fin du concert');
+  put('nuK',`<span class="nu-num">${nf(tot)}</span><small>personnes</small>`);
+  put('nuV',`<div class="nu-stamp" style="color:${col};border-color:${col}">${plein?'COMPLET':pct+' %'}</div>
+   <div class="nu-st"><span><b>+${nf(Math.round(tot*(inv?.04:.08)))}</b>fans</span><span><b class="${gain>=0?'':'neg'}">${gain>=0?'+':''}${eu0(gain)}</b>pour le groupe</span></div><div class="btn" id="nuOk">Après le concert ›</div>`);
+  document.getElementById('nuOk').onclick=fermer}
+ function fermer(){fini=true;tm.forEach(clearTimeout);cancelAnimationFrame(raf);AU.stop();E.classList.remove('on');put('nuit','');jouerConcert(c,{nom},fin)}
+ document.getElementById('nuSkip').onclick=()=>{tm.forEach(clearTimeout);cancelAnimationFrame(raf);document.getElementById('nuSkip').remove();bilan()}}
+window.nuitConcert=nuitConcert;
 /* La fin de semaine passe par la nuit de sortie quand un son est sorti */
 (function(){const B0=document.getElementById('finSem'),old=B0.onclick;
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
   const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();if(S.notifs.some(n=>n.go!=='bilan')){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}};
-  if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,suite)}
+  const cc=S.concerts.filter(c=>c.t===avant&&c.etat==='fait'&&!c.vu),apres=()=>cc.length?nuitConcert(cc[0],suite):suite();
+  if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,apres)}
+  if(cc.length)return nuitConcert(cc[0],suite);
   const w=document.getElementById('week');put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
   put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
   w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
@@ -363,9 +393,9 @@ window.RADIO=RADIO;
 function armTitre(){const T=document.getElementById('titre');if(!T||!T.classList.contains('on'))return;const b=document.getElementById('tiCont')||(!document.getElementById('tiCont')&&document.getElementById('tiNew'));
  if(b)RADIO.armer('#'+b.id,null,0,()=>{b.click()},true)}
 window.armTitre=armTitre;
-(function(){const _rs=window.renderStudio;window.renderStudio=renderStudio=function(){_rs.apply(this,arguments);
+(function(){const _rs=renderStudio;window.renderStudio=renderStudio=function(){_rs.apply(this,arguments);
   const go=document.getElementById('stuGo');if(go&&ST.titre&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
- const _fs=window.fermerStudio;window.fermerStudio=fermerStudio=function(){RADIO.desarmer();return _fs.apply(this,arguments)}})();
+ const _fs=fermerStudio;window.fermerStudio=fermerStudio=function(){RADIO.desarmer();return _fs.apply(this,arguments)}})();
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});

@@ -2,9 +2,19 @@
 const M=window.Moteur, DD=window.L2B_DATA;
 const CLE='l2b-manager-partie-1';
 let S=null;
-function sauver(){try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}}
-function charger(){try{const j=localStorage.getItem(CLE);if(j){const s=JSON.parse(j);if(s&&s.v===1)return s}}catch(e){}return null}
+/* Anti-triche : la sauvegarde est signée. Si quelqu'un la modifie en dehors du jeu (argent, fans…), elle est refusée. */
+function sceau(t){let a=0xdeadbeef^t.length,b=0x41c6ce57^t.length;const k='L2B·Bois-l\'Abbé·94·KLN·iDS·D2';t=k+t+k;
+ for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+ return (b>>>0).toString(36)+'.'+(a>>>0).toString(36)}
+function sauver(){try{const j=JSON.stringify(S);localStorage.setItem(CLE,j);localStorage.setItem(CLE+'-s',sceau(j));localStorage.setItem(CLE+'-m','1')}catch(e){}}
+let TRICHE=false;
+function charger(){try{const j=localStorage.getItem(CLE);if(!j)return null;const h=localStorage.getItem(CLE+'-s');
+ /* anciennes parties (avant la signature) : acceptées une seule fois sur cet appareil */
+ if(h?h!==sceau(j):localStorage.getItem(CLE+'-m')){TRICHE=true;return null}
+ const s=JSON.parse(j);if(s&&s.v===1)return s}catch(e){}return null}
 S=charger()||M.nouvellePartie((Math.random()*2**31)|0);M.syncInedits(S);sauver();
+if(TRICHE)setTimeout(()=>{const d=document.createElement('div');d.id='triche';d.innerHTML='<b>Sauvegarde refusée</b><span>Elle a été modifiée en dehors du jeu (argent, fans…). Pas de triche : la carrière de L2B repart de zéro.</span><i>Toucher pour continuer</i>';d.onclick=()=>d.remove();document.body.appendChild(d)},300);
 
 /* ---------- Formats ---------- */
 const nf=n=>Math.round(n).toLocaleString('fr-FR');
@@ -25,6 +35,7 @@ function photoLive(salle,jauge,k){const g=/Stade/.test(salle)?'plein_air':/Accor
 window.photoLive=photoLive;
 const PHOTO={'Studio LaChambre':'{{studio-lachambre}}','Desmarest Studios':'{{studio-desmarest}}','Studio Guillaume Tell':'{{studio-guillaume-tell}}','Chambre de D2 (micro USB)':'{{studio-micro}}'};
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOISL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function samediTxt(t){const d=new Date(M.vendredi(S,t).getTime()+864e5);return 'samedi '+d.getUTCDate()+' '+MOISL[d.getUTCMonth()]+(d.getUTCFullYear()!==M.dateOf(S).getUTCFullYear()?' '+d.getUTCFullYear():'')}
 function dateLongue(){const d=M.dateOf(S);return JOURS[d.getUTCDay()]+' '+d.getUTCDate()+' '+MOISL[d.getUTCMonth()]}
 function semLabel(){return 'Sem. du '+M.libSemaine(S)}
 function seg(name,opts,val){return `<div class="seg" data-name="${name}">${opts.map(o=>`<div data-v="${esc(o[0])}" class="${String(o[0])===String(val)?'on':''}">${o[1]}</div>`).join('')}</div>`}
@@ -114,7 +125,7 @@ function renderStudio(){
 }
 /* Écrire un son inédit (titre au choix, inventé pour la partie) */
 /* Plus aucun vrai son à enregistrer : partir en vacances jusqu'au prochain */
-function retourVacances(r){window.planifier&&planifier();sauver();setTimeout(()=>{window.rangerTel&&rangerTel();window.majMonde&&majMonde();(window.carteChap||((a,b,c,f)=>{toast(`<span>${esc(c)}</span>`);f()}))('De retour',r.n+' semaine'+(r.n>1?'s':'')+' de vacances',`Pendant ce temps : ${nf(r.streams)} écoutes, ${eu0(r.revenus)} de revenus, ${r.fans>=0?'+':''}${nf(r.fans)} fans. Le groupe est reposé et motivé.`,()=>{window.majMonde&&majMonde()})},500)}
+function retourVacances(r){planifier();sauver();setTimeout(()=>{rangerTel();window.majMonde&&majMonde();(carteChap||((a,b,c,f)=>{toast(`<span>${esc(c)}</span>`);f()}))('De retour',r.n+' semaine'+(r.n>1?'s':'')+' de vacances',`Pendant ce temps : ${nf(r.streams)} écoutes, ${eu0(r.revenus)} de revenus, ${r.fans>=0?'+':''}${nf(r.fans)} fans. Le groupe est reposé et motivé.`,()=>{window.majMonde&&majMonde()})},500)}
 function blocAttente(court){const n=M.prochainSon(S);return `<div class="card" style="margin-top:10px"><b style="font-size:16px">${court?'Plus d\'autre vrai son pour l\'instant':'Tous les vrais sons du moment sont faits'}</b><div class="mut" style="font-size:13.5px;margin:4px 0 10px">${n?`Le prochain vrai son de L2B arrive dans <b style="color:#fff">${n} semaine${n>1?'s':''}</b>. Partez en vacances en attendant : le temps passe, le groupe recharge, tes sons sortis continuent de rapporter.`:'Tu as fait tous les vrais sons de L2B.'}</div>${n?`<div class="btn" id="stuVac" data-n="${n}">✈️ Partir en vacances ${n} semaine${n>1?'s':''}</div>`:''}</div>`}
 function blocEcrire(){return `<div class="lbl">Ou écrire un son inédit</div><div class="card"><div class="mut" style="font-size:13px">Seulement si tu ne veux pas attendre : le groupe écrit son propre son (inventé pour ta partie).</div><input id="nsNom" class="prj-in" maxlength="40" placeholder="Nom du son"><div class="btn gray" id="nsGo" style="margin-top:8px">✎ Écrire ce son</div></div>`}
 function studioAction(perf){const deja=S.titres[ST.titre],r=M.seance(S,{titreId:ST.titre,studio:ST.studio,beat:ST.beat,qui:ST.qui,seances:1,perf});
@@ -252,7 +263,7 @@ const CC={salle:null,prix:null,sem:10};let VAC=4;
 function prixRef(sa){return sa.jauge<500?15:sa.jauge<2000?28:sa.jauge<8000?42:62}
 function renderConcert(){const sal=DD.salles;if(!CC.salle)CC.salle=sal[0].nom;const sa=sal.find(s=>s.nom===CC.salle);if(!CC.prix||CC.prix._s!==sa.nom)CC.prix={v:prixRef(sa),_s:sa.nom};
  const d=Math.min(sa.jauge,M.demande(S,sa,CC.prix.v)),plan=S.concerts.filter(c=>c.etat==='vente'||c.etat==='invite').sort((a,b)=>a.t-b.t),fait=S.concerts.filter(c=>c.etat==='fait').slice(-6).reverse();
- put('ccBody',navb('home','Billetterie')+(plan.length?'<div class="lbl">À venir</div>'+plan.map(c=>`<div class="card"><div style="display:flex;justify-content:space-between"><b>${esc(c.salle.split(' (')[0])}</b><span class="mut">${M.libSemaine(S,c.t)}</span></div>${c.etat==='invite'?`<div class="mut" style="font-size:13px">${c.premiere?'Première partie de '+esc(c.premiere):'Invitation'} · cachet ${eu0(c.cachet)}</div>`:`${bar(c.vendus/c.jauge*100,'#a855f7')}<div class="mut" style="font-size:13px">${nf(c.vendus)} / ${nf(c.jauge)} billets · ${c.prix} €</div>`}</div>`).join(''):'')+
+ put('ccBody',navb('home','Billetterie')+(plan.length?'<div class="lbl">À venir</div>'+plan.map(c=>`<div class="card"><div style="display:flex;justify-content:space-between"><b>${esc(c.salle.split(' (')[0])}</b><span class="mut">${c.t===S.t?'ce samedi soir':samediTxt(c.t)}</span></div>${c.etat==='invite'?`<div class="mut" style="font-size:13px">${c.premiere?'Première partie de '+esc(c.premiere):'Invitation'} · cachet ${eu0(c.cachet)}</div>`:`${bar(c.vendus/c.jauge*100,'#a855f7')}<div class="mut" style="font-size:13px">${nf(c.vendus)} / ${nf(c.jauge)} billets · ${c.prix} €</div>`}</div>`).join(''):'')+
  (()=>{const lv=photoLive(sa.nom,sa.jauge,0);return `<div class="cc-ph" style="background-image:url(${lv[0]})"><small>${esc(lv[1])}</small></div>`})()+`<div class="lbl">Organiser une date</div><div class="card">${(()=>{const N=sal.map(noteSalle),top=Math.max(...N.map(n=>n[0]==='c-g'?n[2]:-1e12));return chips('salle',sal.map((s,i)=>{const n=N[i],best=n[0]==='c-g'&&n[2]===top;return [s.nom,(best?'★ ':'')+esc(s.nom.split(' (')[0])+` <small>${nf(s.jauge)} · ${best?'le meilleur':n[1]}</small>`,0,n[0]]}),CC.salle)})()}${LEG}<div class="mut" style="font-size:12px;margin:2px 0 6px">Le % = remplissage estimé au prix normal. ★ = celle qui rapporte le plus en se remplissant.</div>
   <div class="li"><span>Coût estimé (salle, son, sécurité)</span><span>${eu0(sa.cout_estime)}</span></div>
   <div class="lbl">Prix de la place</div>${seg('prix',[[prixRef(sa)*.7|0,(prixRef(sa)*.7|0)+' €'],[prixRef(sa),prixRef(sa)+' €'],[prixRef(sa)*1.3|0,(prixRef(sa)*1.3|0)+' €']],CC.prix.v)}

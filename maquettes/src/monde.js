@@ -218,7 +218,7 @@ function menuLieu(l){ouvrirScene(l.photo,l.nom,l.sous,l.ill);const c=S.semaine.c
  else if(l.type==='studio'){const s=l.studio;h=`<p class="sc-p">${esc(s.note||'')}</p><div class="card"><div class="li"><span style="color:#fff">Tarif</span><span>${s.prix_h} €/h${s.estime?' (estimé)':''}</span></div><div class="li"><span style="color:#fff">Se débloque</span><span>${esc(s.condition||'')}</span></div></div><p class="sc-p mut">Pas encore accessible pour L2B. ${esc(s.nom_palier||'')}.</p>`}
  else if(l.type==='salle'){const s=l.salle,pc=S.concerts.filter(x=>x.salle===s.nom&&(x.etat==='vente'||x.etat==='invite')),ref=s.jauge<500?15:s.jauge<2000?28:s.jauge<8000?42:62,d=Math.min(s.jauge,M.demande(S,s,ref));
   h=`<div class="card"><div class="li"><span style="color:#fff">Jauge</span><span>${nf(s.jauge)} places</span></div><div class="li"><span style="color:#fff">Coût estimé d'une date</span><span>${eu0(s.cout_estime)}</span></div><div class="li"><span style="color:#fff">Remplissage estimé à ${ref} €</span><span class="${d/s.jauge>.8?'pos':d/s.jauge<.5?'neg':''}">${Math.round(d/s.jauge*100)} %</span></div></div>
-  ${pc.map(x=>`<div class="card"><b>${M.libSemaine(S,x.t)}</b><div class="mut" style="font-size:13px">${x.etat==='invite'?'Invités · cachet '+eu0(x.cachet):nf(x.vendus)+' / '+nf(x.jauge)+' billets vendus'}</div></div>`).join('')}
+  ${pc.map(x=>`<div class="card"><b>${x.t===S.t?'Ce samedi soir':samediTxt(x.t).replace(/^s/,'S')}</b>${x.t===S.t?'<div style="font-size:13px;color:#ffd60a">Le concert a lieu à la fin de la semaine : touche « Finir la semaine ».</div>':''}<div class="mut" style="font-size:13px">${x.etat==='invite'?'Invités · cachet '+eu0(x.cachet):nf(x.vendus)+' / '+nf(x.jauge)+' billets vendus'}</div></div>`).join('')}
   ${act('Réserver une date (téléphone · Billetterie)',true,'reserver','Le booking se fait par téléphone')}
   <p class="src">Jauge réelle. Coût de location non public : estimation.</p>`}
  else if(l.type==='label'){const c2=S.contrat;h=c2?`<div class="card"><small class="mut">Votre label</small><div style="font-weight:700;font-size:17px">${esc(c2.label)}</div><div class="li"><span>Votre part</span><span>${Math.round(c2.part*100)} %</span></div><div class="li"><span>Avance restant à rembourser</span><span>${eu0(c2.recoup)}</span></div></div>`:'<p class="sc-p">Personne ne vous attend ici pour l\'instant. Les labels viennent quand le groupe pèse : fans, écoutes, buzz.</p>'}
@@ -262,11 +262,11 @@ function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le l
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
    if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
-function jouerConcert(c,l){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoLive(c.salle,c.jauge,c.t);
+function jouerConcert(c,l,ensuite){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoLive(c.salle,c.jauge,c.t);
  ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert',lv[1],false);
  dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
   ()=>choix([{t:'Remercier les fans en story',eff:{insta:c.vendus*.3,buzz:2}},{t:'Fêter ça avec le groupe (200 €)',eff:{moral:8,argent:-200,lib:'Soirée après concert'}},{t:'Débrief : préparer la prochaine date',eff:{confiance:3,niveau:.5}}],
-   x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false)}))}
+   x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false,ensuite)}))}
 
 /* ---------- Studio dans le monde ---------- */
 let STU_OUVERT=false;

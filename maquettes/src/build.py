@@ -43,6 +43,9 @@ def construire(src, out):
     for n in noms: html = html.replace('{{%s}}' % n, photo(n))
     for marque, f in (('<!--CATALOGUE-->', 'catalogue.js'), ('<!--DONNEES-->', 'donnees.js'), ('<!--MOTEUR-->', 'moteur.js')):
         if marque in html: html = html.replace(marque, '<script>%s</script>' % lire(f).replace('</script', '<\\/script'))
+    if '/*PROTEGE-DEBUT*/' in html:  # version de test (non publiée) : variables accessibles pour les tests automatiques
+        open(os.path.join(here, '..', out.replace('.html', '.test.html')), 'w', encoding='utf-8').write(html.replace('/*PROTEGE-DEBUT*/', '').replace('/*PROTEGE-FIN*/', ''))
+        html = html.replace('/*PROTEGE-DEBUT*/', '(()=>{').replace('/*PROTEGE-FIN*/', '})();')  # anti-triche : rien n'est accessible depuis la console
     p = os.path.join(here, '..', out)
     open(p, 'w', encoding='utf-8').write(html)
     print('%s : %d photos, %d Ko' % (out, len(noms), os.path.getsize(p) // 1024))

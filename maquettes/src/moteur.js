@@ -2,7 +2,8 @@
    Chaque semaine : sorties, écoutes par plateforme, argent, fans, buzz, moral, concerts, contrats, événements.
    Les constantes réelles viennent de L2B_DATA ; celles marquées « réglage » sont des choix de jeu. */
 (function(root){
-const DATA=()=>root.L2B_DATA;
+/* Copie privée des données : les modifier depuis la console ne change rien à la partie */
+const _D=JSON.parse(JSON.stringify(root.L2B_DATA)),DATA=()=>_D;
 const DAY=864e5;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const r0=x=>Math.round(x);
@@ -410,5 +411,5 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
 
 const API={defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
-root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
+root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

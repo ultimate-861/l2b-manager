@@ -300,6 +300,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .c-g::before{background:#30d158}.c-y::before{background:#ffd60a}.c-r::before{background:#ff453a}.chips>div.c-g:not(.on){border-color:rgba(48,209,88,.45)}.chips>div.c-r{opacity:.8}
 .leg{display:flex;gap:12px;font-size:11.5px;color:#9a9aa0;margin:4px 0 8px}.leg span{position:relative;padding-left:13px}.leg span::before{content:'';position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%}
 .cc-ph{height:150px;border-radius:14px;background:#111 center/cover;position:relative;margin:4px 0 10px;overflow:hidden}.cc-ph small{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;font-size:10.5px;color:#ddd;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+#triche{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;color:#fff}#triche b{font-size:22px;color:#ff453a}#triche span{font-size:15px;line-height:1.4;max-width:320px}#triche i{font-size:13px;color:#999;font-style:normal}
 #hudArgent{font-weight:800;font-size:16px;text-align:right}
 .mapbtns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 92px);display:flex;flex-direction:column;gap:6px;z-index:20}
 .mapbtns div{background:rgba(22,22,26,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:600;cursor:pointer;text-align:center}
@@ -465,6 +466,10 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 .nu-c{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 56px) 22px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:0 auto;text-align:center}
 .nu-h{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffd60a;font-weight:700;font-variant-numeric:tabular-nums}
 .nu-cov{width:min(340px,82vw);aspect-ratio:16/9;margin:16px auto 12px;border-radius:12px;background-size:cover;background-position:center;filter:blur(18px) grayscale(.6);opacity:.5;transition:all .8s cubic-bezier(.2,1.2,.4,1);transform:scale(.9);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.nu-live{filter:none!important;opacity:1!important;animation:live 1.6s ease-in-out infinite alternate}.nu-cap{font-size:10.5px;color:rgba(255,255,255,.5);margin:-6px 0 8px}
+@keyframes live{from{box-shadow:0 0 30px rgba(191,90,242,.4)}to{box-shadow:0 0 60px rgba(255,214,10,.55)}}
+.nu-spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 0%,rgba(191,90,242,.35),transparent 45%),radial-gradient(circle at 80% 0%,rgba(10,132,255,.35),transparent 45%);animation:spot 2.2s ease-in-out infinite alternate}
+@keyframes spot{from{opacity:.4}to{opacity:1}}
 .nu-cov.on{filter:none;opacity:1;transform:none}
 .nu-ti b{display:block;font-size:24px;font-weight:800}.nu-ti span{color:rgba(255,255,255,.6)}
 .nu-k{margin-top:14px;min-height:64px;font-size:16px;color:rgba(255,255,255,.75)}.nu-k small{display:block;color:rgba(255,255,255,.6);font-size:13px;letter-spacing:1px}
@@ -593,7 +598,7 @@ body.hubmode #hub{display:block}body.hubmode #map,body.hubmode .mapbtns{display:
 <div id="folder"></div>
 </div></div></div>
 </div>
-<script>
+<script>/*PROTEGE-DEBUT*/
 /* ---------- Icônes iOS ---------- */
 let UID=0;
 function gearPath(cx,cy,teeth,rIn,rOut,d1,d2){let p='';for(let i=0;i<teeth;i++){const a=i*2*Math.PI/teeth;[[a-d1,rIn],[a-d2,rOut],[a+d2,rOut],[a+d1,rIn]].forEach(([t,r],j)=>{p+=(i===0&&j===0?'M':'L')+(cx+r*Math.cos(t)).toFixed(2)+' '+(cy+r*Math.sin(t)).toFixed(2)})}return p+'Z'}
@@ -821,6 +826,6 @@ function fit(){const st=$('#stage'),ph=st.firstElementChild,W=innerWidth,H=inner
  if(mob){/* plein écran : largeur et hauteur réelles de l'écran ; on ne réduit que si l'écran est trop petit */const s=Math.min(1,W/360,H/720);ph.style.width=(W/s)+'px';ph.style.height=(H/s)+'px';st.style.left='0';st.style.transform=`scale(${s})`}
  else{ph.style.height='';ph.style.width='';st.style.left='';const s=Math.min(1.35,(H-64)/868,(W-24)/414);st.style.transform=`scale(${s})`}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
-</script>
+/*PROTEGE-FIN*/</script>
 </body>
 </html>
