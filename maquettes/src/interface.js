@@ -82,6 +82,7 @@ function renderStudio(){
    <div class="mut" style="font-size:12.5px">${ts.seances} journée${ts.seances>1?'s':''} de studio · prod ${esc(ts.beat)}</div>`
    :`<b>Pas encore enregistré</b><div class="mut" style="font-size:13px;margin-top:2px">Une journée de studio pour l'enregistrer. Ensuite tu pourras le sortir, ou le retravailler pour l'améliorer.</div>`}</div>
   <div class="da"><div class="av" style="background:#4b5563">DA</div><div><small>Ton DA</small><p>${ts?esc(M.avisDA(q)):'Choisis la prod et qui pose dessus, et on y va.'}</p></div></div>
+  ${studios.length>1?`<div class="lbl">Le studio</div>${chips('studio',studios.map(s=>[s.nom,esc(s.nom.replace(' (micro USB)',''))+` <small>${s.prix_h?s.prix_h+' €/h':'gratuit'}</small>`]),ST.studio)}`:''}
   ${ts?'':`<div class="lbl">La prod</div>${chips('beat',beats.map(b=>[b.nom,esc(b.nom)+` <small>${b.prix} €</small>`]),ST.beat)}`}
   <div class="lbl">Qui pose</div><div class="pose-row">${['KLN','iDS','D2'].map(id=>{const m=S.membres.find(x=>x.id===id);return `<div class="card pose${ST.qui.includes(id)?'':' off'}" data-qui="${id}">${av(id)}<span>${id}<small>${Math.round(m.energie)} % d'énergie</small></span></div>`}).join('')}</div>
   <div class="mut" style="font-size:12.5px;margin:10px 2px 0">${jours} jour${jours>1?'s':''} de musique restant${jours>1?'s':''} cette semaine</div>
@@ -170,7 +171,7 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(!sor){BILAN=null;return}const t=T(sor.id),k=sor.hist[0]/Math.max(1,M.attendu(Object.assign({},S,{t:S.t-1})));
  const verdict=sor.viral?'VIRAL':k>1.6?'HIT':k<.55?'FLOP':'CORRECT',R=[];
  if(sor.a>.7)R.push('+Le son est fort : ton DA y croyait.');else if(sor.a<.35)R.push('-Le son n\'était pas encore au niveau.');
- if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Pas de vrai clip.');
+ if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
  S.dernierVerdict={t:S.t,v:verdict,id:sor.id};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
@@ -230,7 +231,7 @@ function renderPhotos(){put('phBody',navb('home','Journal')+`<h2 class="h2">Ta c
 let YTP=null;
 function renderYt(){const L=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie);
  put('ytBody',navb('home','L2B · chaîne',nf(S.yt)+' abonnés')+`<div id="ytPlayer" class="yt-player">${YTP?`<iframe src="https://www.youtube-nocookie.com/embed/${YTP}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`:'<div class="pl"><b>Touche un clip pour voir le vrai clip de L2B</b></div>'}</div>`+
- (L.map(t=>{const d=T(t.id);return `<div class="yt-it" data-yt="${d.id}"><div class="th" style="background-image:url(${poch(d.id)})"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>Vraies vues : ${kfmt(d.vues)}${d.real?' · Réal. '+esc(d.real):''}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
+ (L.map(t=>{const d=T(t.id),sc=sansClip(d.id);return `<div class="yt-it" data-yt="${sc?'':d.id}"><div class="th" style="background-image:url(${poch(d.id)})"></div><div><b>${esc(d.titre)}</b><p>${kfmt(t.yt)} vues dans ta partie · ${M.libSemaine(S,t.sortie)}</p><p>${sc?'Audio seulement : tu n\'as pas fait de clip':'Vraies vues : '+kfmt(d.vues)+(d.real?' · Réal. '+esc(d.real):'')}</p></div></div>`}).join('')||'<p class="vide">Aucun clip sorti pour l\'instant.</p>'))}
 /* ---------- Réglages ---------- */
 function renderReglages(){put('rgBody',navb('home','Réglages')+`<div class="card"><div class="li"><span style="color:#fff">Partie</span><span>${esc(semLabel())}</span></div><div class="li"><span style="color:#fff">Sauvegarde</span><span>automatique</span></div></div>
  <div class="btn gray" id="rgNew" style="color:#ff453a">Nouvelle partie</div>
@@ -263,7 +264,7 @@ document.addEventListener('click',e=>{
   const r=M.repondre(S,o.id,rep!=='non',rep==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);sauver();setTimeout(()=>toast(`<span>${esc(r.msg||'OK')}</span>`),o.type==='label'&&rep!=='non'?2700:0);rafraichir();window.majMonde&&majMonde();return}
  if(e.target.closest('#ccGo')){const r=M.reserver(S,{salle:CC.salle,semaines:CC.sem,prix:CC.prix.v});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
  if(e.target.closest('#agRepos')){const r=M.repos(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
- const y=e.target.closest('[data-yt]');if(y){YTP=y.dataset.yt;renderYt();document.getElementById('yt').scrollTop=0;return}
+ const y=e.target.closest('[data-yt]');if(y&&!y.dataset.yt)return wtoast('Pas de clip pour ce son : tu l\'as sorti en audio.');if(y){YTP=y.dataset.yt;renderYt();document.getElementById('yt').scrollTop=0;return}
  const rn=e.target.closest('#rgNew');if(rn){if(!rn.dataset.sur){rn.dataset.sur=1;rn.textContent='Touche encore pour tout effacer';setTimeout(()=>{if(rn.isConnected){delete rn.dataset.sur;rn.textContent='Nouvelle partie'}},4000);return}try{localStorage.removeItem(CLE)}catch(_){}location.reload();return}
 },true);
 

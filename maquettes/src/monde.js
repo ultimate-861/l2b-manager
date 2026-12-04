@@ -34,8 +34,8 @@ const N=(t)=>['',t];
 const SCENES=[
  {id:'intro',lieu:'quartier',quand:()=>S.t===0,photo:'{{fond-ecran-nuit}}',titre:'Chambre de D2 · octobre 2017',
   lignes:[N('Un soir d\'octobre 2017. La chambre de D2, au Bois-l\'Abbé. Toi, t\'es le grand frère d\'iDS.'),['iDS','Frérot écoute ça, tu vas capter. On l\'a fait cet aprèm, au tel ⭕️'],N('Le son démarre. Ça grésille, la voix sature. Mais le refrain… le refrain reste.'),['KLN','Dis-moi que c\'est pas lourd 🐐'],['D2','Faut un vrai studio. Et quelqu\'un qui gère tout. Toi.']],
-  choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','Je capte cette VAR. On va être dynamiques ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]},
-   {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','J\'ai cette VAR. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : faire de L2B le plus grand groupe du 94, puis de Paris. Sur le compte du groupe : '+'350 €.')]}]},
+  choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','Je capte cette VAR. On va être dynamiques ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : rendre L2B number one partout, jusqu\'à la retraite en légendes. Sur le compte du groupe : '+'350 €.')]},
+   {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','J\'ai cette VAR. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : rendre L2B number one partout, jusqu\'à la retraite en légendes. Sur le compte du groupe : '+'350 €.')]}]},
  {id:'paris',lieu:'quartier',quand:()=>!!S.carte,titre:'Direction Paris',duree:30,
   lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias.'),['KLN','Bois-l\'Abbé c\'est le noyau. Maintenant on level up : Paris 🐐']],
   choix:[{t:'Ouvrir la carte de Paris',eff:{journal:'Paris s\'ouvre au groupe.'},rep:[N('La carte de Paris et du 94 est débloquée.')]}]},
@@ -88,7 +88,7 @@ const SCENES=[
   lignes:[N('Des collégiens les reconnaissent à l\'arrêt de bus et sortent leurs téléphones.'),['Un fan','C\'est vous L2B ?! Une photo s\'il vous plaît !']],
   choix:[{t:'Photos, vidéo, story',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein. C\'est le movie 🐐']]},
    {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils filent au studio.')]}]},
- {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&S.titres[x.id].opts.clip!=='Au téléphone'),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
+ {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&!['Au téléphone','Pas de clip'].includes(S.titres[x.id].opts.clip)),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
   lignes:(l,id)=>{const x=S.titres[id]||{};return [N('Jour de tournage du clip de '+T(id).titre+(x.opts&&x.opts.clip?' avec '+x.opts.clip:'')+'.'),['Réalisateur','On le fait où ? Ici au quartier, ou dans Paris ?']]},
   choix:[{t:'Au Bois-l\'Abbé, avec tout le quartier derrière',eff:{buzz:5,fans:S=>S.fans*.02,energie:-6},rep:[N('Cinquante personnes dans le plan. Ça respire le 94.')]},
    {t:'Dans Paris, plus propre (600 €)',eff:{argent:-600,lib:'Lieu de tournage à Paris',buzz:3,moral:3},rep:[['iDS','Ça fait clip de grandos ça. C\'est dynamique ⭕️']]}]},
@@ -168,10 +168,14 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
 let OBJ=null;
-function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}`);document.getElementById('finSem').classList.toggle('glow',!o[2])}
+function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj()}
+function placerObj(){const h=document.getElementById('hud'),o=document.getElementById('obj');if(!h||!o)return;const b=h.getBoundingClientRect().bottom;if(b>0)o.style.top=Math.round(b+8)+'px'}
+addEventListener('resize',()=>requestAnimationFrame(placerObj));
 document.getElementById('obj').onclick=()=>{if(OBJ&&OBJ[2])OBJ[2]()};
-function majHub(){const L=(window._L||lieux()).filter(dansHub);put('hubQ',S.semaine.creneaux?esc(libJour())+' · qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
- put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;return `<div class="tile" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.type==='studio'?l.nom:l.nom)}</b><small>${esc(l.type==='studio'?l.studio.prix_h+' €/h · '+l.sous.replace(/^.*?(\d{5})/,'$1'):l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
+function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l=>l.type==='studio'),pref=stus.find(l=>l.nom===ST.studio)||stus[0];
+ /* un seul « Studio » : le choix du studio se fait dans l'écran studio */
+ const L=L0.filter(l=>l.type!=='studio');if(pref)L.splice(1,0,Object.assign({},pref,{hubStudio:1}));put('hubQ',S.semaine.creneaux?esc(libJour())+' · qu\'est-ce que vous faites aujourd\'hui ?':'Plus de journée libre cette semaine.');
+ put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;return `<div class="tile" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><b>${esc(l.hubStudio?'Studio':l.nom)}</b><small>${esc(l.hubStudio?'Enregistrer un son · '+l.nom:l.sous)}</small></div>${n?`<div class="n">${n}</div>`:''}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
 window.majMonde=majMonde;window.apresStudio=()=>{};

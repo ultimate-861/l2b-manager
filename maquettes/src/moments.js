@@ -100,8 +100,8 @@ function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');
  if(STU_OUVERT){STU_OUVERT=false;document.getElementById('wStudio').classList.remove('on')}
  ouvrirScene(PHOTO[t.studio]||'{{studio-lachambre}}',ti+' · c\'est dans la boîte',t.studio||'',false);
  dialogue([['',`${ti}. Une journée de studio. Le DA réécoute la prise : « ${M.avisDA(t.q)} »`],['KLN','On le sort quand frérot ?'],['iDS','Ce vendredi. Moi j\'attends plus, capte ⭕️'],['D2','Faut que les gens sachent qu\'il arrive. Sinon personne l\'écoute ⏳']],
-  ()=>choix([{t:'Vendredi minuit, avec des teasers sur TikTok toute la semaine (150 €)',o:{teaser:true}},{t:'Vendredi minuit, direct, sans dépenser plus',o:{teaser:false}}],c=>{
-   const opts=Object.assign({titreId:t.id,clip:'Au téléphone',tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
+  ()=>choix([{t:'Clip filmé au téléphone + teasers TikTok toute la semaine (150 €)',o:{teaser:true,clip:'Au téléphone'}},{t:'Clip filmé au téléphone, sans dépenser plus',o:{teaser:false,clip:'Au téléphone'}},{t:'Pas de clip : juste l\'audio',o:{teaser:false,clip:'Pas de clip'}}],c=>{
+   const opts=Object.assign({titreId:t.id,tiktok:true,promo:0},c.o);if(opts.teaser&&S.groupe<150)opts.teaser=false;
    const a=snap(),r=M.sortir(S,opts);sauver();conclure(a,[['',r.ok?'C\'est programmé. Tu l\'envoies au distributeur ce soir : il sortira sur toutes les plateformes en même temps.':r.msg]],false,()=>{fermerScene();chap1Suite()})}))}
 function finChapitre1(){S.chap1='fini';sauver();majMonde();
  carteChap('Chapitre 1 terminé','Tu es leur manager.','Maintenant c\'est toi qui décides. Chaque jour libre, choisis où aller : studio, quartier, réseaux. Le but : partir du 94 et devenir number one partout. Jusqu\'à la retraite, en légendes.',()=>{majMonde();wtoast('L\'objectif du moment est en haut de l\'écran. Le téléphone est en bas à droite.',4200)},6000)}
@@ -109,7 +109,7 @@ function finChapitre1(){S.chap1='fini';sauver();majMonde();
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
 const ADLIB={KLN:'🐐',iDS:'⭕️',D2:'⏳'};
-function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.5,b=60/140,s=b/4;
+function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
  const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length));
  const notes=[],parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});for(let m=m0;m<m0+parMembre[k];m++){const f=FLOWS[Math.floor(Math.random()*FLOWS.length)];f.forEach(st=>{if(m===m0+parMembre[k]-1&&st>=12)return;notes.push({t:m*16*s+st*s,id,etat:0})})}m0+=parMembre[k]});
  let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0,bulles=null;
@@ -123,8 +123,9 @@ function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.le
  E.classList.add('on');
  const lane=document.getElementById('tkLane');bulles=notes.map(n=>{const d=document.createElement('div');d.className='tk-n';d.style.background=MEM[n.id];lane.appendChild(d);return d});
  document.getElementById('tkSon').onclick=e=>{e.stopPropagation();put('tkSon',AU.basculer()?'🔇':'🔊')};
- const ctx=AU.init(),lat=()=>AU.lat(),now=()=>AU.now()-lat()-t0;
- t0=AU.now()+.35+4*b;if(ctx)AU.prod(t0,MES+1,1);
+ const ctx=AU.init(),lat=()=>AU.lat(),LEAD=2.2+4*b;
+ /* horloge de l'écran : performance.now (avance toujours, même si l'audio est bloqué) ; le beat est calé dessus */
+ const now=()=>performance.now()/1000-lat()-t0;t0=performance.now()/1000+LEAD;const lancerBeat=()=>{const rest=t0-performance.now()/1000;if(!fini&&rest>.05)AU.prod(AU.now()+rest,MES+1,rest>4*b+.05?1:0)};if(ctx){if(ctx.state==='running')lancerBeat();else ctx.resume().then(lancerBeat).catch(()=>{})}
  const fb=(txt,cl)=>{const el=document.getElementById('tkFb');el.textContent=txt;el.className='tk-fb '+cl;void el.offsetWidth;el.classList.add('on')};
  const majCombo=()=>put('tkCombo',combo>=4?`${combo} <small>combo</small>`:'');
  function frappe(e){if(fini)return;if(e&&e.target&&(e.target.id==='tkSkip'||e.target.id==='tkSon'))return;if(e&&e.cancelable)e.preventDefault();
@@ -135,7 +136,7 @@ function prise(opts,fin){const E=document.getElementById('take'),qui=opts.qui.le
   cmax=Math.max(cmax,combo);majCombo();bulles[i].className='tk-n ok';AU.jouer((I,t)=>I.tap(t,{KLN:660,iDS:784,D2:587}[best.id]))}
  E.onpointerdown=frappe;window._prise={notes,now};const kd=e=>{if(e.repeat)return;if([' ','Enter','ArrowUp','ArrowDown','f','j','k','d'].includes(e.key))frappe(e)};addEventListener('keydown',kd);
  function boucle(){if(fini)return;const x=now(),h=lane.clientHeight;
-  if(x>-.25)document.getElementById('tkHelp').classList.add('off');
+  if(x>-AV-.1)document.getElementById('tkHelp').classList.add('off');
   const p=parts.find(q=>x>=q.de*16*s-b&&x<q.a*16*s)||parts[0];
   const mic=document.getElementById('tkMic');if(mic.dataset.id!==p.id){mic.dataset.id=p.id;mic.innerHTML=`${av(p.id,44)}<div><small>Au micro</small><b style="color:${MEM[p.id]}">${p.id}</b></div>`;mic.classList.remove('pop');void mic.offsetWidth;mic.classList.add('pop')}
   document.getElementById('tkProg').style.width=Math.max(0,Math.min(100,x/(MES*16*s)*100))+'%';
@@ -214,6 +215,9 @@ function finLegende(){S.legende='vu';sauver();const T=Object.values(S.titres),di
     if(!c.o){fermerScene();return wtoast('Vous continuez. La carrière ne s\'arrête pas là.',3200)}
     S.legende='retraite';sauver();fermerScene();
     carteChap('Fin','L2B · Légendes',(dia>1?dia+' singles de diamant':'Un single de diamant')+' · '+nf(S.fans)+' fans. Trois petits de Bois-l\'Abbé, partis du téléphone. Merci, manager.',()=>{},9000)}))},6500)}
+
+/* Scène : toucher n'importe où fait avancer le dialogue (pas seulement la bulle) */
+document.getElementById('scene').addEventListener('click',e=>{if(e.target.closest('#scPanel,.sc-back'))return;const pn=document.getElementById('scPanel');if(pn.onclick)pn.onclick(e)});
 
 /* ---------- Démarrage ---------- */
 requestAnimationFrame(()=>{centrer(48.8075,2.5335,false);ecranTitre()});

@@ -152,7 +152,7 @@ function sortir(S,opts){
  if(!t||!ts||ts.etat!=='pret')return {ok:false,msg:'Ce son n\'est pas prêt.'};
  if(S.sorties.some(x=>x.t===S.t))return {ok:false,msg:'Un son sort déjà vendredi.'};
  const cout=coutSortie(S,opts);if(S.groupe<cout)return {ok:false,msg:'Pas assez d\'argent ('+r0(cout)+' €).'};
- if(opts.clip&&opts.clip!=='Au téléphone'){const R=realsDispos(S).find(x=>x.nom===opts.clip);payer(S,'groupe','Clip · '+R.nom+' · '+t.titre,-R.prix)}
+ if(opts.clip&&opts.clip!=='Au téléphone'&&opts.clip!=='Pas de clip'){const R=realsDispos(S).find(x=>x.nom===opts.clip);payer(S,'groupe','Clip · '+R.nom+' · '+t.titre,-R.prix)}
  if(opts.teaser)payer(S,'groupe','Teasers et extraits · '+t.titre,-150);
  if(opts.promo)payer(S,'groupe','Promo réseaux · '+t.titre,-opts.promo);
  ts.etat='programme';ts.opts=Object.assign({},opts);
@@ -221,7 +221,7 @@ function semaineSuivante(S){
   if(ts.viral){const g=w<2?.5+w*.5:w<8?1.4-(w-2)*.07:1*Math.pow(.85,w-8);disc+=Math.min(ts.disc*(ts.v-1),6.5e6*marche(S))*g}
   const bump=ts.fan*Math.pow(.55,w),cat=catalogue*poids[i]/somme;
   let s=r0((disc+bump+cat)*(.92+rnd(S)*.16));
-  ts.hist.push(s);ts.total+=s;const y=r0(s*ytRatio(S)*(w===0?1.4:1));ts.yt+=y;sem+=s;ytv+=y;
+  ts.hist.push(s);ts.total+=s;const y=r0(s*ytRatio(S)*(w===0?1.4:1)*(ts.opts&&ts.opts.clip==='Pas de clip'?.3:1));ts.yt+=y;sem+=s;ytv+=y;
   nouveaux+=disc*.0013*(.5+ts.a);
   const eq=ts.total*.8;const c=D.certifs.single;const niv=c.filter(z=>eq>=z[1]).length;
   if(niv>ts.certif){ts.certif=niv;const t=D.titres.find(z=>z.id===ts.id);S.certifs.push({t:S.t,titre:t.titre,niveau:c[niv-1][0]});
