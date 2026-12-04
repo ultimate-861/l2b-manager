@@ -745,7 +745,8 @@ SCREEN.addEventListener('pointerdown',e=>{if(busy||!PARENT[cur])return;const lx=
 
 function toast(html,ms=2600){const t=$('#toast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 /*POCHETTES*/
-const poch=id=>POCHETTES[id]||'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+/* poch() s'utilise dans url(...) : la HD (fichier en ligne) passe devant, l'image intégrée reste dessous si elle manque */
+const poch=id=>{const b=POCHETTES[id]||'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';return POCH_HD.has(id)?'pochettes/'+id+'.jpg),url('+b:b};
 /*INTERFACE*/
 renderLock();renderHome();setClock('lock');
 /*MONDE*/

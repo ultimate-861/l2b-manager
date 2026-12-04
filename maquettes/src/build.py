@@ -30,7 +30,9 @@ def pochettes():
         im = im.resize((480, 270), Image.LANCZOS); buf = io.BytesIO(); im.save(buf, 'JPEG', quality=74, optimize=True, progressive=True)
         m[i] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
     print('pochettes : %d / %d' % (len(m), len(ids)))
-    return 'const POCHETTES=' + json.dumps(m, separators=(',', ':')) + ';'
+    hd_dir = os.path.join(here, '..', '..', 'en-ligne', 'pochettes')  # pochettes 1280x720 servies à côté du jeu en ligne
+    hd = sorted(f[:-4] for f in os.listdir(hd_dir)) if os.path.isdir(hd_dir) else []
+    return 'const POCHETTES=' + json.dumps(m, separators=(',', ':')) + ';const POCH_HD=new Set(' + json.dumps(hd) + ');'
 def construire(src, out):
     html = lire(src)
     if '/*POCHETTES*/' in html: html = html.replace('/*POCHETTES*/', pochettes())
