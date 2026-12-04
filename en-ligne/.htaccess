@@ -1,0 +1,19 @@
+# Accès privé : identifiant et mot de passe obligatoires
+AuthType Basic
+AuthName "L2B Manager - acces prive"
+AuthUserFile /homez.XXX/TONLOGIN/www/.htpasswd
+Require valid-user
+# Personne ne peut lire les fichiers de configuration
+<FilesMatch "^\.ht">
+  Require all denied
+</FilesMatch>
+# Pas de référencement
+Header set X-Robots-Tag "noindex, nofollow"
+# Compression : le jeu charge plus vite
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html
+</IfModule>
+# Toujours en HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
