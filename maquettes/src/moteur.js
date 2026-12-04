@@ -73,7 +73,7 @@ const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
    + les sons inédits écrits par le joueur (inventés pour sa partie) */
 function syncInedits(S){const D=DATA().titres;(S.inedits||[]).forEach(t=>{if(!D.some(x=>x.id===t.id))D.push(t)})}
 function titresDispos(S){syncInedits(S);const lim=iso(new Date(dateOf(S).getTime()+150*DAY)),libre=t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti';
- const vrais=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)).slice(0,6),ids=(S.inedits||[]).map(x=>x.id);
+ const R=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)),vrais=R.filter(t=>S.titres[t.id]).concat(R.filter(t=>!S.titres[t.id]).slice(0,6)),ids=(S.inedits||[]).map(x=>x.id);
  return vrais.concat(DATA().titres.filter(t=>t.inedit&&ids.includes(t.id)&&libre(t)))}
 function ecrireSon(S,nom){nom=String(nom||'').trim().replace(/\s+/g,' ').slice(0,40);if(!nom)return {ok:false,msg:'Donne un nom au son.'};
  const enCours=(S.inedits||[]).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti').length;if(enCours>=4)return {ok:false,msg:'Déjà 4 sons inédits en cours. Sors-en avant d\'en écrire d\'autres.'};
@@ -254,14 +254,19 @@ function majRivaux(S){const C=DATA().concurrents.slice(0,25);S.rivaux=(S.rivaux|
  notif(S,'agenda',c.nom,(album?'annonce son album':'teasé un nouveau son')+' pour '+venTxt(S,t)+'. Évite de sortir le même jour.')}
 /* ---------- Projets : EP (4 sons) et album (8 sons), annoncés à l'avance ---------- */
 const PROJ={EP:{min:4,f:1.15,buzz:10,fans:.03,sortis:3},Album:{min:8,f:1.3,buzz:18,fans:.06,sortis:6}};
-function projetsDispos(S){const n=Object.values(S.titres).filter(t=>t.etat==='sorti').length;return Object.keys(PROJ).filter(k=>n>=PROJ[k].sortis)}
+/* Vrais sons de L2B qu'on peut avoir prêts pour un projet qui sort dans `semaines` (déjà prêts + ceux qui arrivent d'ici là) */
+function sonsPourProjet(S,semaines){const lim=dateOf(S).getTime()+((semaines||0)*7+150)*DAY;
+ return DATA().titres.filter(t=>!t.inedit&&Date.parse(t.date)<=lim&&(!S.titres[t.id]||S.titres[t.id].etat==='pret'||S.titres[t.id].etat==='studio')).length}
+const DUREES=[4,6,8,12,16];
+function projetsDispos(S){const n=Object.values(S.titres).filter(t=>t.etat==='sorti').length;return Object.keys(PROJ).filter(k=>n>=PROJ[k].sortis&&sonsPourProjet(S,DUREES[DUREES.length-1])>=PROJ[k].min)}
 function annoncerProjet(S,{type,semaines,nom}){const P=PROJ[type];if(!P)return {ok:false,msg:'Type inconnu.'};
  if(S.projet)return {ok:false,msg:'Un projet est déjà annoncé.'};
  if(!projetsDispos(S).includes(type))return {ok:false,msg:'Il faut d\'abord '+P.sortis+' sons sortis pour annoncer un '+type+'.'};
- semaines=clamp(semaines||6,3,12);nom=String(nom||'').trim().slice(0,40)||(type+' '+((S.projets||[]).length+1));
+ semaines=clamp(semaines||6,3,16);{const n=sonsPourProjet(S,semaines);if(n<P.min)return {ok:false,msg:'Pas assez de vrais sons de L2B d\'ici là ('+n+' sur '+P.min+'). Choisis une date plus lointaine.'}}nom=String(nom||'').trim().slice(0,40)||(type+' '+((S.projets||[]).length+1));
  S.projet={type,nom,t:S.t+semaines,annonce:S.t,singles:0,reports:0};S.buzz=clamp(S.buzz+3,0,100);
  journal(S,'Annonce : '+type+' « '+nom+' » pour '+venTxt(S,S.projet.t)+'.');
  return {ok:true,msg:type+' « '+nom+' » annoncé pour '+venTxt(S,S.projet.t)+'.'}}
+function annulerProjet(S){if(!S.projet)return {ok:false,msg:'Aucun projet annoncé.'};const P=S.projet;S.projet=null;S.buzz=clamp(S.buzz-3,0,100);journal(S,P.type+' « '+P.nom+' » annulé.');return {ok:true,msg:P.type+' annulé. Tes sons prêts restent dispo.'}}
 function repousserProjet(S){if(!S.projet)return {ok:false,msg:'Aucun projet annoncé.'};S.projet.t++;S.projet.reports++;S.buzz=clamp(S.buzz-2,0,100);
  return {ok:true,msg:'Repoussé au '+venTxt(S,S.projet.t)+'. Les fans râlent un peu.'}}
 function rappelProjet(S){const P=S.projet;if(!P)return;const d=P.t-S.t,manque=PROJ[P.type].min-Object.values(S.titres).filter(t=>t.etat==='pret').length;
@@ -375,7 +380,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -575,7 +575,7 @@ const moy=(a,f)=>a.reduce((s,x)=>s+f(x),0)/Math.max(1,a.length);
    + les sons inédits écrits par le joueur (inventés pour sa partie) */
 function syncInedits(S){const D=DATA().titres;(S.inedits||[]).forEach(t=>{if(!D.some(x=>x.id===t.id))D.push(t)})}
 function titresDispos(S){syncInedits(S);const lim=iso(new Date(dateOf(S).getTime()+150*DAY)),libre=t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti';
- const vrais=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)).slice(0,6),ids=(S.inedits||[]).map(x=>x.id);
+ const R=DATA().titres.filter(t=>!t.inedit&&t.date<=lim&&libre(t)),vrais=R.filter(t=>S.titres[t.id]).concat(R.filter(t=>!S.titres[t.id]).slice(0,6)),ids=(S.inedits||[]).map(x=>x.id);
  return vrais.concat(DATA().titres.filter(t=>t.inedit&&ids.includes(t.id)&&libre(t)))}
 function ecrireSon(S,nom){nom=String(nom||'').trim().replace(/\s+/g,' ').slice(0,40);if(!nom)return {ok:false,msg:'Donne un nom au son.'};
  const enCours=(S.inedits||[]).filter(t=>!S.titres[t.id]||S.titres[t.id].etat!=='sorti').length;if(enCours>=4)return {ok:false,msg:'Déjà 4 sons inédits en cours. Sors-en avant d\'en écrire d\'autres.'};
@@ -756,14 +756,19 @@ function majRivaux(S){const C=DATA().concurrents.slice(0,25);S.rivaux=(S.rivaux|
  notif(S,'agenda',c.nom,(album?'annonce son album':'teasé un nouveau son')+' pour '+venTxt(S,t)+'. Évite de sortir le même jour.')}
 /* ---------- Projets : EP (4 sons) et album (8 sons), annoncés à l'avance ---------- */
 const PROJ={EP:{min:4,f:1.15,buzz:10,fans:.03,sortis:3},Album:{min:8,f:1.3,buzz:18,fans:.06,sortis:6}};
-function projetsDispos(S){const n=Object.values(S.titres).filter(t=>t.etat==='sorti').length;return Object.keys(PROJ).filter(k=>n>=PROJ[k].sortis)}
+/* Vrais sons de L2B qu'on peut avoir prêts pour un projet qui sort dans `semaines` (déjà prêts + ceux qui arrivent d'ici là) */
+function sonsPourProjet(S,semaines){const lim=dateOf(S).getTime()+((semaines||0)*7+150)*DAY;
+ return DATA().titres.filter(t=>!t.inedit&&Date.parse(t.date)<=lim&&(!S.titres[t.id]||S.titres[t.id].etat==='pret'||S.titres[t.id].etat==='studio')).length}
+const DUREES=[4,6,8,12,16];
+function projetsDispos(S){const n=Object.values(S.titres).filter(t=>t.etat==='sorti').length;return Object.keys(PROJ).filter(k=>n>=PROJ[k].sortis&&sonsPourProjet(S,DUREES[DUREES.length-1])>=PROJ[k].min)}
 function annoncerProjet(S,{type,semaines,nom}){const P=PROJ[type];if(!P)return {ok:false,msg:'Type inconnu.'};
  if(S.projet)return {ok:false,msg:'Un projet est déjà annoncé.'};
  if(!projetsDispos(S).includes(type))return {ok:false,msg:'Il faut d\'abord '+P.sortis+' sons sortis pour annoncer un '+type+'.'};
- semaines=clamp(semaines||6,3,12);nom=String(nom||'').trim().slice(0,40)||(type+' '+((S.projets||[]).length+1));
+ semaines=clamp(semaines||6,3,16);{const n=sonsPourProjet(S,semaines);if(n<P.min)return {ok:false,msg:'Pas assez de vrais sons de L2B d\'ici là ('+n+' sur '+P.min+'). Choisis une date plus lointaine.'}}nom=String(nom||'').trim().slice(0,40)||(type+' '+((S.projets||[]).length+1));
  S.projet={type,nom,t:S.t+semaines,annonce:S.t,singles:0,reports:0};S.buzz=clamp(S.buzz+3,0,100);
  journal(S,'Annonce : '+type+' « '+nom+' » pour '+venTxt(S,S.projet.t)+'.');
  return {ok:true,msg:type+' « '+nom+' » annoncé pour '+venTxt(S,S.projet.t)+'.'}}
+function annulerProjet(S){if(!S.projet)return {ok:false,msg:'Aucun projet annoncé.'};const P=S.projet;S.projet=null;S.buzz=clamp(S.buzz-3,0,100);journal(S,P.type+' « '+P.nom+' » annulé.');return {ok:true,msg:P.type+' annulé. Tes sons prêts restent dispo.'}}
 function repousserProjet(S){if(!S.projet)return {ok:false,msg:'Aucun projet annoncé.'};S.projet.t++;S.projet.reports++;S.buzz=clamp(S.buzz-2,0,100);
  return {ok:true,msg:'Repoussé au '+venTxt(S,S.projet.t)+'. Les fans râlent un peu.'}}
 function rappelProjet(S){const P=S.projet;if(!P)return;const d=P.t-S.t,manque=PROJ[P.type].min-Object.values(S.titres).filter(t=>t.etat==='pret').length;
@@ -877,7 +882,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
@@ -1283,7 +1288,7 @@ function renderStudio(){
   ${autres.length?`<div class="lbl">Autres sons à enregistrer</div>${chips('titre',autres.map(t=>{const x=S.titres[t.id];return [t.id,esc(t.titre)+(t.inedit?' ✎':'')+(x?` <small>${x.etat==='pret'?'prêt':'en cours'}</small>`:'')]}),'')}`:''}
   ${(()=>{if(!dispo.some(t=>!t.inedit))return blocAttente(true)+blocEcrire();const P=S.projet;if(!P)return '';
    const prets=Object.values(S.titres).filter(t=>t.etat==='pret').length,vrais=dispo.filter(t=>!t.inedit&&(!S.titres[t.id]||S.titres[t.id].etat!=='pret')).length,manque=M.PROJ[P.type].min-prets-vrais;
-   return manque>0?`<div class="card" style="margin-top:10px;font-size:13.5px"><b>Pour ton ${esc(P.type)}</b><div class="mut">Il manque ${manque} son${manque>1?'s':''} et il n'y a pas assez de vrais sons de L2B disponibles d'ici là. Le groupe peut écrire des sons inédits pour compléter le projet.</div></div>`+blocEcrire():''})()}
+   return manque>0?`<div class="card" style="margin-top:10px;font-size:13.5px"><b>Pour ton ${esc(P.type)}</b><div class="mut">Il manque encore ${manque} son${manque>1?'s':''}. D'autres vrais sons de L2B arrivent avant la date : enregistre ceux qui sont là, et repousse le projet si besoin.</div></div>`:''})()}
   <p class="src">Prix réels du studio (${esc(st.source?st.source.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'inventé')}) · prix des prods : estimations de marché.</p>`);
 }
 /* Écrire un son inédit (titre au choix, inventé pour la partie) */
@@ -1332,13 +1337,14 @@ function blocProjet(){const P=S.projet,D=M.projetsDispos(S),prets=Object.values(
    <div class="li"><span>Singles sortis avant</span><span>${P.singles} ${P.singles<3?'<small class="mut">(chaque single fait monter l\'attente)</small>':''}</span></div>
    ${rv?`<div class="rvw">⚠️ ${esc(rv.nom)} a teasé un ${rv.type} le même vendredi.</div>`:''}
    <div class="mut" style="font-size:13px;margin:6px 0">${d<=0?'Sort ce vendredi.':'Dans '+d+' semaine'+(d>1?'s':'')+'.'} À la date, tous les sons prêts sortent ensemble (audio). S'il en manque, il est repoussé et les fans râlent.</div>
-   <div class="btn gray" id="prjRep">Repousser d'une semaine</div></div>`}
- if(!D.length)return `<div class="lbl">Projets</div><div class="card mut" style="font-size:13.5px">EP et album se débloquent quand le groupe a du buzz : EP après 3 sons sortis, album après 6. Plus ça grossit, plus faut s'organiser.</div>`;
- if(!D.includes(PJ.type))PJ.type=D[0];const min=M.PROJ[PJ.type].min;
+   <div class="btn gray" id="prjRep">Repousser d'une semaine</div><div class="quick" id="prjAnn" style="color:#ff453a">Annuler le projet</div></div>`}
+ if(!D.length)return `<div class="lbl">Projets</div><div class="card mut" style="font-size:13.5px">EP et album se débloquent quand le groupe a sorti assez de sons (EP après 3, album après 6) et qu'il y a assez de vrais sons de L2B à venir pour les remplir.</div>`;
+ if(!D.includes(PJ.type))PJ.type=D[0];const min=M.PROJ[PJ.type].min;if(M.sonsPourProjet(S,PJ.sem)<min){const w=M.DUREES.find(w=>M.sonsPourProjet(S,w)>=min);if(w)PJ.sem=w}
  return `<div class="lbl">Préparer un projet</div><div class="card">${seg('ptype',D.map(k=>[k,k+' · '+M.PROJ[k].min+' sons']),PJ.type)}
-  <div class="lbl">Sortie dans</div>${seg('psem',[[4,'4 sem.'],[6,'6 sem.'],[8,'8 sem.']],PJ.sem)}
+  <div class="lbl">Sortie dans</div>${seg('psem',M.DUREES.map(w=>[w,w+' sem.']),PJ.sem)}
+  <div class="li"><span>Vrais sons de L2B dispo d'ici là</span><span class="${M.sonsPourProjet(S,PJ.sem)>=min?'pos':'neg'}">${M.sonsPourProjet(S,PJ.sem)} / ${min}</span></div>
   <input id="prjNom" class="prj-in" maxlength="40" placeholder="Nom du projet (${esc(PJ.type)} ${(S.projets||[]).length+1})">
-  <div class="mut" style="font-size:13px;margin:6px 0">Tu annonces la date, puis tu enregistres au moins ${min} sons d'ici là (tu en as ${prets} prêt${prets>1?'s':''}). Sortir 1 à 3 singles avant fait monter l'attente. Regarde l'Agenda : évite les vendredis où les gros sortent.</div>
+  <div class="mut" style="font-size:13px;margin:6px 0">Tu annonces la date, puis tu enregistres au moins ${min} vrais sons de L2B d'ici là (tu en as ${prets} prêt${prets>1?'s':''}). Les sons qui arrivent avant la date apparaissent au studio au fur et à mesure. Sortir 1 à 3 singles avant fait monter l'attente. Regarde l'Agenda : évite les vendredis où les gros sortent.</div>
   <div class="btn" id="prjGo">Annoncer ${PJ.type==='EP'?'l\'EP':'l\'album'} · ${esc(M.venTxt(S,S.t+PJ.sem))}</div></div>`}
 /* ---------- Streams ---------- */
 const PFI={spotify:'spotify',deezer:'deezer',apple:'streams',ytmusic:'ytmusic',amazon:'amazon'};
@@ -1492,6 +1498,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#stuRel'))return ouvrirTel('release');
  if(e.target.closest('#nsGo')){const i=document.getElementById('nsNom'),r=M.ecrireSon(S,i&&i.value);(window.wtoast||toast)(esc(r.msg));if(r.ok){ST.titre=r.id;sauver();renderStudio()}return}
  if(e.target.closest('#prjGo')){const i=document.getElementById('prjNom'),r=M.annoncerProjet(S,{type:PJ.type,semaines:PJ.sem,nom:i&&i.value});toast(`<span>${esc(r.msg)}</span>`);if(r.ok)sauver();rafraichir();return}
+ if(e.target.closest('#prjAnn')){const r=M.annulerProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#prjRep')){const r=M.repousserProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}
@@ -1675,7 +1682,7 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(pret&&!sortis)return ['Sors ton son','Sors le téléphone › Distrib › Programmer une sortie.',()=>ouvrirTel('release')];
  if(pend)return ['On t\'attend : '+pend.nom,'Touche le lieu avec la pastille rouge.',()=>ouvrirLieu(pend.id)];
  if(S.membres.some(m=>m.energie<25))return ['Le groupe est épuisé','Laisse-les souffler : téléphone › Agenda › Semaine off.',()=>ouvrirTel('agenda')];
- if(S.projet){const P=S.projet,man=M.PROJ[P.type].min-T0.filter(t=>t.etat==='pret').length,d=P.t-S.t;if(man>0&&S.semaine.creneaux>0)return ['Ton '+P.type+' sort dans '+d+' sem.','Il manque '+man+' son'+(man>1?'s':'')+' prêt'+(man>1?'s':'')+'. Va au studio.',()=>ouvrirLieu('studio:Studio LaChambre')]}
+ if(S.projet){const P=S.projet,man=M.PROJ[P.type].min-T0.filter(t=>t.etat==='pret').length,d=P.t-S.t,aFaire=M.titresDispos(S).some(t=>!t.inedit&&(!S.titres[t.id]||S.titres[t.id].etat==='studio'));if(man>0&&aFaire&&S.semaine.creneaux>0)return ['Ton '+P.type+' sort dans '+d+' sem.','Il manque '+man+' son'+(man>1?'s':'')+' prêt'+(man>1?'s':'')+'. Va au studio.',()=>ouvrirLieu('studio:Studio LaChambre')]}
  if(!S.projet&&!S.projetVu&&M.projetsDispos(S).length){return ['Prépare un EP','Avec du buzz, faut s\'organiser : annonce un EP (Distrib › Sortie) et enregistre les sons d\'ici la date.',()=>{S.projetVu=true;sauver();ouvrirTel('release')}]}
  if(!pret&&!prog&&!M.titresDispos(S).some(t=>!t.inedit&&(!S.titres[t.id]||S.titres[t.id].etat!=='programme'))){const n=M.prochainSon(S);if(n)return ['Plus de vrai son à enregistrer','Le prochain arrive dans '+n+' semaine'+(n>1?'s':'')+'. Partez en vacances en attendant.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)]}
  if(pret)return ['Un son est prêt','Programme-le dans Distrib, ou fais une séance de plus pour l\'améliorer.',()=>ouvrirTel('release')];
