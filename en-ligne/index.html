@@ -1644,10 +1644,6 @@ const mx=lon=>(lon+180)/360*W13,my=lat=>{const s=Math.sin(lat*Math.PI/180);retur
 const X0=mx(LON0),Y0=my(LAT0);
 const P=(lat,lon)=>[mx(lon)-X0,my(lat)-Y0];
 const MW=Math.round(mx(LON1)-X0),MH=Math.round(my(LAT1)-Y0);
-/* Vraies tuiles de carte (fond sombre CARTO, données OpenStreetMap) ; si pas de réseau, le plan dessiné reste dessous */
-function tuiles(){let h='';const tx0=Math.floor(X0/256),ty0=Math.floor(Y0/256),tx1=Math.floor((X0+MW)/256),ty1=Math.floor((Y0+MH)/256);
- for(let x=tx0;x<=tx1;x++)for(let y=ty0;y<=ty1;y++)h+=`<img class="tu" alt="" loading="lazy" src="https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/${ZT}/${x}/${y}@2x.png" style="left:${x*256-X0}px;top:${y*256-Y0}px" onerror="this.remove()">`;
- return `<div id="tiles">${h}</div><div id="mapAttr">© OpenStreetMap · © CARTO</div>`}
 const ligne=(pts,attr)=>`<polyline points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
 const poly=(pts,attr)=>`<polygon points="${pts.map(p=>P(p[0],p[1]).map(v=>v.toFixed(0)).join(',')).join(' ')}" ${attr}/>`;
 const SEINE=[[48.770,2.415],[48.790,2.408],[48.805,2.405],[48.817,2.400],[48.826,2.386],[48.835,2.377],[48.846,2.366],[48.852,2.355],[48.856,2.343],[48.858,2.333],[48.863,2.320],[48.862,2.305],[48.858,2.293],[48.851,2.282],[48.843,2.272],[48.833,2.262],[48.826,2.250],[48.832,2.234],[48.845,2.225],[48.860,2.222],[48.873,2.228],[48.885,2.243],[48.896,2.262],[48.906,2.280],[48.913,2.300],[48.918,2.320],[48.922,2.335]];
@@ -1778,7 +1774,7 @@ function construireCarte(){
   ${ligne(MARNE,'fill="none" stroke="#1f4466" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"')}
   ${VILLES.map(([n,la,lo,f])=>{const[x,y]=P(la,lo);return `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" font-size="${f}" fill="${f>14?'rgba(255,255,255,.18)':'rgba(255,255,255,.4)'}" text-anchor="middle" font-weight="${f>14?800:600}" letter-spacing="${f>14?8:.5}" font-family="-apple-system,Segoe UI,Arial">${n}</text>`}).join('')}
   <text x="${MW-10}" y="${MH-10}" font-size="10" fill="rgba(255,255,255,.3)" text-anchor="end" font-family="-apple-system,Arial">Plan schématique · positions réelles approximatives</text></svg>`;
- document.getElementById('mapIn').innerHTML=svg+tuiles()+'<div id="pins"></div>';
+ document.getElementById('mapIn').innerHTML=svg+'<div id="pins"></div>';
  document.getElementById('mapIn').style.cssText=`width:${MW}px;height:${MH}px`;
 }
 function majPins(){const L=lieux();window._L=L;
