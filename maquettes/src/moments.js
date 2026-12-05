@@ -54,14 +54,30 @@ const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
 window.AU=AU;
 
 /* ---------- Écran titre ---------- */
+/* Diaporama du menu : vraies photos de L2B (scène, clips), en fondu */
+const TI_SLIDES=['zenith-ucgfykjakje-3','club-jikasq6vmvk-2','clip-5zcajwr9wje-3','club-vrsh0mb0xf4-2','clip-0t2ne754ygq-1','arena-43ni00tklrq-1','club-sjuxrdvqg6u-2'];
+function diapoTitre(E){const A=document.getElementById('tiBgA'),B=document.getElementById('tiBgB'),cap0=document.getElementById('tiCap').textContent;
+ const L=[[null,cap0]].concat(TI_SLIDES.map(n=>{const v=VR.find(x=>x[1]===n);return v?[VR_BASE+n+'.jpg',v[2]]:null}).filter(Boolean));
+ put('tiDots',L.map((_,k)=>`<i class="${k?'':'on'}"></i>`).join(''));let k=0,cur=A;
+ const pre=n=>{if(L[n]&&L[n][0]){const im=new Image();im.src=L[n][0]}};pre(1);
+ clearInterval(window._tiDiapo);window._tiDiapo=setInterval(()=>{if(!E.isConnected||!E.classList.contains('on')||!document.getElementById('tiCap'))return clearInterval(window._tiDiapo);
+  k=(k+1)%L.length;const nx=cur===A?B:A;if(L[k][0])nx.style.backgroundImage=`url(${L[k][0]})`;else nx.style.backgroundImage=A.dataset.b0||getComputedStyle(A).backgroundImage;
+  nx.classList.add('vis');cur.classList.remove('vis');cur=nx;const c=document.getElementById('tiCap');c.style.opacity=0;setTimeout(()=>{c.textContent=L[k][1];c.style.opacity=1},500);
+  document.querySelectorAll('#tiDots i').forEach((d,n)=>d.classList.toggle('on',n===k));pre((k+1)%L.length)},6000);
+ if(!A.dataset.b0)A.dataset.b0=getComputedStyle(A).backgroundImage}
 function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.scenes.fait.includes('intro');
- put('tiBtns',(encours?`<div class="btn" id="tiCont">Continuer<small>${esc(dateLongue())} · ${eu0(S.groupe)} sur le compte</small></div><div class="btn gray" id="tiNew">Nouvelle partie</div>`
-  :`<div class="btn" id="tiNew">Commencer</div>`)+`<div id="tiSon">${AU.muet?'🔇 Son coupé':'🔊 Joue avec le son'}</div>`);
- E.classList.add('on');setTimeout(()=>window.armTitre&&armTitre(),50);
- document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',AU.muet?'🔇 Son coupé':'🔊 Joue avec le son')};
- const partir=fn=>{AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
+ const carte=()=>{let O=[];try{O=OBJC()}catch(e){}const f=O.filter(o=>o[1]).length,sortis=Object.values(S.titres).filter(t=>t.etat==='sorti').length,pc=O.length?Math.round(f/O.length*100):0;
+  return `<div class="ti-car"><div class="tc-h"><span>TA CARRIÈRE</span><b>${esc(dateLongue())} ${M.dateOf(S).getUTCFullYear()}</b></div>
+   <div class="tc-s"><div><b>${esc(eu0(S.groupe))}</b><small>Compte</small></div><div><b>${esc(kfmt(S.fans))}</b><small>Fans</small></div><div><b>${sortis}</b><small>Son${sortis>1?'s':''} sorti${sortis>1?'s':''}</small></div></div>
+   <div class="tc-p"><i style="width:${Math.max(3,pc)}%"></i></div><div class="tc-l"><span>Vers la légende</span><span>${f} / ${O.length} objectifs</span></div></div>`};
+ const son=()=>AU.muet?'🔇 Son coupé':'🔊 Son activé';
+ put('tiBtns',encours?`${carte()}<button class="ti-go" id="tiCont"><span class="pl"></span><span>Continuer</span></button><div class="ti-sec"><span id="tiNew">Nouvelle carrière</span><span id="tiSon">${son()}</span></div>`
+  :`<button class="ti-go" id="tiNew"><span class="pl"></span><span>Lancer la carrière</span></button><div class="ti-sec"><span id="tiSon">${son()}</span></div>`);
+ E.classList.add('on');diapoTitre(E);setTimeout(()=>window.armTitre&&armTitre(),50);
+ document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',son())};
+ const partir=fn=>{clearInterval(window._tiDiapo);AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
- document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.innerHTML='Touche encore : la partie en cours sera effacée';b.style.background='#ff453a';return}
+ document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.textContent='Touche encore : ta carrière sera effacée';b.classList.add('dang');return}
   if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
   partir(()=>ouverture(debutChapitre1))}}
 function reprendre(){majMonde();if(S.chap1&&S.chap1!=='fini')return chap1Suite();if(!S.scenes.fait.includes('intro'))return debutChapitre1();if(!S.tuto)setTimeout(tutoHub,500)}
