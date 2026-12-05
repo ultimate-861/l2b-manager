@@ -55,7 +55,7 @@ window.AU=AU;
 
 /* ---------- Écran titre ---------- */
 /* Diaporama du menu : vraies photos de L2B (scène, clips), en fondu */
-const TI_SLIDES=['zenith-ucgfykjakje-3','club-jikasq6vmvk-2','clip-5zcajwr9wje-3','club-vrsh0mb0xf4-2','clip-0t2ne754ygq-1','arena-43ni00tklrq-1','club-sjuxrdvqg6u-2'];
+const TI_SLIDES=["club-jikasq6vmvk-2", "clip-5zcajwr9wje-3", "clip-0t2ne754ygq-1", "club-sjuxrdvqg6u-2", "quartier-gjlusdyojsa-2", "quartier-skcjfxqxwuo-1", "quartier-ns43binl8gi-3"];
 function diapoTitre(E){const A=document.getElementById('tiBgA'),B=document.getElementById('tiBgB'),cap0=document.getElementById('tiCap').textContent;
  const L=[[null,cap0]].concat(TI_SLIDES.map(n=>{const v=VR.find(x=>x[1]===n);return v?[VR_BASE+n+'.jpg',v[2]]:null}).filter(Boolean));
  put('tiDots',L.map((_,k)=>`<i class="${k?'':'on'}"></i>`).join(''));let k=0,cur=A;
@@ -416,7 +416,7 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,enPause=
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
   events:{onReady:()=>{pret=true;yt.setVolume(55);window.armTitre&&armTitre();if(veut&&!pause&&!AU.muet)jouer()},
-   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge)jouer();else yt.nextVideo()}},onError:()=>{erreurs++;if(arme){arme=null;placer()}try{yt.nextVideo()}catch(e){}}}})};let erreurs=0;
+   onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge){if(!pause)setTimeout(jouer,400)}else yt.nextVideo()}},onError:()=>{erreurs++;if(arme){arme=null;placer()}try{yt.nextVideo()}catch(e){}}}})};let erreurs=0;
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
  let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!enPause&&!AU.muet)try{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st!==1)yt.setVolume(0);if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo();fondu(55,1600)}catch(e){}},
   arret=()=>{if(pret)fondu(0,1000,()=>{try{yt.pauseVideo()}catch(e){}})};
@@ -434,9 +434,10 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,enPause=
   suspendre(){pause++;arret()},reprendre(){pause=Math.max(0,pause-1);if(!pause)jouer()},
   /* joue LE son du joueur (studio, nuit de sortie) ; cb(true) dès que ça joue, cb(false) si YouTube ne répond pas */
   /* iPhone : un son ne peut démarrer que si on touche le lecteur lui-même → on le pose, invisible, sur le bouton */
-  armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet||erreurs>=2||(id&&/^(ined|dz-)/.test(id)))return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else yt.cueVideoById({videoId:id,startSeconds:debut||0})}catch(e){}placer();return true},
+  armer(sel,id,debut,onPlay,liste){if(!pret||AU.muet||erreurs>=2||(id&&/^(ined|dz-)/.test(id)))return false;arme={sel,onPlay};try{if(liste){yt.cuePlaylist(ids());charge=true}else{yt.cueVideoById({videoId:id,startSeconds:debut||0});charge=false}}catch(e){}placer();return true},
   desarmer(){if(!arme)return;arme=null;placer();charge=false;jouer()},
-  lire(id,debut,cb){if(!pret||AU.muet||!id||/^(ined|dz-)/.test(id)){cb&&cb(false);return}
+  /* le son du joueur remplace la playlist : quand il se termine, la radio recharge la playlist (charge=false) */
+  lire(id,debut,cb){if(!pret||AU.muet||!id||/^(ined|dz-)/.test(id)){cb&&cb(false);return}charge=false;
    let deja=false;try{deja=yt.getVideoData().video_id===id}catch(e){}
    if(deja){try{if(yt.getPlayerState()!==1)yt.playVideo()}catch(e){}fondu(90,800);cb&&cb(true);return}
    fondu(0,450,()=>{try{yt.loadVideoById({videoId:id,startSeconds:debut||0});fondu(90,900)}catch(e){cb&&cb(false);return}

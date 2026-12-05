@@ -167,24 +167,30 @@ function coutSortie(S,{clip,teaser,tiktok,promo,lieu}){const r=realsDispos(S).fi
 /* Chances affichées avant de valider (le DA donne une fourchette, pas la vérité) */
 function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];if(!t||!ts)return null;
  let hit=0,viral=0,flop=0;const N=300,save=S.rng;S.rng=(S.rng^0x5bd1e995)|0;
- for(let i=0;i<N;i++){const p=calculPic(S,t,ts,opts,true);const k=p.peak/Math.max(1,attendu(S));if(p.viral)viral++;else if(k>1.6)hit++;else if(k<.55)flop++}
+ for(let i=0;i<N;i++){const p=calculPic(S,t,ts,opts,true);const k=p.peak/Math.max(1,attendu(S));if(p.viral)viral++;else if(k>1.75)hit++;else if(k<.72)flop++}
  S.rng=save;const f=x=>r0(x/N*100);const v=f(viral),h=f(hit),fl=f(flop);return {flop:fl,correct:100-v-h-fl,hit:h,viral:v}}
 /* Pic d'un son « moyen » (attrait 0,27, sans options) avec la même formule que calculPic : référence du flop/hit */
-function attendu(S){const a=.27;return S.fans*(1+2.5*a)+1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
+/* Ce que le public attend d'un nouveau son de L2B : ça monte avec le niveau habituel du groupe (moyenne de ses 4 derniers sons).
+   Un son moins bon que d'habitude, sorti trop vite ou sans promo peut donc floper, même quand le groupe est connu. */
+function refA(S){const h=S.aHist||[];return h.length?clamp(h.reduce((x,y)=>x+y,0)/h.length,.27,1.1):.27}
+function attendu(S){const a=refA(S);return S.fans*(1+2.5*a)+1.3*1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(a,1.6))}
 
 function calculPic(S,t,ts,o,essai){
  const R=realsDispos(S).find(x=>x.nom===o.clip)||{bonus:0,prix:0};
  const pot=potentielReel(t);
- const a=clamp(Math.pow(clamp((ts.q-30)/55,0,1.2),1.15)*(0.55+0.45*pot)+gauss(S)*.08,0.02,1.25);   // attrait du son
+ const a=clamp(Math.pow(clamp((ts.q-30)/55,0,1.2),1.15)*(0.55+0.45*pot)+gauss(S)*.11,0.02,1.25);   // attrait du son
  let fanStreams=S.fans*(1+2.5*a);
  let reach=1000000*marche(S)*Math.pow(clamp(S.buzz,1,100)/100,1.5)*(0.12+1.4*Math.pow(clamp(a,0,1.2),1.6));
  reach*=1+R.bonus/14;if(o.teaser)reach*=1.18;if(o.promo)reach*=1+Math.min(.6,o.promo/6000);
  if(t.feat)reach*=1.35;if(o.featx)reach*=1.3;
  {const l=vraiClip(o.clip)&&LIEUX_CLIP.find(x=>x[0]===o.lieu);if(l)reach*=1+l[2]/30}
  if(o.projet)reach*=o.projet;
- const clash=o.clash||0;reach*=1-clash*.3;
+ const clash=o.clash||0;reach*=1-clash*.45;
+ /* le public se lasse si les sons s'enchaînent trop vite ; sans aucune promo, personne n'est au courant */
+ {const gap=S.t-S.derniereSortie;if(!o.projet){if(gap<=1){reach*=.55;fanStreams*=.8}else if(gap===2)reach*=.72;else if(gap===3)reach*=.88}}
+ if(!o.projet&&!o.teaser&&!o.tiktok&&!(o.promo>0)&&!(R.prix>0))reach*=.7;
  /* Mauvaise surprise : même au sommet, un son peut ne pas prendre (attentes trop hautes, public lassé, mauvais timing) */
- const pS=.07+(S.t-S.derniereSortie<=2?.05:0)+(S.buzz>70?.03:0)+(S.fans>2e5?.02:0)-(o.teaser?.015:0),surprise=rnd(S)<pS;
+ const pS=.09+(S.t-S.derniereSortie<=2?.05:0)+(S.buzz>70?.03:0)+(S.fans>2e5?.02:0)-(o.teaser?.015:0),surprise=rnd(S)<pS;
  let viral=false,v=1;
  const pv=clamp(.008+.09*Math.pow(clamp(a,0,1),3)+(o.tiktok?.03*a:0)+(S.buzz>60?.015:0)+.06*Math.pow(pot,3)*a,0,.3);
  if(!surprise&&rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
@@ -377,11 +383,13 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
   return {ok:true,msg:'Contrat signé.'}}
  if(o.type==='producteur'){S.producteurs.push(o.nom);journal(S,o.nom+' rejoint l\'équipe.',o.reel);return {ok:true,msg:o.nom+' est dans l\'équipe.'}}
  if(o.type==='scene'){S.concerts.push({salle:o.salle,jauge:o.jauge,cout:0,paye:0,prix:0,cachet:o.cachet,t:S.t+o.dans,vendus:o.jauge,etat:'invite',premiere:o.premiere});return {ok:true,msg:'Date ajoutée à l\'agenda.'}}
- if(o.type==='video'){if(S.semaine.creneaux<1){S.offres.push(o);return {ok:false,msg:'Plus de journée libre cette semaine : il faut une journée pour tourner.'}}S.semaine.creneaux--;S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.insta+=r0(o.fans*.5);S.yt=r0(S.yt+o.fans*.3);S.membres.forEach(m=>{m.energie=clamp(m.energie-8,0,100);m.moral=clamp(m.moral+5,0,100)});journal(S,'Vidéo avec '+o.titre.replace(' veut tourner ',' : ').replace(' avec L2B.',''),true);notif(S,'messages',o.de,'La vidéo est en ligne. Les commentaires s\'enflamment.');return {ok:true,msg:'Tournage fait : la vidéo sort cette semaine.'}}
+ /* plus de journée libre : le tournage est calé la semaine prochaine (au lieu de redemander l'offre en boucle) */
+ if(o.type==='video'){if(S.semaine.creneaux<1){S.tournages=(S.tournages||[]).concat([o]);journal(S,'Tournage calé la semaine prochaine : '+o.de+'.');return {ok:true,msg:'Accepté. Plus de journée libre cette semaine : le tournage est calé la semaine prochaine (il prendra une journée).'}}tourner(S,o);return {ok:true,msg:'Tournage fait : la vidéo sort cette semaine.'}}
  if(o.type==='feat'){S.featPret={nom:o.de};journal(S,'Feat prévu avec '+o.de+' (simulé).');return {ok:true,msg:o.de+' posera sur votre prochain son.'}}
  if(o.type==='media'){S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.membres.forEach(m=>m.energie=clamp(m.energie-6,0,100));journal(S,o.titre,o.reel);return {ok:true,msg:'Fait. Gros coup de projecteur.'}}
  return {ok:true}}
 
+function tourner(S,o){S.semaine.creneaux=Math.max(0,S.semaine.creneaux-1);S.buzz=clamp(S.buzz+o.buzz,0,100);S.fans+=r0(o.fans);S.insta+=r0(o.fans*.5);S.yt=r0(S.yt+o.fans*.3);S.membres.forEach(m=>{m.energie=clamp(m.energie-8,0,100);m.moral=clamp(m.moral+5,0,100)});journal(S,'Vidéo avec '+o.titre.replace(' veut tourner ',' : ').replace(' avec L2B.',''),true);notif(S,'messages',o.de,'La vidéo est en ligne. Les commentaires s\'enflamment.')}
 /* ---------- SEMAINE SUIVANTE ---------- */
 /* ---------- Agenda des concurrents : comme dans la vraie vie, ils teasent leurs sorties 2 à 4 semaines avant.
    Artistes réels du classement, dates de sortie inventées pour le jeu. ---------- */
@@ -475,7 +483,7 @@ function semaineSuivante(S){
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
-  const p=calculPic(S,t,ts,ts.opts);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
+  ts.att=attendu(S);ts.aRef=refA(S);ts.gap=S.t-S.derniereSortie;const p=calculPic(S,t,ts,ts.opts);S.aHist=(S.aHist||[]).concat([p.a]).slice(-4);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
   S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
   if(rival)msg(S,'DA',rival.nom+' est sorti le même vendredi, comme il l\'avait teasé. Ça va piquer la première semaine.');
  });
@@ -543,7 +551,7 @@ function semaineSuivante(S){
  S.hist.push({t:S.t,streams:sem,yt:ytv,revenus:eur(net+yt),fans:S.fans,buzz:r0(S.buzz),spotify:sp,pf:parPF.map(p=>p.streams)});
  S.auditeurs=r0(S.hist.slice(-4).reduce((s,h)=>s+h.spotify,0)/8);  // réglage : ~8 écoutes par auditeur et par mois
  classement(S);
- S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};majRivaux(S);rappelProjet(S);tirerDefis(S);
+ S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};if(S.tournages&&S.tournages.length){S.tournages.forEach(o=>tourner(S,o));S.tournages=[]}majRivaux(S);rappelProjet(S);tirerDefis(S);
  if(S.t%4===0&&rnd(S)<.5)petitMessage(S);
  return {streams:sem,yt:ytv,revenus:net+yt,fans:S.fans-fansAv,parPF};
 }

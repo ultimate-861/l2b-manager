@@ -213,7 +213,7 @@ function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.crenea
  put('hudJours',JN.map((n,i)=>{const libre=L.includes(i),passe=libre&&(jc==null||i<jc),cl=i===jc?'auj':libre&&!passe?'libre':libre?'fait':(!sc.fini&&!vac&&i<5)?'cours':'off';
   return `<i class="${cl}" title="${n}">${n[0]}${i===4&&prog?'<u>♪</u>':''}</i>`}).join('')+`<span class="leg">${c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':''):'semaine finie'} ⓘ</span>`);
  put('hudArgent',eu0(S.groupe)+`<small class="hf">${kfmt(S.fans)} fans</small>`);
- const u=S.inbox.filter(m=>!m.lu).length+S.offres.length;const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
+ const u=S.inbox.filter(m=>!m.lu).length+S.offres.filter(o=>!o.vu).length+Math.max(0,S.notifs.length-(S.nfVus||0));const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
 function dansHub(l){return l.type==='quartier'||l.type==='ecole'||(l.type==='studio'&&l.ouvert&&/\b94\d{3}\b/.test(l.sous))||(l.type==='salle'&&/^Salle des fêtes/.test(l.salle.nom))}
 function majCarte(){if(!S.carte&&(S.palierStudio>=2||S.contrat||S.fans>=8000||S.offres.some(o=>o.type==='label'||o.type==='media'||o.type==='video'))){S.carte=true;sauver()}
@@ -347,7 +347,7 @@ function conclure(av0,rep,reel,ensuite){const pn=document.getElementById('scPane
 function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='function'?sc.lignes(l,ctx):sc.lignes}catch(e){return ensuite?ensuite():menuLieu(l)}{const sp=sc.photo,g=!sp&&VRAIE_LIEU[l.type]&&!(l.type==='studio'&&!l.cap),v=g?photoDe(VRAIE_LIEU[l.type]):null;ouvrirScene(sp||(v?v[0]:l.photo),sc.titre,l.nom,!sp&&!v&&l.ill,sp?(sc.cap||''):v?v[1]:l.cap)}
  dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,(typeof c.rep==='function'?c.rep():c.rep)||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
-function jouerOffre(o,l){const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot. Tu captes ?']],
+function jouerOffre(o,l){o.vu=true;const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot. Tu captes ?']],
   media:[['Attachée de presse',o.titre],['iDS','Capte, ça peut nous faire connaître ⭕️']],scene:[['Booker',o.titre],['Booker',`${o.salle}, ${nf(o.jauge)} personnes. Cachet ${eu0(o.cachet)}.`]],producteur:[[o.nom,o.titre],[o.nom,'J\'ai des prods pour vous. On essaie ?']],
   video:[['Attachée de presse',o.titre],['Attachée de presse','Une journée de tournage. Ça va faire parler de vous.'],['D2','On est des anciens jeunes, on assume la caméra ⏳']],
   feat:[[o.de,'Wesh L2B, j\'ai kiffé vos derniers sons. On fait un feat ?'],['KLN','Frérot, c\'est un vrai level up 🐐'],['','S\'il accepte, il posera sur votre prochain son (feat simulé).']]}[o.type]||[[ '',o.titre]];
