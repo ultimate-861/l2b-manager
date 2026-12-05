@@ -83,7 +83,7 @@ function renderHome(){
  const p=prochain();
  put('hmWeek',semLabel());put('hmAud',kfmt(S.auditeurs||0));put('hmInsta',kfmt(S.insta));put('hmBuzz',Math.round(S.buzz));
  put('hmMem',S.membres.map(m=>`<div class="mem">${av(m.id)}<div>${m.id}<div class="bar"><i style="width:${m.energie}%;background:${m.energie<30?'#ff453a':m.energie<55?'#ffd60a':'#30d158'}"></i></div></div></div>`).join(''));
- put('hmCash',eu0(S.groupe));put('hmPerso','Ton compte : '+eu0(S.perso));put('hmNextT',esc(p[0]));put('hmNext',esc(p[1]));
+ put('hmCash',eu0(S.groupe));put('hmPerso','Caisse du groupe');put('hmNextT',esc(p[0]));put('hmNext',esc(p[1]));
  const unread=S.inbox.filter(m=>!m.lu).length,offres=S.offres.length;
  document.querySelectorAll('#home .app').forEach(a=>{const b=a.querySelector('.badge');const n=a.dataset.go==='msglist'?unread:a.dataset.go==='contract'?offres:a.dataset.go==='notifs'?S.notifs.length:0;if(b)b.remove();if(n)a.insertAdjacentHTML('beforeend',`<div class="badge">${n}</div>`)});
 }
@@ -236,7 +236,7 @@ function renderStreams(){
   <div class="mut" style="font-size:13px">Écoutes, toutes plateformes · semaine passée</div><div class="big">${nf(last.streams)}</div>
   <div class="mut" style="font-size:13px">Revenus de la semaine : <b style="color:#fff">${eu0(last.revenus||0)}</b>${prev?` <span class="${last.streams>=prev.streams?'pos':'neg'}">${last.streams>=prev.streams?'↑':'↓'} ${prev.streams?Math.abs(Math.round((last.streams/prev.streams-1)*100)):0} %</span>`:''}</div>
   ${sp?`<svg class="spark" viewBox="0 0 340 100" preserveAspectRatio="none"><polyline points="${sp}" fill="none" stroke="#fa2d48" stroke-width="2.5" stroke-linejoin="round"/></svg>`:(top.length?'':'<div class="vide">Pas encore de son sorti.</div>')}
-  ${(()=>{const P=S.top;if(!P)return '';return `<div class="lbl">Top France · Spotify · semaine passée</div><div class="card">${P.rang?`<div class="li" style="padding-top:0"><span style="color:#fff">Ta meilleure place</span><span class="${P.rang<=10?'pos':''}">${P.rang<=50?'n°'+P.rang:'hors top 50'}${S.rangMax?' · record n°'+S.rangMax:''}</span></div>`:''}${P.L.slice(0,10).map((x,i)=>`<div class="ch-r${x.moi?' moi':''}"><b>${i+1}</b><span>${esc(x.moi?x.ti:x.n)}<small>${esc(x.moi?'L2B':x.ti==='Titre du moment'?'':x.ti)}</small></span><i>${kfmt(x.s)}</i></div>`).join('')}<p class="src" style="margin:6px 0 0">Artistes et titres réels ; chiffres simulés par le jeu.</p></div>`})()}
+  ${(()=>{const P=S.top;if(!P)return '';return `<div class="lbl">Top France · Spotify · semaine passée</div><div class="card">${P.rang?`<div class="li" style="padding-top:0"><span style="color:#fff">Ta meilleure place</span><span class="${P.rang<=10?'pos':''}">${P.rang<=50?'n°'+P.rang:'hors top 50'}${S.rangMax?' · record n°'+S.rangMax:''}</span></div>`:''}${P.L.slice(0,10).map((x,i)=>`<div class="ch-r${x.moi?' moi':''}"><b>${i+1}</b><span>${esc(x.moi?x.ti:x.n)}<small>${esc(x.moi?'L2B':x.ti==='Titre du moment'?'':x.ti)}</small></span><i>${kfmt(x.s)}</i></div>`).join('')}<p class="src" style="margin:6px 0 0">Artistes et titres réels, remis à la date du jeu ; classement et chiffres simulés.</p></div>`})()}
   <div class="lbl">Par plateforme · semaine passée</div><div class="card">${DD.plateformes.map((p,i)=>`<div class="plat" data-go="pf-${p.id}">${icon(PFI[p.id],28)}${p.nom}<b>${nf(last.pf?last.pf[i]:0)} ›</b></div>`).join('')}</div>
   <div class="lbl">Tes titres</div><div class="card">${top.map(t=>`<div class="li"><span style="color:#fff">${esc(T(t.id).titre)} ${t.certif?`<small>${CE[t.certif]}</small>`:''}</span><span>${kfmt(t.total)}</span></div>`).join('')||'<p class="vide">Rien pour l\'instant.</p>'}</div>
   <p class="src">Répartition par plateforme et taux : estimations recoupées (SNEP, Apple, Muzisecur). Certifications : seuils SNEP réels.</p>`);
@@ -275,7 +275,7 @@ function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.ins
   <div class="gal">${Object.values(S.titres).filter(t=>t.etat==='sorti').slice(-9).reverse().map(t=>`<div style="background-image:url(${poch(t.id)})"></div>`).join('')}</div>`)}
 /* ---------- Banque ---------- */
 function renderBank(){const L=S.ledger.slice(-60).reverse();
- put('bkBody',`<div class="bank-top"><span class="bk" data-go="home" style="color:#a7f3d0">‹ Accueil</span><small style="display:block;margin-top:10px">Compte L2B · solde disponible</small><b>${eu(S.groupe)}</b><div class="acc"><div>Ton compte perso<b>${eu(S.perso)}</b></div><div>Ta commission<b>${Math.round(S.commission*100)} %</b></div></div></div>
+ put('bkBody',`<div class="bank-top"><span class="bk" data-go="home" style="color:#a7f3d0">‹ Accueil</span><small style="display:block;margin-top:10px">Compte L2B · solde disponible</small><b>${eu(S.groupe)}</b><small style="display:block;margin-top:6px;opacity:.75">Tout ce que le groupe gagne reste dans la caisse du groupe.</small></div>
   <div class="pad" style="padding-top:12px"><div class="lbl">Opérations</div>${L.map(x=>`<div class="btx"><div class="ti">${x.montant>=0?'↓':'↑'}</div><div>${esc(x.lib)}<small>${x.compte==='perso'?'Compte perso · ':''}${M.libSemaine(S,x.t)}</small></div><b class="${x.montant>=0?'pos':'neg'}">${x.montant>=0?'+':''}${eu(x.montant)}</b></div>`).join('')||'<p class="vide">Aucune opération.</p>'}</div>`)}
 /* ---------- Contrats ---------- */
 function renderContract(){const c=S.contrat;
@@ -341,7 +341,7 @@ const RENDUS={'pf-spotify':()=>renderPF('spotify'),'pf-apple':()=>renderPF('appl
 window.RENDER=id=>{const f=RENDUS[id];if(!f)return;try{f()}catch(e){console.error(e);try{ST.titre=null;RL.titre=null;f()}catch(e2){(window.wtoast||toast)('Petit bug d\'affichage : réessaie.')}}};
 /* Solde : se met à jour tout seul partout dès qu'il change (téléphone, carte, appli Banque) */
 let _solde=null;function majSolde(){const k=S.groupe+'|'+S.perso;if(k===_solde)return;const prem=_solde===null;_solde=k;
- put('hmCash',eu0(S.groupe));put('hmPerso','Ton compte : '+eu0(S.perso));const h=document.getElementById('hudArgent');if(h)h.innerHTML=esc(eu0(S.groupe))+`<small class="hf">${kfmt(S.fans)} fans</small>`;
+ put('hmCash',eu0(S.groupe));put('hmPerso','Caisse du groupe');const h=document.getElementById('hudArgent');if(h)h.innerHTML=esc(eu0(S.groupe))+`<small class="hf">${kfmt(S.fans)} fans</small>`;
  if(!prem&&typeof cur!=='undefined'&&cur==='bank'&&window.RENDER)window.RENDER('bank')}
 setInterval(()=>{try{majSolde()}catch(e){}},400);
 function rafraichir(){window.RENDER(cur);if(cur!=='home')renderHome();window.majMonde&&majMonde()}

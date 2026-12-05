@@ -47,7 +47,7 @@ const ytRatio=S=>clamp(3.2-(annee(S)-2017.8)*0.42,0.18,3.2);
 function nouvellePartie(seed){
  const D=DATA();
  const S={v:1,rng:(seed||Date.now())|0,t:0,
-  groupe:350,perso:0,commission:.10,
+  groupe:350,perso:0,commission:0,
   fans:250,buzz:6,yt:40,insta:310,tiktok:0,
   membres:D.membres.map(m=>({id:m.id,energie:85,moral:75,confiance:m.id==='iDS'?90:62,niveau:m.id==='KLN'?24:m.id==='iDS'?22:20})),
   titres:{},sorties:[],concerts:[],offres:[],contrat:null,producteurs:['Type beat en location'],reals:['Au téléphone'],
@@ -319,8 +319,23 @@ function sortieProjet(S){const P=S.projet;if(!P||P.t!==S.t)return;const D=DATA()
  if(rv)msg(S,'DA',rv.nom+' est sorti le même vendredi que votre '+P.type+'. Les deux sont comparés partout.')}
 
 /* ---------- Top France (Spotify) de la semaine : artistes réels, chiffres simulés par le jeu ---------- */
-function classement(S){const D=DATA(),C=D.concurrents.slice(0,40),mk=marche(S),rv=rivalDu(S,S.t),sp=(D.plateformes.find(p=>p.id==='spotify')||{part:.42}).part;
- const L=C.map(c=>{const sort=rv&&rv.nom===c.nom;return {n:c.nom,ti:sort?(rv.titre||(rv.type==='album'?'Nouvel album':'Nouveau son')):'Titre du moment',s:r0(c.streams/416*.7*mk*(.55+rnd(S)*.9)*(sort?2.6:1))}});
+/* Top France à la date du jeu : on part de la popularité réelle d'aujourd'hui, puis
+   - un artiste n'existe pas avant ses débuts (1re vraie sortie Deezer, ou début de carrière approximatif pour ceux déjà installés en 2017 / non suivis) ;
+   - il monte sur ~2 ans après ses débuts ; les anciens pèsent plus en 2017-2021 ;
+   - il est plus haut quand il vient de sortir des sons (vraies sorties datées). Classement simulé. */
+const DEBUTS={Ninho:'2016-01',Damso:'2015-01',PLK:'2016-01',PNL:'2015-01',Niska:'2015-01','Aya Nakamura':'2016-01',SCH:'2015-01',Nekfeu:'2013-01','The Weeknd':'2012-01',Lomepal:'2016-01',Hamza:'2015-01','David Guetta':'2002-01','Ed Sheeran':'2011-01','Imagine Dragons':'2012-01','Dua Lipa':'2016-01',Angèle:'2018-01',Leto:'2018-06',"Heuss L'enfoiré":'2018-06',RK:'2018-06',OBOY:'2019-01',Gambi:'2019-06','Billie Eilish':'2019-01',Bouss:'2022-06',Theodora:'2023-06'};
+let _sorA=null;
+function sortiesArtiste(){if(_sorA)return _sorA;_sorA={};(DATA().sorties_rivaux||[]).forEach(x=>{(_sorA[x[1]]=_sorA[x[1]]||[]).push(x)});Object.values(_sorA).forEach(l=>l.sort((a,b)=>a[0]<b[0]?-1:1));return _sorA}
+function debutArtiste(nom){const l=sortiesArtiste()[nom];let d=DEBUTS[nom]||(l&&l[0][0]);if(!d)return '2010-01';if(!DEBUTS[nom]&&d<='2017-12-31')d='2016-01';return d}
+function poidsEpoque(nom,d){const db=debutArtiste(nom);if(db>d)return 0;
+ const mois=(Date.parse(d)-Date.parse(db))/(30.4*DAY),yr=+d.slice(0,4)+ +d.slice(5,7)/12,
+  monte=clamp(.25+.75*mois/24,.25,1),ancien=db<'2017'?1+.6*clamp((2022-yr)/5,0,1):1,
+  l=sortiesArtiste()[nom],t0=d,t4=iso(new Date(Date.parse(d)-120*DAY)),t3=iso(new Date(Date.parse(d)-21*DAY));
+ let act=.9,ti=null;if(l){const r=l.filter(x=>x[0]>t4&&x[0]<=t0);act=.75+.12*Math.min(r.length,4)+(r.some(x=>x[0]>t3)?.3:0);const z=r[r.length-1];if(z&&z[0]>iso(new Date(Date.parse(d)-70*DAY)))ti=z[3].replace(/\s*[([](feat|ft)\.?[^)\]]*[)\]]/ig,'').trim()||null}
+ return {w:monte*ancien*act,ti}}
+function classement(S){const D=DATA(),mk=marche(S),rv=rivalDu(S,S.t),sp=(D.plateformes.find(p=>p.id==='spotify')||{part:.42}).part,dj=iso(dateOf(S));
+ const C=D.concurrents.slice(0,40).map(c=>({c,p:poidsEpoque(c.nom,dj)})).filter(x=>x.p);
+ const L=C.map(({c,p})=>{const sort=rv&&rv.nom===c.nom;return {n:c.nom,ti:sort?(rv.titre||(rv.type==='album'?'Nouvel album':'Nouveau son')):(p.ti||'Titre du moment'),s:r0(c.streams/416*.7*mk*p.w*(.7+rnd(S)*.6)*(sort?2.6:1))}});
  Object.values(S.titres).filter(t=>t.etat==='sorti'&&t.hist&&t.hist.length).forEach(t=>{const d=D.titres.find(x=>x.id===t.id);L.push({n:'L2B',ti:d?d.titre:'?',s:r0(t.hist[t.hist.length-1]*sp),moi:1})});
  L.sort((a,b)=>b.s-a.s);let r=L.findIndex(x=>x.moi)+1;if(r>C.length)r=0;  /* sous le dernier artiste suivi : hors classement */S.top={t:S.t,L:L.slice(0,20),rang:r||null};
  if(r){const av=S.rangMax||999;S.rangMax=Math.min(av,r);const P=[[1,'NUMÉRO 1 en France sur Spotify ! 🥇',15],[3,'dans le top 3 France',8],[10,'dans le top 10 France',5],[20,'dans le top 20 France',3],[50,'dans le top 50 France',2]].find(x=>r<=x[0]&&av>x[0]);
@@ -385,7 +400,7 @@ function semaineSuivante(S){
  const yt=ytv*D.youtube_eur_1000_vues/1000;
  if(net>.5)payer(S,'groupe','Streams · '+(S.contrat?S.contrat.label:'distributeur'),net);
  if(yt>.5)payer(S,'groupe','YouTube · publicités',yt);
- const com=(Math.max(0,net)+yt)*S.commission;if(com>.5){payer(S,'groupe','Commission manager ('+r0(S.commission*100)+' %)',-com);payer(S,'perso','Commission sur les revenus du groupe',com)}
+ /* plus de commission manager : tout l'argent reste au groupe */
  /* Chaque mois : comptable dès que ça rapporte, et versement aux membres d'une part des revenus du mois */
  if(S.t%4===3){const mois=S.hist.slice(-4).reduce((a,h)=>a+h.revenus,0);if(mois>2000)payer(S,'groupe','Comptable',-180);
   /* versement aux membres : 30 % des revenus du mois seulement, et jamais en dessous de 15 000 € sur le compte */
