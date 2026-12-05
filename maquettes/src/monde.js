@@ -261,6 +261,23 @@ document.getElementById('hub').addEventListener('click',e=>{const t=e.target.clo
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
 window.majMonde=majMonde;window.apresStudio=()=>{};
 
+/* ---------- Pause : reprendre, son, menu principal, nouvelle carrière (marche aussi dans l'appli posée sur l'écran d'accueil, sans rafraîchir) ---------- */
+function ouvrirPause(){let o=document.getElementById('pause');if(!o){o=document.createElement('div');o.id='pause';document.body.appendChild(o)}
+ const son=()=>AU.muet?'🔇 Son coupé':'🔊 Son activé',fermer=()=>o.classList.remove('on');
+ o.innerHTML=`<div class="pz-in"><div class="pz-l">L2B</div><div class="pz-m">PAUSE</div><div class="pz-d">${esc(dateLongue())} ${M.dateOf(S).getUTCFullYear()} · partie sauvegardée</div>
+  <button class="ti-go" id="pzRep"><span class="pl"></span><span>Reprendre</span></button><div class="pz-b" id="pzSon">${son()}</div><div class="pz-b" id="pzMenu">🏠 Menu principal</div><div class="pz-b" id="pzNew">Nouvelle carrière</div>
+  <p class="pz-n">La partie est sauvegardée automatiquement sur cet appareil.</p></div>`;o.classList.add('on');
+ o.onclick=e=>{if(e.target===o)fermer()};
+ document.getElementById('pzRep').onclick=fermer;
+ document.getElementById('pzSon').onclick=()=>{AU.basculer();put('pzSon',son())};
+ document.getElementById('pzMenu').onclick=()=>{sauver();fermer();try{fermerScene()}catch(e){}ecranTitre()};
+ document.getElementById('pzNew').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sur){b.dataset.sur=1;b.textContent='Touche encore : ta carrière sera effacée';b.classList.add('dang');return}
+  try{localStorage.removeItem(CLE)}catch(e){}location.reload()}}
+window.ouvrirPause=ouvrirPause;
+document.getElementById('menuBtn').onclick=e=>{e.stopPropagation();ouvrirPause()};
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=document.getElementById('pause');if(o&&o.classList.contains('on')){o.classList.remove('on');return}
+ if(!document.querySelector('#scene.on,#wStudio.on,#take.on,#nuit.on,#cold.on,#titre.on,#chap.on,#week.on,#coach')&&!document.body.classList.contains('tel'))ouvrirPause()});
+
 /* ---------- Toast du monde ---------- */
 function wtoast(html,ms=3000){const t=document.getElementById('wtoast');t.innerHTML=html;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
 window.wtoast=wtoast;

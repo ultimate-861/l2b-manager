@@ -94,6 +94,9 @@ const PRIX_ESTIME={'Desmarest Studios':90,'Studio Guillaume Tell':160};  // tari
 function tousStudios(){return DATA().studios.map(s=>s.prix_h?s:Object.assign({},s,{prix_h:PRIX_ESTIME[s.nom]||100,heures_min:3,estime:true}))}
 /* La chambre de D2 : seulement au début (ou si la caisse est vide). Une fois que le groupe a percé, on enregistre en vrai studio. */
 function chambreOk(S){return (S.palierStudio<2&&!S.contrat&&(S.fans||0)<20000)||S.groupe<135}
+/* Qualité d'un studio : son palier, affiné par son prix dans le palier (le moins cher du palier un cran en dessous, le plus cher un cran au-dessus). Estimation du jeu. */
+function qualStudio(st){if(!st)return 0;if(st.palier===0)return -8;const p=tousStudios().filter(x=>x.palier===st.palier&&x.prix_h).map(x=>x.prix_h),lo=Math.min(...p),hi=Math.max(...p);
+ const aj=!st.prix_h||lo===hi?0:st.prix_h===lo?-1:st.prix_h===hi?1:0;return (st.palier-1)*2+aj*1.5}
 function studiosDispos(S){const L=tousStudios().filter(s=>s.palier<=S.palierStudio);return chambreOk(S)?[CHAMBRE].concat(L):L}
 /* Paliers de studio : conditions du tableau des studios */
 function majPalier(S){const T=Object.values(S.titres),av=S.palierStudio;
@@ -135,7 +138,7 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  const ms=membresQui(S,qui);
  for(let i=0;i<seances;i++){
   const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=26+niv*.6+b.bonus*1.6+(st.palier-1)*2+(st.palier===0?-6:0)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)+gauss(S)*(perf!=null?5:7);
+  const cible=26+niv*.6+b.bonus*1.6+qualStudio(st)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)+gauss(S)*(perf!=null?5:7);
   /* 1re séance : le son prend le niveau de la séance. Ensuite on peaufine : ça ne peut qu'améliorer (peu si le studio ou la prod limitent) */
   ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);
   /* séance de finition ratée : le son se dégrade un peu (plus c'est raté, plus ça abîme) */
@@ -465,7 +468,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={qualStudio,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

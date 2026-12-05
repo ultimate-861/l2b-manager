@@ -48,8 +48,8 @@ const AU=(()=>{let ctx=null,out=null,noise=null,muet=false;
   now:()=>ctx?ctx.currentTime:performance.now()/1000,
   lat:()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0,
   basculer(){muet=!muet;try{localStorage.setItem('l2b-son',muet?'0':'1')}catch(e){}if(out)out.gain.value=muet?0:.8;setTimeout(()=>window.RADIO&&RADIO.son(),0);return muet},
-  stop(){if(out){const g=out;g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0.0001,ctx.currentTime+.25);
-   out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);setTimeout(()=>g.disconnect(),400)}},
+  stop(){if(out){const g=out;g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0.0001,ctx.currentTime+1.1);
+   out=ctx.createGain();out.gain.value=muet?0:.8;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;out.connect(comp);comp.connect(ctx.destination);setTimeout(()=>g.disconnect(),1300)}},
   jouer(fn){if(!ctx||muet)return;try{fn(I,ctx.currentTime+.02)}catch(e){}}}})();
 window.AU=AU;
 
@@ -127,35 +127,58 @@ function finChapitre1(){S.chap1='fini';sauver();majMonde();
 /* ---------- La prise : jeu de rythme en studio ---------- */
 const FLOWS=[[0,2,4,6,8,10,12],[0,3,6,8,10,12,14],[2,4,6,8,11,14],[0,2,4,7,10,12],[0,4,6,8,10,13],[2,5,8,10,12,14],[0,3,6,9,12,14],[0,2,6,8,10,14],[4,6,8,10,12,14],[0,2,4,6,10,12,14]];
 const ADLIB={KLN:'🐐',iDS:'⭕️',D2:'⏳'};
-function prise(opts,fin0){if(!opts.id)RADIO.suspendre();const fin=p=>{if(!opts.id)RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.15,b=60/140,s=b/4;
- const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length));
- const notes=[],parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});for(let m=m0;m<m0+parMembre[k];m++){const f=FLOWS[Math.floor(Math.random()*FLOWS.length)];f.forEach(st=>{if(m===m0+parMembre[k]-1&&st>=12)return;notes.push({t:m*16*s+st*s,id,etat:0})})}m0+=parMembre[k]});
- let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0,bulles=null;
- const posY=dt=>(1-dt/AV);
- put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)}</small><b>${esc(opts.titre)}</b></div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div>
+/* ---------- La prise : une prod composée pour CE son, et des notes posées sur SA mélodie ----------
+   Chaque son a sa prod (tempo, accords, mélodie tirés de son identifiant). Les ronds tombent sur les notes de la mélodie :
+   colonne de gauche = note grave, milieu = médium, droite = aiguë. Toucher la bonne colonne au bon moment joue la note. */
+function graine(x){let h=2166136261>>>0;for(const c of String(x||'l2b'))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return ()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296}}
+const RYTHMES=[[0,3,6,8,11,14],[0,2,4,8,10,12],[0,4,6,10,12],[0,3,6,10,12,14],[2,4,8,10,14],[0,6,8,12,14],[0,3,8,11],[0,2,6,8,12,14],[0,4,8,10,12]];
+const PROGS=[[0,8,3,10],[0,5,8,7],[0,8,5,7],[0,3,8,10]],MINEUR=[0,2,3,5,7,8,10];
+function compoSon(id,parts){const r=graine(id),pick=L=>L[Math.floor(r()*L.length)];
+ const C={bpm:pick([130,136,140,144,150]),racine:pick([55,51.91,58.27,49,61.74]),prog:pick(PROGS),K:pick([[0,10],[0,7,10],[0,3,10,13],[0,7,11],[0,6,10]]),M:[]};
+ C.deg=i=>{const o=Math.floor(i/7),k=((i%7)+7)%7;return C.racine*8*Math.pow(2,o+MINEUR[k]/12)};
+ parts.forEach(pt=>{let p=2+Math.floor(r()*4);const mk=R=>R.map(st=>{p=Math.max(0,Math.min(9,p+pick([-3,-2,-1,-1,0,1,1,2,3])));return {st,i:p}}),mo=[mk(pick(RYTHMES)),mk(pick(RYTHMES))];
+  for(let m=pt.de;m<pt.a;m++){const v=m-pt.de>=2&&r()<.4,der=m===pt.a-1;C.M[m]={id:pt.id,mel:mo[(m-pt.de)%2].filter(n=>!(der&&n.st>=12)).map(n=>({st:n.st,i:Math.max(0,Math.min(9,n.i+(v&&r()<.45?pick([-1,1,2]):0)))}))}}});
+ return C}
+const colonne=i=>i<=3?0:i<=6?1:2;
+function jouerCompo(C,t0,mes,intro){const I=AU.I,b=60/C.bpm,s=b/4;
+ for(let m=-intro;m<mes;m++){const t=t0+m*16*s,c=((m%4)+4)%4,root=C.racine*Math.pow(2,C.prog[c]/12);
+  if(m<0){for(let i=0;i<4;i++)I.tick(t+i*b);I.hat(t+12*s,.08);continue}
+  C.K.forEach(k=>{I.kick(t+k*s);I.b808(t+k*s,root,k===0?1.1:.5)});I.clap(t+8*s);if(m%4===3)I.clap(t+15*s,.25);
+  for(let i=0;i<16;i++){if(m%2===1&&i>=12){I.hat(t+i*s,.1);I.hat(t+(i+.5)*s,.07);continue}I.hat(t+i*s,i%4===2?.15:.09)}
+  if(m%8===7)I.hat(t+14*s,.12,true);I.pad(t,root*4,16*s,.03);
+  (C.M[m]||{mel:[]}).mel.forEach(n=>I.bell(t+n.st*s,C.deg(n.i),.03))}}
+function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.25;
+ const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length)),parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});m0+=parMembre[k]});
+ const C=compoSon(opts.id||opts.titre,parts),b=60/C.bpm,s=b/4,notes=[];
+ C.M.forEach((x,m)=>x&&x.mel.forEach(n=>notes.push({t:m*16*s+n.st*s,id:x.id,col:colonne(n.i),f:C.deg(n.i),etat:0})));
+ let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0;
+ const pc=matchMedia('(hover:hover) and (pointer:fine)').matches;
+ put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)} · ${C.bpm} BPM</small><b>${esc(opts.titre)}</b></div><div class="tk-r"><div class="tk-skip" id="tkSkip">Passer ›</div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div></div>
   <div class="tk-mic" id="tkMic"></div><div class="tk-prog"><i id="tkProg"></i></div>
-  <div class="tk-lane" id="tkLane"><div class="tk-line"></div><div class="tk-ring" id="tkRing"></div></div>
+  <div class="tk-lane tk3" id="tkLane"><i class="tk-col" style="left:0"></i><i class="tk-col" style="left:33.33%"></i><i class="tk-col" style="left:66.66%"></i><div class="tk-line"></div>${[0,1,2].map(c=>`<div class="tk-ring" id="tkRing${c}" style="left:${16.66+c*33.33}%"><span>${['grave','médium','aigu'][c]}</span></div>`).join('')}</div>
   <div class="tk-fb" id="tkFb"></div><div class="tk-combo" id="tkCombo"></div>
-  <div class="tk-help" id="tkHelp"><b>La prise</b>Tape l'écran quand un rond touche la ligne.<br>En rythme = son plus propre.</div>
-  <div class="tk-skip" id="tkSkip">Prise rapide ›</div>`);
+  <div class="tk-help" id="tkHelp"><b>La prise</b>Les ronds tombent sur les notes de la mélodie : <b style="display:inline;font-size:inherit">grave à gauche, aigu à droite</b>.<br>Touche la bonne colonne quand le rond arrive sur la ligne.${pc?'<br><small>Clavier : ← ↓ → ou D F K</small>':''}</div>
+`);
  E.classList.add('on');
- const lane=document.getElementById('tkLane');bulles=notes.map(n=>{const d=document.createElement('div');d.className='tk-n';d.style.background=MEM[n.id];lane.appendChild(d);return d});
+ const lane=document.getElementById('tkLane'),bulles=notes.map(n=>{const d=document.createElement('div');d.className='tk-n';d.style.background=MEM[n.id];d.style.left=(16.66+n.col*33.33)+'%';lane.appendChild(d);return d});
  document.getElementById('tkSon').onclick=e=>{e.stopPropagation();put('tkSon',AU.basculer()?'🔇':'🔊')};
- const ctx=AU.init(),lat=()=>AU.lat(),LEAD=2.2+4*b;
- /* horloge de l'écran : performance.now (avance toujours, même si l'audio est bloqué) ; le beat est calé dessus */
- const now=()=>performance.now()/1000-lat()-t0;t0=performance.now()/1000+60;const lancerBeat=()=>{const rest=t0-performance.now()/1000;if(!fini&&rest>.05)AU.prod(AU.now()+rest,MES+1,rest>4*b+.05?1:0)};
- let vraiSon=false;const synth=()=>{t0=performance.now()/1000+LEAD;if(ctx){if(ctx.state==='running')lancerBeat();else ctx.resume().then(lancerBeat).catch(()=>{})}};
- put('tkHelp','<b>La prise</b>Tape l\'écran quand un rond touche la ligne.<br>'+(opts.id?'On lance ton son…':'En rythme = son plus propre.'));
- if(opts.id&&window.RADIO)RADIO.lire(opts.id,opts.debut||30,ok=>{if(fini)return;if(ok){vraiSon=true;t0=performance.now()/1000+2.6;put('tkHelp','<b>La prise</b>Tape l\'écran quand un rond touche la ligne.<br>Pose sur ton son 🎙')}else synth()});else synth();
+ const ctx=AU.init(),lat=()=>AU.lat(),LEAD=2.4+4*b;
+ /* horloge de l'écran : performance.now (avance toujours, même si l'audio est bloqué) ; la prod est calée dessus */
+ const now=()=>performance.now()/1000-lat()-t0;t0=performance.now()/1000+LEAD;
+ const lancer=()=>{const rest=t0-performance.now()/1000;if(!fini&&rest>.05)jouerCompo(C,AU.now()+rest,MES+1,rest>4*b+.05?1:0)};
+ if(ctx){if(ctx.state==='running')lancer();else ctx.resume().then(lancer).catch(()=>{})}
  const fb=(txt,cl)=>{const el=document.getElementById('tkFb');el.textContent=txt;el.className='tk-fb '+cl;void el.offsetWidth;el.classList.add('on')};
  const majCombo=()=>put('tkCombo',combo>=4?`${combo} <small>combo</small>`:'');
- function frappe(e){if(fini)return;if(e&&e.target&&(e.target.id==='tkSkip'||e.target.id==='tkSon'))return;if(e&&e.cancelable)e.preventDefault();
-  const x=now();let best=null,bd=1;notes.forEach(n=>{if(n.etat)return;const d=Math.abs(n.t-x);if(d<bd){bd=d;best=n}});
-  const ring=document.getElementById('tkRing');ring.classList.remove('hit');void ring.offsetWidth;ring.classList.add('hit');
-  if(!best||bd>.16){if(x>-.2){F++;combo=0;majCombo();fb('HORS TEMPS','r')}return}const i=notes.indexOf(best);
+ function frappe(col){if(fini)return;const x=now();let best=null,bd=1,autre=1;notes.forEach(n=>{if(n.etat)return;const d=Math.abs(n.t-x);if(n.col===col){if(d<bd){bd=d;best=n}}else if(d<autre)autre=d});
+  const ring=document.getElementById('tkRing'+col);ring.classList.remove('hit');void ring.offsetWidth;ring.classList.add('hit');
+  if(!best||bd>.16){if(x>-.2){F++;combo=0;majCombo();fb(autre<.12?'MAUVAISE NOTE':'HORS TEMPS','r');AU.jouer((I,t)=>I.rate(t))}return}const i=notes.indexOf(best);
   if(bd<=.065){best.etat=1;P++;combo++;fb('PARFAIT','p');if(combo%8===0)fb(ADLIB[best.id]+' PARFAIT','p')}else if(bd<=.135){best.etat=2;B++;combo++;fb('BIEN','b')}else{best.etat=3;R++;combo=0;fb('RATÉ','r');AU.jouer((I,t)=>I.rate(t));majCombo();bulles[i].className='tk-n x';return}
-  cmax=Math.max(cmax,combo);majCombo();navigator.vibrate&&navigator.vibrate(8);bulles[i].className='tk-n ok';AU.jouer((I,t)=>I.tap(t,{KLN:660,iDS:784,D2:587}[best.id]))}
- E.onpointerdown=frappe;window._prise={notes,now};const kd=e=>{if(e.repeat)return;if([' ','Enter','ArrowUp','ArrowDown','f','j','k','d'].includes(e.key))frappe(e)};addEventListener('keydown',kd);
+  cmax=Math.max(cmax,combo);majCombo();navigator.vibrate&&navigator.vibrate(8);bulles[i].className='tk-n ok';AU.jouer((I,t)=>{I.tap(t,best.f);I.bell(t,best.f,.1)})}
+ E.onpointerdown=e=>{if(fini)return;if(e.target&&(e.target.id==='tkSkip'||e.target.id==='tkSon'))return;if(e.cancelable)e.preventDefault();
+  const r=lane.getBoundingClientRect(),c=Math.max(0,Math.min(2,Math.floor((e.clientX-r.left)/(r.width/3))));frappe(c)};
+ const TOUCHES={d:0,s:0,q:0,ArrowLeft:0,f:1,j:1,' ':1,ArrowDown:1,ArrowUp:1,k:2,l:2,ArrowRight:2};
+ const kd=e=>{if(e.repeat)return;const c=TOUCHES[e.key.length===1?e.key.toLowerCase():e.key];if(c!=null){e.preventDefault();frappe(c)}};addEventListener('keydown',kd);
+ window._prise={notes,now,frappe};
  function boucle(){if(fini)return;const x=now(),h=lane.clientHeight;
   if(x>-AV-.1)document.getElementById('tkHelp').classList.add('off');
   const p=parts.find(q=>x>=q.de*16*s-b&&x<q.a*16*s)||parts[0];
@@ -163,13 +186,13 @@ function prise(opts,fin0){if(!opts.id)RADIO.suspendre();const fin=p=>{if(!opts.i
   document.getElementById('tkProg').style.width=Math.max(0,Math.min(100,x/(MES*16*s)*100))+'%';
   notes.forEach((n,i)=>{const dt=n.t-x,el=bulles[i];
    if(!n.etat&&dt<-.135){n.etat=3;R++;combo=0;majCombo();el.className='tk-n x';fb('RATÉ','r')}
-   if(dt>AV||dt<-.4){el.style.display='none';return}el.style.display='block';el.style.transform=`translate(-50%,${(posY(dt)*h*.82).toFixed(1)}px)`});
+   if(dt>AV||dt<-.4){el.style.display='none';return}el.style.display='block';el.style.transform=`translate(-50%,${((1-dt/AV)*h*.82).toFixed(1)}px)`});
   if(x>MES*16*s+.5)return terminer();raf=requestAnimationFrame(boucle)}
- function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);E.onpointerdown=null;AU.stop();if(window.RADIO)RADIO.finLire();
+ function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);E.onpointerdown=null;AU.stop();
   const n=notes.length,perf=rapide?null:Math.max(0,(P+.6*B-.5*F)/n),pc=perf==null?null:Math.round(perf*100);
   const g=perf==null?['Prise rapide','Le DA garde une prise moyenne.','#aeaeb2']:perf>=.9?['Prise parfaite','iDS : « Je suis dynamique ⭕️ »','#0a84ff']:perf>=.72?['Grosse prise','KLN : « Ça c\'est dynamique ! »','#30d158']:perf>=.5?['Prise correcte','Quelques décalages, mais ça passe.','#ffd60a']:['Prise ratée','D2 : « T\'es pas dynamique là frérot. »','#ff453a'];
-  if(perf!=null)AU.jouer((I,t)=>{I.tampon(t);if(perf>=.72){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}});
-  E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(opts.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<p style="font-size:13px;color:${perf<.35?'#ff453a':perf<.6?'#ffd60a':'#30d158'}">${perf<.35?'Prestation ratée : le son va en souffrir.':perf<.6?'Prestation moyenne : le son sera juste correct.':'Bonne prestation : le son en profite.'}</p>`:''}${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span><span><b>${P}</b>parfait</span><span><b>${B}</b>bien</span><span><b>${cmax}</b>combo max</span></div>`:''}<div class="btn" id="tkOk">Écouter le résultat ›</div></div>`);
+  if(perf!=null)setTimeout(()=>AU.jouer((I,t)=>{I.tampon(t);if(perf>=.72){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}}),1150);
+  E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(opts.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<p style="font-size:13px;color:${perf<.35?'#ff453a':perf<.6?'#ffd60a':'#30d158'}">${perf<.35?'Prestation ratée : le son va en souffrir.':perf<.6?'Prestation moyenne : le son sera juste correct.':'Bonne prestation : le son en profite.'}</p>`:''}${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span><span><b>${P}</b>parfait</span><span><b>${B}</b>bien</span><span><b>${cmax}</b>combo max</span></div>`:''}<div class="btn" id="tkOk">Voir le résultat ›</div></div>`);
   document.getElementById('tkOk').onclick=e=>{e.stopPropagation();E.classList.remove('on');put('take','');fin(perf)}}
  document.getElementById('tkSkip').onclick=e=>{e.stopPropagation();terminer(true)};
  raf=requestAnimationFrame(boucle)}
@@ -369,7 +392,10 @@ function tutoHub(){if(S.tuto)return;S.tuto=1;sauver();
 window.tutoHub=tutoHub;
 
 /* ---------- Radio L2B : les vrais sons en fond, via le lecteur YouTube officiel (visible, comme l'exigent les conditions YouTube) ---------- */
-const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=null;
+const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=null,bloque=false,fadeT=null;
+ /* Fondu de volume : la musique ne se coupe ni ne démarre jamais d'un coup */
+ const fondu=(to,ms,then)=>{clearInterval(fadeT);if(!pret){then&&then();return}let v=to;try{v=yt.getVolume();if(yt.isMuted&&yt.isMuted())yt.unMute()}catch(e){}
+  const n=Math.max(1,Math.round(ms/50)),d=(to-v)/n;let k=0;fadeT=setInterval(()=>{k++;v+=d;try{yt.setVolume(Math.max(0,Math.min(100,Math.round(v))))}catch(e){}if(k>=n){clearInterval(fadeT);fadeT=null;then&&then()}},50)};
  function placer(){const f=document.getElementById('rdPl');if(!f)return;const b=arme&&document.querySelector(arme.sel);
   if(!b||!b.offsetParent){f.classList.remove('arme');return}const r=b.getBoundingClientRect();
   /* lecteur grand, centré sur le bouton, et découpé à la taille du bouton : on ne peut toucher que le milieu de la vidéo
@@ -384,16 +410,22 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
  const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
  const libre=()=>!document.querySelector('#scene.on,#wStudio.on,#take.on,#nuit.on,#cold.on,#titre.on,#chap.on,#week.on,#coach')&&!document.body.classList.contains('tel');
  const maj=()=>{const l=libre(),ht=document.querySelector('.hub-t'),hub=document.body.classList.contains('hubmode')&&ht;
-  [el,pill].forEach(x=>{const dans=x.parentNode===ht;if(hub&&!dans)ht.appendChild(x);else if(!hub&&dans)document.body.appendChild(x);x.classList.toggle('inhub',!!hub)});el.classList.toggle('on',veut&&!ferme&&l);pill.classList.toggle('on',ferme&&!!yt&&l)};setInterval(maj,400);
+  [el,pill].forEach(x=>{const dans=x.parentNode===ht;if(hub&&!dans)ht.appendChild(x);else if(!hub&&dans)document.body.appendChild(x);x.classList.toggle('inhub',!!hub)});el.classList.toggle('on',veut&&!ferme&&l);pill.classList.toggle('on',(ferme||bloque)&&!!yt&&l);pill.textContent=bloque&&!ferme?'♪ Remettre la musique':'♪ Radio L2B'};setInterval(maj,400);
  const titre=()=>{try{const d=yt.getVideoData(),t=DD.titres.find(x=>x.id===d.video_id);put('rdT',t?esc(t.titre):'Radio L2B')}catch(e){}};
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('rdPl',{width:200,height:113,playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
   events:{onReady:()=>{pret=true;yt.setVolume(55);window.armTitre&&armTitre();if(veut&&!pause&&!AU.muet)jouer()},
    onStateChange:e=>{if(arme&&(e.data===1||e.data===3)){const a=arme;arme=null;placer();a.onPlay()}if(e.data===1)titre();if(e.data===0){if(!charge)jouer();else yt.nextVideo()}},onError:()=>{erreurs++;if(arme){arme=null;placer()}try{yt.nextVideo()}catch(e){}}}})};let erreurs=0;
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{};document.head.appendChild(s);
- let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo()}catch(e){}},arret=()=>{if(pret)try{yt.pauseVideo()}catch(e){}};
+ let charge=false;const jouer=()=>{if(pret&&!pause&&!ferme&&!AU.muet)try{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st!==1)yt.setVolume(0);if(!charge){charge=true;yt.loadPlaylist(ids())}else yt.playVideo();fondu(55,1600)}catch(e){}},
+  arret=()=>{if(pret)fondu(0,1000,()=>{try{yt.pauseVideo()}catch(e){}})};
+ /* Retour dans l'appli (iPhone : appli fermée puis rouverte) : on relance la musique ; si l'iPhone bloque, un bouton « Remettre la musique » apparaît */
+ const relancer=()=>{if(!pret||!veut||ferme||pause||AU.muet||document.hidden)return;jouer();
+  setTimeout(()=>{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st!==1&&st!==3&&!document.hidden&&veut&&!ferme&&!pause){bloque=true;maj();RADIO.armer('#rdPill',null,0,()=>{bloque=false;fondu(55,1600);maj()},true)}},2200)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(relancer,300)});addEventListener('pageshow',e=>{if(e.persisted)setTimeout(relancer,300)});
+ addEventListener('pointerdown',()=>{const c=AU.ctx;if(c&&c.state!=='running')c.resume().catch(()=>{})},true);
  document.getElementById('rdN').onclick=e=>{e.stopPropagation();if(pret){yt.nextVideo()}};
  document.getElementById('rdX').onclick=e=>{e.stopPropagation();ferme=true;arret();maj()};
- pill.onclick=e=>{e.stopPropagation();ferme=false;maj();jouer()};
+ pill.onclick=e=>{e.stopPropagation();ferme=false;bloque=false;maj();jouer()};
  return {demarrer(){veut=true;maj();jouer()},
   suspendre(){pause++;arret()},reprendre(){pause=Math.max(0,pause-1);if(!pause)jouer()},
   /* joue LE son du joueur (studio, nuit de sortie) ; cb(true) dès que ça joue, cb(false) si YouTube ne répond pas */
@@ -402,11 +434,12 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
   desarmer(){if(!arme)return;arme=null;placer();charge=false;jouer()},
   lire(id,debut,cb){if(!pret||AU.muet||!id||/^(ined|dz-)/.test(id)){cb&&cb(false);return}
    let deja=false;try{deja=yt.getVideoData().video_id===id}catch(e){}
-   if(deja){try{yt.setVolume(90);if(yt.getPlayerState()!==1)yt.playVideo()}catch(e){}cb&&cb(true);return}
-   try{yt.loadVideoById({videoId:id,startSeconds:debut||0});yt.setVolume(90)}catch(e){cb&&cb(false);return}
-   const t0=Date.now(),poll=()=>{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st===1){cb&&cb(true);return}if(Date.now()-t0>4500){cb&&cb(false);return}setTimeout(poll,120)};poll()},
-  finLire(){el.classList.remove('prise');charge=false;try{yt.setVolume(60)}catch(e){}maj()},
-  son(){AU.muet?arret():jouer()},etat(){try{return [pret?yt.getPlayerState():-9,pause,veut,ferme,AU.muet].join(',')}catch(e){return 'err '+e.message}}}})();
+   if(deja){try{if(yt.getPlayerState()!==1)yt.playVideo()}catch(e){}fondu(90,800);cb&&cb(true);return}
+   fondu(0,450,()=>{try{yt.loadVideoById({videoId:id,startSeconds:debut||0});fondu(90,900)}catch(e){cb&&cb(false);return}
+    const t0=Date.now(),poll=()=>{let st=-1;try{st=yt.getPlayerState()}catch(e){}if(st===1){cb&&cb(true);return}if(Date.now()-t0>4500){cb&&cb(false);return}setTimeout(poll,120)};poll()})},
+  /* fin du son du joueur : il s'éteint en fondu, puis la radio revient doucement */
+  finLire(){el.classList.remove('prise');if(!pret)return;fondu(0,1400,()=>{try{yt.pauseVideo()}catch(e){}charge=false;maj();setTimeout(jouer,500)})},
+  son(){AU.muet?arret():jouer()},fondu,etat(){try{return [pret?yt.getPlayerState():-9,pause,veut,ferme,AU.muet].join(',')}catch(e){return 'err '+e.message}}}})();
 window.RADIO=RADIO;
 
 /* Armement du lecteur sur les boutons qui lancent du son */
@@ -414,7 +447,7 @@ function armTitre(){const T=document.getElementById('titre');if(!T||!T.classList
  if(b)RADIO.armer('#'+b.id,null,0,()=>{b.click()},true)}
 window.armTitre=armTitre;
 (function(){const _rs=renderStudio;window.renderStudio=renderStudio=function(){_rs.apply(this,arguments);
-  const go=document.getElementById('stuGo');if(go&&ST.titre&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
+  const go=document.getElementById('stuGo'),dj=ST.titre&&S.titres[ST.titre]&&S.titres[ST.titre].seances>0;if(go&&dj&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
  const _fs=fermerStudio;window.fermerStudio=fermerStudio=function(){RADIO.desarmer();return _fs.apply(this,arguments)}})();
 
 /* ---------- Démarrage ---------- */
