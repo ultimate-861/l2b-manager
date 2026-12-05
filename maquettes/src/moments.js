@@ -115,7 +115,7 @@ function chap1Suite(){const T0=Object.values(S.titres),prog=S.sorties.some(x=>x.
  S.chap1='studio';sauver();
  carteChap('Chapitre 1','Le premier son',libJour()+' · Studio LaChambre, Champigny',()=>{const st=M.studiosDispos(S).find(s=>s.nom==='Studio LaChambre');ouvrirStudio(st&&S.groupe>=135?st.nom:M.studiosDispos(S)[0].nom)},2800)}
 function sceneSortie(){const t=Object.values(S.titres).find(x=>x.etat==='pret');if(!t)return chap1Suite();const ti=T(t.id).titre;
- if(STU_OUVERT){STU_OUVERT=false;document.getElementById('wStudio').classList.remove('on')}
+ if(STU_OUVERT){STU_OUVERT=false;document.getElementById('wStudio').classList.remove('on');RADIO.desarmer()}
  ouvrirScene(PHOTO[t.studio]||'{{studio-lachambre}}',ti+' · c\'est dans la boîte',t.studio||'',false);
  dialogue([['',`${ti}. Une journée de studio. Le DA réécoute la prise : « ${M.avisDA(t.q)} »`],['KLN','On le sort quand frérot ?'],['iDS','Ce vendredi. Moi j\'attends plus, capte ⭕️'],['D2','Faut que les gens sachent qu\'il arrive. Sinon personne l\'écoute ⏳']],
   ()=>choix([{t:'Clip filmé au téléphone + teasers TikTok toute la semaine (150 €)',o:{teaser:true,clip:'Au téléphone'}},{t:'Clip filmé au téléphone, sans dépenser plus',o:{teaser:false,clip:'Au téléphone'}},{t:'Pas de clip : juste l\'audio',o:{teaser:false,clip:'Pas de clip'}}],c=>{
@@ -198,7 +198,7 @@ function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0
  raf=requestAnimationFrame(boucle)}
 window.PRISE=prise;
 function lancerPrise(){const studios=M.studiosDispos(S),st=studios.find(x=>x.nom===ST.studio),ts=S.titres[ST.titre],bm=M.beatmakersDispos(S).find(b=>b.nom===ST.beat);
- if(!ST.titre||!st)return;const prix=st.prix_h*Math.max(st.heures_min||2,3)+(ts&&ts.beat===bm.nom?0:bm.prix);
+ if(!ST.titre||!st||!STU_OUVERT)return;if(ts&&(ts.etat==='sorti'||ts.etat==='programme')){RADIO.desarmer();return wtoast('Ce son est déjà '+(ts.etat==='sorti'?'sorti':'programmé')+' : on ne le retravaille plus.')}const prix=st.prix_h*Math.max(st.heures_min||2,3)+(ts&&ts.beat===bm.nom?0:bm.prix);
  if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
  if(S.groupe<prix)return wtoast('Pas assez d\'argent sur le compte du groupe ('+eu0(S.groupe)+' pour '+eu0(prix)+').');
  const o={id:ST.titre,titre:T(ST.titre).titre,studio:st.nom.replace(' (micro USB)',''),photo:PHOTO[st.nom]||'{{studio-console}}',qui:ST.qui.length?ST.qui:['KLN','iDS','D2']};
@@ -377,13 +377,15 @@ document.addEventListener('click',e=>{if(e.target.id==='stuWhy'||e.target.id==='
 
 /* ---------- Tuto du hub : on montre chaque élément, un par un ---------- */
 function coach(etapes,fin){let i=0;const o=document.createElement('div');o.id='coach';document.body.appendChild(o);
- const aff=()=>{const E=etapes[i],el=document.querySelector(E.sel);if(!el||!el.getBoundingClientRect().width){i++;return i<etapes.length?aff():finir()}
+ const couvert=el=>{const r=el.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return true;o.style.display='none';const h=document.elementFromPoint(Math.min(innerWidth-1,Math.max(0,r.left+r.width/2)),Math.min(innerHeight-1,Math.max(0,r.top+Math.min(r.height/2,40))));o.style.display='';return !h||!(el.contains(h)||h.contains(el))};
+ const aff=()=>{const E=etapes[i],el=document.querySelector(E.sel);if(!el||couvert(el)){i++;return i<etapes.length?aff():finir()}
   const r=el.getBoundingClientRect(),m=6,bas=r.top+r.height/2>innerHeight*.55;
   o.innerHTML=`<div class="co-hole" style="left:${r.left-m}px;top:${r.top-m}px;width:${r.width+2*m}px;height:${r.height+2*m}px"></div>
    <div class="co-b" style="${bas?'bottom:'+(innerHeight-r.top+m+14)+'px':'top:'+(r.bottom+m+14)+'px'}"><small>${i+1} / ${etapes.length}</small><b>${esc(E.t)}</b><p>${esc(E.p)}</p><div class="btn" id="coOk">${i<etapes.length-1?'Suivant ›':'C\'est parti'}</div></div>`;
   AU.jouer((I,t)=>I.tick(t));document.getElementById('coOk').onclick=ev=>{ev.stopPropagation();i++;i<etapes.length?aff():finir()}};
  const finir=()=>{o.remove();fin&&fin()};o.onclick=e=>e.stopPropagation();aff()}
-function tutoHub(){if(S.tuto)return;S.tuto=1;sauver();
+const ecranOccupe=()=>!!document.querySelector('#scene.on,#wStudio.on,#take.on,#nuit.on,#cold.on,#titre.on,#chap.on,#week.on,#coach,#pause.on')||document.body.classList.contains('tel');
+function tutoHub(){if(S.tuto)return;if(ecranOccupe()){clearTimeout(tutoHub._t);tutoHub._t=setTimeout(tutoHub,1000);return}S.tuto=1;sauver();
  coach([{sel:'#obj',t:'L\'objectif',p:'Ce que tu dois faire maintenant. Touche « Y aller » : le jeu t\'emmène au bon endroit.'},
   {sel:'#hudJours',t:'Les jours libres',p:explJours()+' Chaque journée de studio ou au quartier en prend un. Touche ici pour revoir l\'explication.'},
   {sel:'#hubTiles',t:'Les lieux',p:'Le studio pour enregistrer, le quartier pour voir le groupe, l\'école… Une pastille rouge veut dire que quelqu\'un t\'attend là-bas.'},
@@ -404,7 +406,7 @@ const RADIO=(()=>{let yt=null,pret=false,veut=false,pause=0,ferme=false,arme=nul
   [['--ax',r.left+r.width/2-W/2],['--ay',r.top+r.height/2-H/2],['--aw',W],['--ah',H],['--cx',(W-r.width)/2],['--cy',(H-r.height)/2]].forEach(([k,v])=>f.style.setProperty(k,v+'px'));f.classList.add('arme')}
  setInterval(()=>{if(arme)placer()},200);
  /* toucher reçu par le lecteur (la page perd le focus) mais YouTube ne démarre pas : on lance quand même l'action */
- addEventListener('blur',()=>{if(!arme)return;const a=arme;setTimeout(()=>{if(arme===a){arme=null;placer();a.onPlay()}},1500)});
+ addEventListener('blur',()=>{if(!arme)return;const a=arme,bt=document.querySelector(a.sel);if(!bt||!bt.offsetParent||document.querySelector('#coach,#pause.on,#take.on'))return;setTimeout(()=>{if(arme===a){arme=null;placer();a.onPlay()}},1500)});
  const ids=()=>{const L=DD.titres.filter(t=>t.artiste==='L2B'&&t.vues&&!t.inedit&&!/^dz-/.test(t.id)).sort((a,b)=>b.vues-a.vues).slice(0,30).map(t=>t.id);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L};
  const el=document.createElement('div');el.id='radio';const pl=document.createElement('div');pl.id='rdPl';document.body.appendChild(pl);el.innerHTML='<div class="rd-b"><span id="rdT">Radio L2B</span><i id="rdN">⏭</i><i id="rdX">✕</i></div>';document.body.appendChild(el);
  const pill=document.createElement('div');pill.id='rdPill';pill.textContent='♪ Radio L2B';document.body.appendChild(pill);
@@ -447,7 +449,7 @@ function armTitre(){const T=document.getElementById('titre');if(!T||!T.classList
  if(b)RADIO.armer('#'+b.id,null,0,()=>{b.click()},true)}
 window.armTitre=armTitre;
 (function(){const _rs=renderStudio;window.renderStudio=renderStudio=function(){_rs.apply(this,arguments);
-  const go=document.getElementById('stuGo'),dj=ST.titre&&S.titres[ST.titre]&&S.titres[ST.titre].seances>0;if(go&&dj&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
+  const go=document.getElementById('stuGo'),dj=ST.titre&&S.titres[ST.titre]&&S.titres[ST.titre].seances>0;if(go&&dj&&S.semaine.creneaux>0)RADIO.armer('#stuGo',ST.titre,30,()=>{if(!STU_OUVERT||!document.getElementById('wStudio').classList.contains('on'))return;if(window.lancerPrise)lancerPrise();setTimeout(()=>{if(!document.getElementById('take').classList.contains('on'))RADIO.finLire()},300)});else RADIO.desarmer()};
  const _fs=fermerStudio;window.fermerStudio=fermerStudio=function(){RADIO.desarmer();return _fs.apply(this,arguments)}})();
 
 /* ---------- Démarrage ---------- */
