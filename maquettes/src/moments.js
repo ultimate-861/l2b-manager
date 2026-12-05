@@ -336,13 +336,22 @@ window.nuitConcert=nuitConcert;
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
-  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();fermerScene();{const n=S.notifs.length-(S.nfVus||0);if(n>0){toast(`<span>📱 ${n} notification${n>1?'s':''} sur ton téléphone</span>`,2600);navigator.vibrate&&navigator.vibrate(60)}}majHud()};
+  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();fermerScene();{const nv=niveau();if(S.nivVu==null)S.nivVu=S.chap1==='fini'?nv.i:0;if(S.chap1==='fini'&&nv.i>S.nivVu){S.nivVu=nv.i;S.journal.push({t:S.t,texte:'Le groupe passe un cap : '+nv.nom+'.',reel:false});sauver();navigator.vibrate&&navigator.vibrate([80,60,140]);return carteChap('Le groupe monte · '+(nv.i+1)+'/'+NIV.length,nv.nom,nv.txt+(nv.prochain?' Prochaine étape : '+nv.prochain+'.':''),()=>{majMonde();majHud()},4200)}}{const n=S.notifs.length-(S.nfVus||0);if(n>0){toast(`<span>📱 ${n} notification${n>1?'s':''} sur ton téléphone</span>`,2600);navigator.vibrate&&navigator.vibrate(60)}}majHud()};
   const cc=S.concerts.filter(c=>c.t===avant&&c.etat==='fait'&&!c.vu),apres=()=>cc.length?nuitConcert(cc[0],suite):suite();
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,apres)}
   if(cc.length)return nuitConcert(cc[0],suite);
-  const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
-  put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
-  w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
+  const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));recapSemaine(r);
+  w.classList.add('on');let fini=false;const go=()=>{if(fini)return;fini=true;w.onclick=null;w.classList.remove('on');suite()};w.onclick=go;setTimeout(go,3300)}})();
+/* Récap de la semaine : chiffres qui défilent, record, et où en est le groupe */
+function recapSemaine(r){const rec=S.t>3&&r.streams>(S.recSem||0)&&r.streams>500;if(r.streams>(S.recSem||0))S.recSem=r.streams;const nv=niveau();
+ const C=[[r.streams,'écoutes',''],[r.fans,'fans',r.fans>=0?'+':''],[Math.round(r.revenus||0),'€ gagnés','+']];
+ put('wkP',`<span class="wk-s">${C.map(c=>`<span><em data-n="${+c[0]||0}" data-p="${c[2]}">0</em>${c[1]}</span>`).join('')}</span>${rec?'<span class="wk-rec">🔥 Record : votre meilleure semaine d\'écoutes</span>':''}<span class="wk-niv"><span>⭐ ${esc(nv.nom)}</span><i><u style="width:${Math.round(nv.pct*100)}%"></u></i>${nv.prochain?`<small>Prochaine étape : ${esc(nv.prochain)}${nv.aide?' · '+esc(nv.aide):''}</small>`:''}</span><small class="wk-tap">Touche pour continuer</small>`);
+ const E=[...document.querySelectorAll('#wkP em[data-n]')],t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1100),e=1-Math.pow(1-k,3);E.forEach(x=>{const n=+x.dataset.n;x.textContent=x.dataset.p+nf(Math.round(n*e))});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* Les paliers de la carrière : on monte avec les objectifs de carrière (Journal) */
+const NIV=[[0,'Inconnus','Personne ne vous connaît encore. Tout commence dans la chambre de D2.'],[1,'Connus au quartier','Bois-l\'Abbé commence à faire tourner vos sons.'],[3,'Connus dans le 94','Champigny et tout le Val-de-Marne parlent de L2B.'],[6,'Connus en Île-de-France','Paris et la banlieue suivent vos sorties.'],[9,'Connus dans toute la France','Vos sons tournent partout dans le pays.'],[12,'Dans la cour des grands','Les plus grandes salles vous ouvrent leurs portes.'],[15,'Presque au sommet','Il ne reste que les plus hautes marches.'],[18,'Number one partout','Vous l\'avez fait. Des légendes.']];
+function niveau(){const O=OBJC(),n=O.filter(o=>o[1]).length;let i=0;NIV.forEach((v,k)=>{if(n>=v[0])i=k});const a=NIV[i][0],b=NIV[i+1]?NIV[i+1][0]:a,pro=O.find(o=>!o[1]),m=pro&&pro[0].match(/^([\d ]+) fans$/);
+ return {i,nom:NIV[i][1],txt:NIV[i][2],n,tot:O.length,pct:b>a?Math.min(1,(n-a+(m?Math.min(.95,S.fans/+m[1].replace(/ /g,'')):0))/(b-a)):1,prochain:pro?pro[0]:'',aide:m?kfmt(S.fans)+' / '+kfmt(+m[1].replace(/ /g,'')):''}}
+window.niveau=niveau;
 
 /* ---------- Fin : number one partout, puis la retraite ---------- */
 /* Number one partout : un long chemin (voir les objectifs de carrière dans le Journal) */

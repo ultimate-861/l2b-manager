@@ -260,14 +260,15 @@ function renderBilan(){if(!BILAN){/* après un rechargement, le bilan détaillé
   <div class="btn" data-go="home">Continuer</div></div>`)}
 function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===S.t-1);
  if(!sor){BILAN=null;return}const t=T(sor.id),k=sor.hist[0]/Math.max(1,sor.att||M.attendu(Object.assign({},S,{t:S.t-1})));
- const verdict=sor.viral?'VIRAL':k>1.75?'HIT':k<.72?'FLOP':'CORRECT',R=[];
+ const prem=Object.values(S.titres).filter(x=>x.etat==='sorti').length<=1&&!sor.projet;let verdict=sor.viral?'VIRAL':k>1.75?'HIT':k<.72?'FLOP':'CORRECT';const R=[];
+ if(prem&&verdict==='FLOP'){verdict='CORRECT';R.push('+Premier son : le quartier a écouté. Pour un début, c\'est normal de partir de presque rien.')}
  if(sor.a>.7)R.push('+Le son est fort : ton DA y croyait.');else if(sor.a<.35)R.push('-Le son n\'était pas encore au niveau.');
  if(sor.aRef){if(sor.a<sor.aRef-.08)R.push('-Moins fort que vos derniers sons : les fans attendaient mieux.');else if(sor.a>sor.aRef+.1)R.push('+Meilleur que vos derniers sons.')}
  if(sor.gap!=null&&sor.gap<=2)R.push('-Sorti '+(sor.gap<=1?'une semaine':'deux semaines')+' après le précédent : le public n\'a pas eu le temps d\'en redemander.');
  {const o=sor.opts||{};if(!o.teaser&&!o.tiktok&&!(o.promo>0)&&(!o.clip||o.clip==='Pas de clip'||o.clip==='Au téléphone'))R.push('-Aucune promo (ni teaser, ni TikTok, ni pub) : peu de gens étaient au courant.')}
  if(sor.opts.featx)R.push('+Feat avec '+sor.opts.featx+'.');if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+(sor.opts.lieu&&sor.opts.lieu!=='Au quartier'?', tourné à '+sor.opts.lieu:'')+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
- if(sor.surprise)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
+ if(sor.surprise&&!prem)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
  S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
  S.dernierVerdict={t:S.t,v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}

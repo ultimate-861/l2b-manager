@@ -191,6 +191,17 @@ body{background:#0e0e10;color:#fff;font-family:var(--ios);display:flex;align-ite
 #week small{letter-spacing:3px;font-size:12px;color:rgba(255,255,255,.75)}
 #week b{display:block;font-size:40px;font-weight:800;line-height:1.05;margin-top:6px}
 #week p{color:rgba(255,255,255,.8);margin-top:8px;font-size:15px}
+#wkP .wk-s{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#wkP .wk-s>span{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 12px;font-size:12.5px;color:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#wkP em{display:block;font-style:normal;font-size:22px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+#wkP .wk-rec{display:inline-block;margin-top:10px;background:var(--or,#ffb703);color:#111;font-weight:800;border-radius:99px;padding:6px 12px;font-size:13px;animation:dlin .6s ease}
+#wkP .wk-niv{display:block;margin-top:14px;font-size:14px;font-weight:700;color:#fff}
+#wkP .wk-niv i,#obj .rep i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.18);margin:6px 0 4px;overflow:hidden}
+#wkP .wk-niv u,#obj .rep u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffe14d,#ffb703);text-decoration:none}
+#wkP .wk-niv small{display:block;font-size:12px;font-weight:500;color:rgba(255,255,255,.75);letter-spacing:0}
+#wkP .wk-tap{display:block;margin-top:14px;font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.45)}
+#obj .rep{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;font-weight:700}
+#obj .rep small{display:block;font-size:11.5px!important;font-weight:500!important;color:rgba(255,255,255,.72)!important;text-transform:none!important;letter-spacing:0!important;margin:0!important}
 
 body.mob{display:block;overflow:hidden;background:#000}
 body.mob .stage{position:fixed;top:0;left:0;transform-origin:0 0}
@@ -1152,7 +1163,7 @@ function semaineSuivante(S){
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
-  ts.att=attendu(S);ts.aRef=refA(S);ts.gap=S.t-S.derniereSortie;const p=calculPic(S,t,ts,ts.opts);S.aHist=(S.aHist||[]).concat([p.a]).slice(-4);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
+  ts.att=attendu(S);ts.aRef=(S.aHist||[]).length>=2?refA(S):0;ts.gap=S.t-S.derniereSortie;const p=calculPic(S,t,ts,ts.opts);S.aHist=(S.aHist||[]).concat([p.a]).slice(-4);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
   S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
   if(rival)msg(S,'DA',rival.nom+' est sorti le même vendredi, comme il l\'avait teasé. Ça va piquer la première semaine.');
  });
@@ -1845,14 +1856,15 @@ function renderBilan(){if(!BILAN){/* après un rechargement, le bilan détaillé
   <div class="btn" data-go="home">Continuer</div></div>`)}
 function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===S.t-1);
  if(!sor){BILAN=null;return}const t=T(sor.id),k=sor.hist[0]/Math.max(1,sor.att||M.attendu(Object.assign({},S,{t:S.t-1})));
- const verdict=sor.viral?'VIRAL':k>1.75?'HIT':k<.72?'FLOP':'CORRECT',R=[];
+ const prem=Object.values(S.titres).filter(x=>x.etat==='sorti').length<=1&&!sor.projet;let verdict=sor.viral?'VIRAL':k>1.75?'HIT':k<.72?'FLOP':'CORRECT';const R=[];
+ if(prem&&verdict==='FLOP'){verdict='CORRECT';R.push('+Premier son : le quartier a écouté. Pour un début, c\'est normal de partir de presque rien.')}
  if(sor.a>.7)R.push('+Le son est fort : ton DA y croyait.');else if(sor.a<.35)R.push('-Le son n\'était pas encore au niveau.');
  if(sor.aRef){if(sor.a<sor.aRef-.08)R.push('-Moins fort que vos derniers sons : les fans attendaient mieux.');else if(sor.a>sor.aRef+.1)R.push('+Meilleur que vos derniers sons.')}
  if(sor.gap!=null&&sor.gap<=2)R.push('-Sorti '+(sor.gap<=1?'une semaine':'deux semaines')+' après le précédent : le public n\'a pas eu le temps d\'en redemander.');
  {const o=sor.opts||{};if(!o.teaser&&!o.tiktok&&!(o.promo>0)&&(!o.clip||o.clip==='Pas de clip'||o.clip==='Au téléphone'))R.push('-Aucune promo (ni teaser, ni TikTok, ni pub) : peu de gens étaient au courant.')}
  if(sor.opts.featx)R.push('+Feat avec '+sor.opts.featx+'.');if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+(sor.opts.lieu&&sor.opts.lieu!=='Au quartier'?', tourné à '+sor.opts.lieu:'')+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
- if(sor.surprise)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
+ if(sor.surprise&&!prem)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
  S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
  S.dernierVerdict={t:S.t,v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))};S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
@@ -2213,7 +2225,7 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
 let OBJ=null;
-function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}${(()=>{const D=M.defisEtat(S);return D.length&&S.chap1==='fini'?'<div class="obj-d"><small>Défis de la semaine</small>'+D.map(d=>`<span class="${d.fait?'ok':''}">${d.fait?'✓':'○'} ${esc(d.t)}</span>`).join('')+'</div>':''})()}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj();if(document.body.classList.contains('hubmode')&&!majObjectif._h){majObjectif._h=1;try{majHub()}finally{majObjectif._h=0}}}
+function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}${(()=>{if(S.chap1!=='fini'||typeof niveau!=='function')return '';const v=niveau();return `<div class="rep"><span>⭐ ${esc(v.nom)}</span><i><u style="width:${Math.round(v.pct*100)}%"></u></i>${v.prochain?`<small>Étape suivante : ${esc(v.prochain)}${v.aide?' ('+esc(v.aide)+')':''}</small>`:''}</div>`})()}${(()=>{const D=M.defisEtat(S);return D.length&&S.chap1==='fini'?'<div class="obj-d"><small>Défis de la semaine</small>'+D.map(d=>`<span class="${d.fait?'ok':''}">${d.fait?'✓':'○'} ${esc(d.t)}</span>`).join('')+'</div>':''})()}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj();if(document.body.classList.contains('hubmode')&&!majObjectif._h){majObjectif._h=1;try{majHub()}finally{majObjectif._h=0}}}
 /* Au quartier, la mission défile avec les cartes (sous le titre) ; sur la carte de Paris, elle flotte sous le HUD */
 function placerObj(){const h=document.getElementById('hud'),o=document.getElementById('obj');if(!h||!o)return;const b=h.getBoundingClientRect().bottom,hub=document.body.classList.contains('hubmode'),hi=document.querySelector('.hub-in'),ht=document.querySelector('.hub-t');
  if(hub&&hi&&ht&&o.parentNode!==hi)ht.after(o);else if(!hub&&o.parentNode===hi)document.getElementById('hub').after(o);
@@ -2741,13 +2753,22 @@ window.nuitConcert=nuitConcert;
  B0.onclick=()=>{if(FIN)return;const avant=S.t;FIN=true;
   const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
   const sor=BILAN&&Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===avant);
-  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();fermerScene();{const n=S.notifs.length-(S.nfVus||0);if(n>0){toast(`<span>📱 ${n} notification${n>1?'s':''} sur ton téléphone</span>`,2600);navigator.vibrate&&navigator.vibrate(60)}}majHud()};
+  const suite=()=>{FIN=false;majMonde();{const O=OBJC(),f=O.filter(o=>o[1]).map(o=>o[0]),av=S.objFaits||[];if(S.objFaits){const nv=f.filter(x=>!av.includes(x));if(nv.length){toast(`<span>🏆 Objectif atteint : ${esc(nv[0])} (${f.length}/${O.length})</span>`,3200);S.journal.push({t:S.t,texte:'Objectif atteint : '+nv[0]+'.',reel:false})}}S.objFaits=f;sauver()}if(S.chap1==='sortie')return finChapitre1();if(legende())return finLegende();fermerScene();{const nv=niveau();if(S.nivVu==null)S.nivVu=S.chap1==='fini'?nv.i:0;if(S.chap1==='fini'&&nv.i>S.nivVu){S.nivVu=nv.i;S.journal.push({t:S.t,texte:'Le groupe passe un cap : '+nv.nom+'.',reel:false});sauver();navigator.vibrate&&navigator.vibrate([80,60,140]);return carteChap('Le groupe monte · '+(nv.i+1)+'/'+NIV.length,nv.nom,nv.txt+(nv.prochain?' Prochaine étape : '+nv.prochain+'.':''),()=>{majMonde();majHud()},4200)}}{const n=S.notifs.length-(S.nfVus||0);if(n>0){toast(`<span>📱 ${n} notification${n>1?'s':''} sur ton téléphone</span>`,2600);navigator.vibrate&&navigator.vibrate(60)}}majHud()};
   const cc=S.concerts.filter(c=>c.t===avant&&c.etat==='fait'&&!c.vu),apres=()=>cc.length?nuitConcert(cc[0],suite):suite();
   if(sor&&BILAN){S.notifs=S.notifs.filter(n=>n.go!=='bilan');return nuitSortie(BILAN,sor,apres)}
   if(cc.length)return nuitConcert(cc[0],suite);
-  const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
-  put('wkP',nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
-  w.classList.add('on');setTimeout(()=>{w.classList.remove('on');suite()},1900)}})();
+  const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));recapSemaine(r);
+  w.classList.add('on');let fini=false;const go=()=>{if(fini)return;fini=true;w.onclick=null;w.classList.remove('on');suite()};w.onclick=go;setTimeout(go,3300)}})();
+/* Récap de la semaine : chiffres qui défilent, record, et où en est le groupe */
+function recapSemaine(r){const rec=S.t>3&&r.streams>(S.recSem||0)&&r.streams>500;if(r.streams>(S.recSem||0))S.recSem=r.streams;const nv=niveau();
+ const C=[[r.streams,'écoutes',''],[r.fans,'fans',r.fans>=0?'+':''],[Math.round(r.revenus||0),'€ gagnés','+']];
+ put('wkP',`<span class="wk-s">${C.map(c=>`<span><em data-n="${+c[0]||0}" data-p="${c[2]}">0</em>${c[1]}</span>`).join('')}</span>${rec?'<span class="wk-rec">🔥 Record : votre meilleure semaine d\'écoutes</span>':''}<span class="wk-niv"><span>⭐ ${esc(nv.nom)}</span><i><u style="width:${Math.round(nv.pct*100)}%"></u></i>${nv.prochain?`<small>Prochaine étape : ${esc(nv.prochain)}${nv.aide?' · '+esc(nv.aide):''}</small>`:''}</span><small class="wk-tap">Touche pour continuer</small>`);
+ const E=[...document.querySelectorAll('#wkP em[data-n]')],t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1100),e=1-Math.pow(1-k,3);E.forEach(x=>{const n=+x.dataset.n;x.textContent=x.dataset.p+nf(Math.round(n*e))});if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* Les paliers de la carrière : on monte avec les objectifs de carrière (Journal) */
+const NIV=[[0,'Inconnus','Personne ne vous connaît encore. Tout commence dans la chambre de D2.'],[1,'Connus au quartier','Bois-l\'Abbé commence à faire tourner vos sons.'],[3,'Connus dans le 94','Champigny et tout le Val-de-Marne parlent de L2B.'],[6,'Connus en Île-de-France','Paris et la banlieue suivent vos sorties.'],[9,'Connus dans toute la France','Vos sons tournent partout dans le pays.'],[12,'Dans la cour des grands','Les plus grandes salles vous ouvrent leurs portes.'],[15,'Presque au sommet','Il ne reste que les plus hautes marches.'],[18,'Number one partout','Vous l\'avez fait. Des légendes.']];
+function niveau(){const O=OBJC(),n=O.filter(o=>o[1]).length;let i=0;NIV.forEach((v,k)=>{if(n>=v[0])i=k});const a=NIV[i][0],b=NIV[i+1]?NIV[i+1][0]:a,pro=O.find(o=>!o[1]),m=pro&&pro[0].match(/^([\d ]+) fans$/);
+ return {i,nom:NIV[i][1],txt:NIV[i][2],n,tot:O.length,pct:b>a?Math.min(1,(n-a+(m?Math.min(.95,S.fans/+m[1].replace(/ /g,'')):0))/(b-a)):1,prochain:pro?pro[0]:'',aide:m?kfmt(S.fans)+' / '+kfmt(+m[1].replace(/ /g,'')):''}}
+window.niveau=niveau;
 
 /* ---------- Fin : number one partout, puis la retraite ---------- */
 /* Number one partout : un long chemin (voir les objectifs de carrière dans le Journal) */

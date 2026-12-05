@@ -483,7 +483,7 @@ function semaineSuivante(S){
  /* 1. Sorties de vendredi */
  S.sorties.filter(x=>x.t===S.t).forEach(x=>{const t=D.titres.find(y=>y.id===x.id),ts=S.titres[x.id];
   const rv=rivalDu(S,S.t),rival=rv&&{nom:rv.nom};ts.opts.clash=rv?rv.poids:0;if(S.projet&&S.t<S.projet.t)S.projet.singles++;
-  ts.att=attendu(S);ts.aRef=refA(S);ts.gap=S.t-S.derniereSortie;const p=calculPic(S,t,ts,ts.opts);S.aHist=(S.aHist||[]).concat([p.a]).slice(-4);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
+  ts.att=attendu(S);ts.aRef=(S.aHist||[]).length>=2?refA(S):0;ts.gap=S.t-S.derniereSortie;const p=calculPic(S,t,ts,ts.opts);S.aHist=(S.aHist||[]).concat([p.a]).slice(-4);Object.assign(ts,{etat:'sorti',sortie:S.t,peak:p.peak,fan:p.fan,disc:p.disc,a:p.a,viral:p.viral,v:p.v,r:p.r,hist:[],total:0,yt:0,rival:rival&&rival.nom,certif:0,surprise:p.surprise});
   S.derniereSortie=S.t;notif(S,'streams',t.titre,'est en ligne. Les premiers chiffres arrivent.');
   if(rival)msg(S,'DA',rival.nom+' est sorti le même vendredi, comme il l\'avait teasé. Ça va piquer la première semaine.');
  });
