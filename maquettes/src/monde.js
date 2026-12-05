@@ -249,6 +249,9 @@ function utileHub(l){if(enAttente(l.id).length)return true;
  if(l.type==='salle'){const s=l.salle;return S.concerts.some(c=>c.salle===s.nom&&c.etat!=='fait')||M.demande(S,s,15)>=s.jauge*.5}
  return true}
 function lieuReco(){const f=OBJ&&OBJ[2];if(!f)return '';const t=String(f);return /ouvrirStudio|'studio:/.test(t)?'studio':/'quartier'/.test(t)?'quartier':''}
+/* tuile « Enregistrer » : on montre qu'il y a plusieurs studios au choix */
+function stuSous(){const L=M.studiosDispos(S),n=L.length,pr=Object.values(S.titres).some(t=>t.etat==='pret'),noms=L.map(s=>s.palier===0?'chambre de D2':s.nom.replace(/^Studios? /,'')).slice(0,3);
+ return (pr?'Enregistrer ou peaufiner':'Enregistrer un son')+' · '+(n>1?n+' studios au choix':noms[0])}
 function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l=>l.type==='studio'),pref=stus.find(l=>l.nom===ST.studio)||stus[0];
  /* un seul « Studio » : le choix du studio se fait dans l'écran studio */
  const L=L0.filter(l=>l.type!=='studio'&&utileHub(l));if(pref)L.splice(1,0,Object.assign({},pref,{hubStudio:1}));
@@ -256,7 +259,7 @@ function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l
  {const h=document.getElementById('hub'),v=photoDe('quartier',(S.t||0)*7+4242);if(h.dataset.ph!==v[0]){h.dataset.ph=v[0];h.style.backgroundImage=`url(${v[0]})`}}
  const reco=lieuReco();
  put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;const off=l.hubStudio&&S.semaine.creneaux<1,rec=!off&&!n&&(l.hubStudio?reco==='studio':l.type===reco);
-  return `<div class="tile${off?' off':''}${rec?' rec':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><span class="ic">${ICL[l.type]||'📍'}</span><b>${esc(l.hubStudio?'Studio':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':'Enregistrer un son · '+l.nom):l.type==='quartier'?'Le groupe, les potes, les freestyles':l.type==='ecole'?(enAttente(l.id).length?'Quelque chose t\'attend là-bas':'Les parents sont fâchés : devoirs ensemble'):l.sous)}</small></div>${rec?'<span class="tag">Mission</span>':''}${n?`<div class="n">${n}</div>`:'<span class="go">›</span>'}</div>`}).join(''))}
+  return `<div class="tile${off?' off':''}${rec?' rec':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><span class="ic">${ICL[l.type]||'📍'}</span><b>${esc(l.hubStudio?'Enregistrer':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':stuSous()):l.type==='quartier'?'Le groupe, les potes, les freestyles':l.type==='ecole'?(enAttente(l.id).length?'Quelque chose t\'attend là-bas':'Les parents sont fâchés : devoirs ensemble'):l.sous)}</small></div>${rec?'<span class="tag">Mission</span>':''}${n?`<div class="n">${n}</div>`:'<span class="go">›</span>'}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
 window.majMonde=majMonde;window.apresStudio=()=>{};

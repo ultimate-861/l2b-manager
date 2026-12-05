@@ -97,7 +97,8 @@ function chambreOk(S){return (S.palierStudio<2&&!S.contrat&&(S.fans||0)<20000)||
 /* Qualité d'un studio : son palier, affiné par son prix dans le palier (le moins cher du palier un cran en dessous, le plus cher un cran au-dessus). Estimation du jeu. */
 function qualStudio(st){if(!st)return 0;if(st.palier===0)return -8;const p=tousStudios().filter(x=>x.palier===st.palier&&x.prix_h).map(x=>x.prix_h),lo=Math.min(...p),hi=Math.max(...p);
  const aj=!st.prix_h||lo===hi?0:st.prix_h===lo?-1:st.prix_h===hi?1:0;return (st.palier-1)*2+aj*1.5}
-function studiosDispos(S){const L=tousStudios().filter(s=>s.palier<=S.palierStudio);return chambreOk(S)?[CHAMBRE].concat(L):L}
+/* la chambre de D2 reste toujours possible (gratuite, pour peaufiner sans payer) ; au début elle est proposée en premier, ensuite en dernier */
+function studiosDispos(S){const L=tousStudios().filter(s=>s.palier<=S.palierStudio);return chambreOk(S)?[CHAMBRE].concat(L):L.concat([CHAMBRE])}
 /* Paliers de studio : conditions du tableau des studios */
 function majPalier(S){const T=Object.values(S.titres),av=S.palierStudio;
  if(T.some(t=>(t.yt||0)>=1e5))S.palierStudio=Math.max(S.palierStudio,2);
@@ -122,27 +123,40 @@ function beatmakersDispos(S){const y=annee(S);return DATA().beatmakers.filter(b=
 function realsDispos(S){const y=annee(S);return DATA().reals.filter(r=>r.des<=y+.5)}
 function avisDA(q){return q<35?'Franchement ça tient pas encore, faut retravailler.':q<50?'Il manque un truc. On le retravaille une fois ?':q<65?'C\'est propre. Ça peut tourner.':q<78?'Là ça peut être un tube.':'C\'est une frappe. On tient un truc énorme.'}
 
+/* ---------- Finitions : chaque studio peaufine plus ou moins bien ----------
+   Un studio a un PLAFOND (au-dessus, il n'apporte presque plus rien) et une EFFICACITÉ (ce qu'il gagne par journée).
+   La chambre de D2 peaufine un peu, sans jamais abîmer un son enregistré dans un bon studio. */
+function finitionStudio(st){const q=qualStudio(st);
+ return {eff:clamp(.22+q*.035,.14,.52),plaf:Math.round(clamp(64+q*3.6,58,94)),
+  label:q<-1?'finitions légères':q<1?'finitions correctes':q<3?'bonnes finitions':q<5?'très bonnes finitions':'finitions de pro'}}
+function cibleSeance(S,st,b,qui,perf){qui=qui&&qui.length?qui:['KLN','iDS','D2'];const ms=membresQui(S,qui),niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
+ return 26+niv*.6+b.bonus*1.6+qualStudio(st)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)}
+function gainFinition(st,q,cible,perf){const F=finitionStudio(st),pf=perf==null?.7:clamp(.3+perf,.3,1.3),haut=Math.min(F.plaf,Math.max(cible,q)+12);
+ return Math.max(0,haut-q)*F.eff*pf+(perf!=null&&perf>=.6?.6:0)}
+/* Ce que le joueur peut attendre d'une journée de finitions ici (sans le hasard) */
+function estFinition(S,titreId,studio,beat,qui){const ts=S.titres[titreId],st=studiosDispos(S).find(x=>x.nom===studio),b=beatmakersDispos(S).find(x=>x.nom===beat);if(!ts||!st||!b)return null;
+ const F=finitionStudio(st),g=p=>gainFinition(st,ts.q,cibleSeance(S,st,b,qui,p),p);
+ return {label:F.label,plaf:F.plaf,min:Math.round(g(.45)*10)/10,max:Math.round(g(.95)*10)/10,q:ts.q,auPlafond:ts.q>=F.plaf-1}}
+
 /* ---------- ACTIONS ---------- */
 function seance(S,{titreId,studio,beat,qui,seances,perf}){
  const t=DATA().titres.find(x=>x.id===titreId),st=studiosDispos(S).find(x=>x.nom===studio),b=beatmakersDispos(S).find(x=>x.nom===beat);
  if(!t||!st||!b)return {ok:false,msg:'Choix impossible.'};
  seances=clamp(seances||1,1,3);qui=qui&&qui.length?qui:['KLN','iDS','D2'];
  if(S.semaine.creneaux<seances)return {ok:false,msg:'Pas assez de temps cette semaine ('+(enVacances(S)?'':'cours au collège, ')+S.semaine.creneaux+' jour(s) dispo).'};
- const ts=S.titres[t.id]||(S.titres[t.id]={id:t.id,etat:'studio',q:0,seances:0,beat:null,cout:0});
- if(ts.etat==='sorti')return {ok:false,msg:'Déjà sorti.'};
- const heures=Math.max(st.heures_min||2,3),prixSeance=st.prix_h*heures,prixBeat=ts.beat===b.nom?0:b.prix,total=prixSeance*seances+prixBeat;
+ const ts0=S.titres[t.id];
+ if(ts0&&ts0.etat==='sorti')return {ok:false,msg:'Déjà sorti.'};
+ const heures=Math.max(st.heures_min||2,3),prixSeance=st.prix_h*heures,prixBeat=ts0&&ts0.beat===b.nom?0:b.prix,total=prixSeance*seances+prixBeat;
  if(S.groupe<total)return {ok:false,msg:'Pas assez d\'argent sur le compte du groupe ('+r0(S.groupe)+' € pour '+r0(total)+' €).'};
+ const ts=ts0||(S.titres[t.id]={id:t.id,etat:'studio',q:0,seances:0,beat:null,cout:0});
  payer(S,'groupe','Studio · '+st.nom+' · '+seances+' séance(s)',-prixSeance*seances);
  if(prixBeat)payer(S,'groupe','Prod · '+b.nom+' · '+t.titre,-prixBeat);
  ts.beat=b.nom;ts.studio=st.nom;ts.cout+=total;
- const ms=membresQui(S,qui);
+ const ms=membresQui(S,qui);if(!ts.seances)ts.studioEnr=st.nom;
  for(let i=0;i<seances;i++){
-  const niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
-  const cible=26+niv*.6+b.bonus*1.6+qualStudio(st)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)+gauss(S)*(perf!=null?5:7);
-  /* 1re séance : le son prend le niveau de la séance. Ensuite on peaufine : ça ne peut qu'améliorer (peu si le studio ou la prod limitent) */
-  ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:cible>ts.q?ts.q+(cible-ts.q)*.38:ts.q+Math.max(0,(perf!=null?perf:.5)-.3)*3,0,100);
-  /* séance de finition ratée : le son se dégrade un peu (plus c'est raté, plus ça abîme) */
-  if(ts.seances&&perf!=null&&perf<.35)ts.q=clamp(ts.q-(.35-perf)*22,0,100);ts.seances++;
+  const cible=cibleSeance(S,st,b,qui,perf)+gauss(S)*(perf!=null?5:7);
+  /* 1re séance : le son prend le niveau de la séance. Ensuite on peaufine (voir gainFinition) : ça ne fait jamais baisser le son */
+  ts.q=clamp(!ts.seances?ts.q+(cible-ts.q)*.92:ts.q+gainFinition(st,ts.q,cible,perf),0,100);ts.seances++;
   ms.forEach(m=>{m.energie=clamp(m.energie-13,0,100);m.niveau=clamp(m.niveau+.7,0,100)});
  }
  S.semaine.creneaux-=seances;S.semaine.studio=(S.semaine.studio||0)+seances;ts.etat='pret';
@@ -195,25 +209,126 @@ function sortir(S,opts){
  return {ok:true,msg:'Sortie programmée '+venTxt(S,S.t)+' à minuit.'};
 }
 
-/* Ce qu'on peut poster : chaque idée a son effet et ses conditions */
+/* Ce qu'on peut poster : ~70 idées, proposées selon le moment (sortie, concert, saison, école, succès…).
+   Chaque semaine, chaque appli propose 4 idées qui collent à ce qui se passe, sans reprendre celles des dernières semaines. */
 const _prog=S=>Object.values(S.titres).find(t=>t.etat==='programme'),_pret=S=>Object.values(S.titres).some(t=>t.etat==='pret'),
- _annonce=S=>!!_prog(S)||!!(S.projet&&S.projet.t-S.t<=4),_recent=S=>S.t-S.derniereSortie<=3,_moral=S=>S.membres.forEach(m=>m.moral=clamp(m.moral+3,0,100));
+ _annonce=S=>!!_prog(S)||!!(S.projet&&S.projet.t-S.t<=4),_recent=S=>S.t-S.derniereSortie<=3,_moral=S=>S.membres.forEach(m=>m.moral=clamp(m.moral+3,0,100)),
+ _sorti=S=>Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie)[0],
+ _md=S=>{const d=dateOf(S);return (d.getUTCMonth()+1)*100+d.getUTCDate()},_entre=(a,b)=>S=>{const x=_md(S);return a<=b?x>=a&&x<=b:x>=a||x<=b},
+ _jour=S=>iso(dateOf(S)),_periode=(a,b)=>S=>{const j=_jour(S);return j>=a&&j<=b},
+ _verdict=(...v)=>S=>!!S.dernierVerdict&&S.t-S.dernierVerdict.t<=2&&v.includes(S.dernierVerdict.v),
+ _concertBientot=S=>S.concerts.some(c=>c.etat==='vente'&&c.t-S.t<=4&&c.t>=S.t),_concertFait=S=>S.concerts.some(c=>c.etat==='fait'&&S.t-c.t<=2),
+ _ecole=S=>S.ecoleQuittee==null&&!enVacances(S),_vac=S=>enVacances(S),_studio=S=>(S.semaine.studio||0)>0,
+ _certif=S=>(S.certifs||[]).some(c=>S.t-c.t<=3),_contrat=S=>!!S.contrat&&S.t-S.contrat.debut<=4,_projet=S=>!!S.projet&&S.projet.t-S.t<=6&&S.projet.t>=S.t,
+ _fans=(a,b)=>S=>S.fans>=a&&S.fans<b,_ans=n=>S=>S.t>=n*52,_fatigue=S=>moy(S.membres,m=>m.moral)<55||moy(S.membres,m=>m.energie)<45,
+ _fansPlus=p=>S=>{S.fans=r0(S.fans*(1+p))},_relance=k=>S=>{const ts=_sorti(S);if(ts&&S.t-ts.sortie<=4)ts.disc*=k},_viralise=S=>{const ts=_prog(S);if(ts)ts.opts.tiktok=true},
+ _energie=S=>S.membres.forEach(m=>m.energie=clamp(m.energie+6,0,100));
+/* p : priorité (3 = l'essentiel du moment, toujours proposé quand c'est possible) · une : une seule fois dans la partie */
 const IDEES={
- insta:[{id:'annonce',e:'📣',t:'Annoncer la sortie',d:'La cover et la date en légende. Les fans notent le vendredi.',m:2.2,c:_annonce,non:'Programme d\'abord une sortie (Distrib).'},
-  {id:'merci',e:'🙏',t:'Remercier pour les écoutes',d:'Juste après une sortie. Les fans se sentent proches : +1 % de fans.',m:1.4,c:_recent,non:'Il faut un son sorti il y a moins de 3 semaines.',fx:S=>{S.fans=r0(S.fans*1.01)}},
+ insta:[
+  {id:'annonce',e:'📣',t:'Annoncer la sortie',d:'La cover de « {prog} » et la date en légende. Les fans notent le vendredi.',m:2.2,c:_annonce,p:3,non:'Programme d\'abord une sortie (Distrib).'},
+  {id:'merci',e:'🙏',t:'Remercier pour les écoutes',d:'« {sorti} » tourne : un merci sincère, les fans se sentent proches. +1 % de fans.',m:1.4,c:_recent,p:2,fx:_fansPlus(.01)},
+  {id:'cover',e:'🖼',t:'Dévoiler la cover',d:'Juste la pochette de « {prog} », sans la date. Les gens devinent.',m:1.6,c:S=>!!_prog(S),p:2},
+  {id:'tracklist',e:'📝',t:'Poster la tracklist du projet',d:'Les titres du projet, un par un. Les fans font des théories.',m:2,c:_projet,p:3},
+  {id:'billets',e:'🎟',t:'Rappel billetterie',d:'« Plus beaucoup de places pour {salle} ». Ça pousse ceux qui hésitent.',m:1.7,c:_concertBientot,p:3},
+  {id:'foule',e:'🙌',t:'Photo de la foule au concert',d:'La salle vue de la scène. Ceux qui étaient là partagent.',m:1.6,c:_concertFait,p:2,fx:_fansPlus(.006)},
+  {id:'certif',e:'💿',t:'Le disque encadré',d:'Photo des trois avec la certif. Les fans fêtent ça avec vous.',m:1.8,c:_certif,p:3,fx:_fansPlus(.008)},
+  {id:'signature',e:'✍️',t:'Photo de la signature',d:'Les trois autour du contrat. Tout le monde comprend que ça devient sérieux.',m:1.9,c:_contrat,p:3,une:1},
+  {id:'hitmerci',e:'🔥',t:'Capture des chiffres',d:'Les écoutes de « {sorti} » en capture : « Merci, c\'est le movie 🐐 ».',m:1.5,c:_verdict('HIT','VIRAL'),p:2},
+  {id:'lachepas',e:'⏳',t:'« On lâche rien »',d:'Le son a moins pris que prévu. Un message calme pour la suite : moral du groupe +.',m:.9,c:_verdict('FLOP'),p:2,fx:_moral},
+  {id:'cabine',e:'🎙',t:'Photo en cabine',d:'Les fans voient que ça bosse. Petit buzz.',m:1,c:_studio,p:1},
   {id:'quartier',e:'📸',t:'Photo du groupe au Bois-l\'Abbé',d:'Les trois au quartier. Ça fait plaisir au groupe : moral +.',m:.9,fx:_moral},
-  {id:'cabine',e:'🎙',t:'Photo en cabine',d:'Les fans voient que ça bosse. Petit buzz.',m:1}],
- tiktok:[{id:'extrait',e:'🎧',t:'Extrait de 15 s du prochain son',d:'Fait monter l\'attente. Si une sortie est programmée : plus de chances qu\'elle devienne virale.',m:2,c:S=>!!_prog(S)||_pret(S),non:'Il faut un son prêt ou programmé.',fx:S=>{const ts=_prog(S);if(ts)ts.opts.tiktok=true}},
-  {id:'defi',e:'🔥',t:'Lancer un défi sur le dernier son',d:'Les gens reprennent le refrain : relance le son sorti récemment.',m:1.6,c:_recent,non:'Il faut un son sorti il y a moins de 3 semaines.',fx:S=>{const ts=Object.values(S.titres).filter(t=>t.etat==='sorti').sort((a,b)=>b.sortie-a.sortie)[0];if(ts)ts.disc*=1.12}},
-  {id:'coulisses',e:'😂',t:'Coulisses au studio',d:'Une vidéo marrante entre vous trois. Petit buzz.',m:1}],
- snap:[{id:'rebours',e:'⏳',t:'Story : compte à rebours',d:'« Vendredi minuit » en story. Le quartier attend le son.',m:1.8,c:_annonce,non:'Programme d\'abord une sortie (Distrib).'},
-  {id:'couplet',e:'🎙',t:'Story : un bout de couplet',d:'10 secondes en cabine. Ça intrigue.',m:1},
-  {id:'soiree',e:'🌙',t:'Story : soirée au quartier',d:'Montrer d\'où vous venez. Moral du groupe +.',m:.8,fx:_moral}]};
+  {id:'trio',e:'👥',t:'Photo des trois, noir et blanc',d:'Sobre, propre. Le genre de photo qui reste en haut du profil.',m:1},
+  {id:'carrousel',e:'🗂',t:'Carrousel de la semaine',d:'Studio, quartier, fou rire : dix photos de la semaine.',m:1.1},
+  {id:'carnet',e:'📓',t:'Une page du carnet de textes',d:'Une page raturée, un bout de couplet lisible. Les fans essaient de deviner.',m:1},
+  {id:'fanart',e:'🎨',t:'Reposter un dessin de fan',d:'Un fan vous a dessinés tous les trois. Vous le mettez en avant.',m:1,fx:_fansPlus(.003)},
+  {id:'toits',e:'🌇',t:'Photo au coucher du soleil',d:'Les trois en haut du bloc, la ville derrière.',m:1},
+  {id:'petits',e:'🧒',t:'Avec les petits du quartier',d:'Les petits qui connaissent vos sons par cœur. Moral +.',m:.9,fx:_moral},
+  {id:'outfit',e:'🧥',t:'Les tenues du clip',d:'Les fits avant le tournage. Les gens demandent les marques.',m:1,c:S=>!!_prog(S)||_recent(S)},
+  {id:'ecran',e:'💻',t:'Capture de la session',d:'L\'écran du logiciel avec les pistes de « {pret} ». Ça intrigue.',m:1.1,c:_pret},
+  {id:'ete',e:'☀️',t:'Photo d\'été au city',d:'Les trois au city stade, soleil. Ambiance vacances.',m:.9,c:_entre(701,831),fx:_moral},
+  {id:'hiver',e:'🧣',t:'Photo d\'hiver sous les blocs',d:'Doudounes, buée, lumière des fenêtres. Ambiance du 94.',m:.9,c:_entre(1201,228)},
+  {id:'noel',e:'🎄',t:'Joyeuses fêtes',d:'Les trois souhaitent de bonnes fêtes aux fans. Simple, ça fait plaisir.',m:.9,c:_entre(1218,1226)},
+  {id:'bilan',e:'📅',t:'Bilan de l\'année',d:'Les moments forts de l\'année en photos. Les fans revivent tout.',m:1.3,c:_entre(1227,107)},
+  {id:'rentree',e:'🎒',t:'Rentrée : on continue',d:'« Les cours reprennent, la musique aussi. » Les fans de votre âge se reconnaissent.',m:.9,c:S=>S.ecoleQuittee==null&&_entre(901,920)(S)},
+  {id:'tbt',e:'🕰',t:'Throwback : la chambre de D2',d:'La photo du tout début, micro USB. Les anciens fans s\'en souviennent.',m:1.3,c:_ans(2)},
+  {id:'1k',e:'🎉',t:'Merci pour les 1 000',d:'Premier cap. Un merci écrit à la main en photo.',m:1.2,c:_fans(1000,3000),une:1,fx:_fansPlus(.01)},
+  {id:'100k',e:'🏆',t:'100 000 : merci',d:'Une photo du quartier avec « 100K ». Les gens du début sont fiers.',m:1.5,c:_fans(100000,200000),une:1,fx:_fansPlus(.006)}],
+ tiktok:[
+  {id:'extrait',e:'🎧',t:'Extrait de 15 s du prochain son',d:'Fait monter l\'attente. Si une sortie est programmée : plus de chances qu\'elle devienne virale.',m:2,c:S=>!!_prog(S)||_pret(S),p:3,non:'Il faut un son prêt ou programmé.',fx:_viralise},
+  {id:'defi',e:'🔥',t:'Lancer un défi sur le dernier son',d:'Les gens reprennent le refrain de « {sorti} » : relance le son.',m:1.6,c:_recent,p:2,fx:_relance(1.12)},
+  {id:'paroles',e:'🔤',t:'Paroles à l\'écran',d:'Le refrain de « {sorti} » en gros. Les gens l\'apprennent en le lisant.',m:1.4,c:_recent,fx:_relance(1.06)},
+  {id:'duo',e:'🤝',t:'Répondre aux vidéos des fans',d:'Vous réagissez en duo aux gens qui reprennent « {sorti} ». Ils partagent.',m:1.5,c:_verdict('HIT','VIRAL','CORRECT'),p:2,fx:_relance(1.08)},
+  {id:'snippet',e:'🎹',t:'Snippet sans titre',d:'10 secondes d\'un son pas fini. « Vous voulez la suite ? »',m:1.4,c:_studio},
+  {id:'compteur',e:'⏳',t:'J-3 avant la sortie',d:'Trois jours, trois extraits. Le dernier tombe la veille.',m:1.8,c:S=>!!_prog(S),p:2,fx:_viralise},
+  {id:'scene',e:'🎤',t:'Vidéo du concert',d:'Le refrain repris par la salle. Ceux qui n\'étaient pas là regrettent.',m:1.7,c:_concertFait,p:2},
+  {id:'repet',e:'🔊',t:'Répète avant le concert',d:'Vous trois en répète pour {salle}. Ça donne envie de venir.',m:1.4,c:_concertBientot,p:2},
+  {id:'coulisses',e:'😂',t:'Coulisses au studio',d:'Une vidéo marrante entre vous trois. Petit buzz.',m:1},
+  {id:'transition',e:'🔁',t:'Transition tenue quartier → clip',d:'Une transition propre sur le beat. Les gens la refont.',m:1.3},
+  {id:'freestyle',e:'🎙',t:'Freestyle 30 s en bas du bloc',d:'Un couplet à l\'arrache. Montre le niveau.',m:1.2},
+  {id:'reaction',e:'👀',t:'Réagir aux commentaires',d:'Vous lisez les commentaires les plus drôles. Proche des fans.',m:1.1},
+  {id:'quide',e:'🤔',t:'« Qui de nous trois… »',d:'Qui est toujours en retard ? Qui mange le plus ? Vous vous pointez du doigt.',m:1.2},
+  {id:'pov',e:'🎬',t:'POV : un jour avec L2B',d:'Du réveil au studio en 30 secondes.',m:1.1},
+  {id:'phrase',e:'✍️',t:'Défi : finis la phrase',d:'Vous lancez une phrase de couplet, les gens la finissent en commentaire.',m:1.2},
+  {id:'micro',e:'🎤',t:'Test micro raté',d:'Les prises ratées les plus drôles. Ça humanise.',m:1},
+  {id:'compo',e:'🎼',t:'Comment on fait un son',d:'De la prod vide au refrain en 60 s. Les beatmakers partagent.',m:1.2,c:_studio},
+  {id:'danse',e:'🕺',t:'Petite chorée sur le refrain',d:'Simple à refaire. Si ça prend, tout le monde la fait.',m:1.3,c:S=>_recent(S)||!!_prog(S)},
+  {id:'devoirs',e:'📚',t:'Devoirs puis studio',d:'Les cahiers sur la table, le micro à côté. Les gens de votre âge adorent.',m:1.1,c:_ecole},
+  {id:'vacances',e:'🏖',t:'Une journée de vacances',d:'Vacances scolaires : vous trois dehors toute la journée. Moral +.',m:1,c:_vac,fx:_moral},
+  {id:'match',e:'⚽',t:'Devant le match des Bleus',d:'Vous trois devant le match, réactions en direct.',m:1.3,c:S=>_periode('2018-06-14','2018-07-15')(S)||_periode('2021-06-11','2021-07-11')(S)||_periode('2022-11-20','2022-12-18')(S)||_periode('2024-06-14','2024-07-14')(S)},
+  {id:'jo',e:'🏅',t:'Les JO à la maison',d:'Paris accueille les Jeux : vous suivez les épreuves entre deux sessions.',m:1.1,c:_periode('2024-07-26','2024-08-11')},
+  {id:'fdlm',e:'🎶',t:'Fête de la musique',d:'Une enceinte en bas du bloc, vos sons à fond. Le quartier passe.',m:1.4,c:_entre(615,622)},
+  {id:'calme',e:'🫶',t:'Moment calme entre vous',d:'Pas de musique : juste vous trois qui rigolez. Le groupe souffle. Énergie +.',m:.8,c:_fatigue,p:1,fx:_energie},
+  {id:'tbt2',e:'📼',t:'Avant / maintenant',d:'La première vidéo de L2B à côté d\'aujourd\'hui. Les gens voient le chemin.',m:1.5,c:_ans(3)},
+  {id:'projetTT',e:'💽',t:'Teaser du projet',d:'Un montage de tous les sons du projet. Les fans comptent les jours.',m:2,c:_projet,p:3}],
+ snap:[
+  {id:'rebours',e:'⏳',t:'Story : compte à rebours',d:'« Vendredi minuit » en story. Le quartier attend « {prog} ».',m:1.8,c:_annonce,p:3,non:'Programme d\'abord une sortie (Distrib).'},
+  {id:'couplet',e:'🎙',t:'Story : un bout de couplet',d:'10 secondes en cabine. Ça intrigue.',m:1,c:_studio,p:1},
+  {id:'soiree',e:'🌙',t:'Story : soirée au quartier',d:'Montrer d\'où vous venez. Moral du groupe +.',m:.8,fx:_moral},
+  {id:'minuit',e:'🕛',t:'Story : « c\'est sorti »',d:'Minuit pile, « {sorti} » est en ligne. Le lien en story.',m:1.5,c:S=>S.t-S.derniereSortie<=1,p:3},
+  {id:'partage',e:'🔁',t:'Story : repartager les fans',d:'Vous repostez les stories des gens qui écoutent « {sorti} ». Ils se sentent vus.',m:1.2,c:_recent,p:1,fx:_fansPlus(.004)},
+  {id:'voiture',e:'🚗',t:'Story : le son dans la voiture',d:'« {pret} » en écoute dans la voiture d\'un grand. Personne ne sait ce que c\'est.',m:1.2,c:_pret},
+  {id:'loge',e:'🚪',t:'Story : dans la loge',d:'Avant de monter sur scène à {salle}. Les gens voient l\'envers du décor.',m:1.3,c:_concertBientot,p:2},
+  {id:'apres',e:'🌃',t:'Story : après le concert',d:'Le retour en voiture, fatigués mais contents.',m:1.1,c:_concertFait,fx:_moral},
+  {id:'sondage',e:'📊',t:'Story : sondage',d:'« Prochain son : mélodie ou kickage ? » Les fans votent.',m:1},
+  {id:'question',e:'❓',t:'Story : questions des fans',d:'Vous répondez aux questions. Les gens apprennent à vous connaître.',m:1},
+  {id:'repas',e:'🍽',t:'Story : le repas après le studio',d:'Tous les trois à table après la séance.',m:.8,fx:_moral},
+  {id:'vue',e:'🏙',t:'Story : la vue depuis le bloc',d:'Le Bois-l\'Abbé de nuit, un son de L2B en fond.',m:.9},
+  {id:'console',e:'🎮',t:'Story : partie de console',d:'Un tournoi entre vous trois. Le perdant paie les boissons.',m:.8,fx:_moral},
+  {id:'coiffeur',e:'💈',t:'Story : chez le coiffeur',d:'Coupe fraîche avant les photos. Petit teasing.',m:.9},
+  {id:'textes',e:'🖊',t:'Story : écriture en cours',d:'Le téléphone ouvert sur les notes, une phrase floutée.',m:1},
+  {id:'beat',e:'🥁',t:'Story : le beat du jour',d:'La prod qui tourne au studio, sans voix. « On pose dessus ? »',m:1,c:_studio},
+  {id:'bus',e:'🚌',t:'Story : trajet vers le studio',d:'Le bus, les écouteurs, le trajet. Ça montre la vraie vie.',m:.9,c:S=>S.palierStudio>=1&&S.semaine.creneaux>0},
+  {id:'college',e:'🏫',t:'Story : sortie des cours',d:'Les trois à la sortie des cours, sac sur le dos. Les gens du quartier reconnaissent.',m:.9,c:_ecole},
+  {id:'pluie',e:'🌧',t:'Story : jour de pluie au studio',d:'Dehors il pleut, dedans ça travaille.',m:.9,c:_entre(1001,331)},
+  {id:'chaleur',e:'🥵',t:'Story : canicule',d:'Ventilateur, fenêtres ouvertes, vous enregistrez quand même.',m:.9,c:_entre(701,820)},
+  {id:'nouvelan',e:'🎆',t:'Story : bonne année',d:'Minuit, vous trois, les vœux aux fans.',m:1,c:_entre(1231,103)},
+  {id:'certifS',e:'💿',t:'Story : la nouvelle tombe',d:'Le moment où vous apprenez la certif. Vos vraies réactions.',m:1.5,c:_certif,p:2},
+  {id:'signS',e:'🤫',t:'Story : « grosse nouvelle bientôt »',d:'Une photo floue d\'un bureau de label. Les fans s\'emballent.',m:1.4,c:_contrat,p:2,une:1},
+  {id:'repos',e:'😴',t:'Story : journée off',d:'Pas de studio aujourd\'hui, juste récupérer. Énergie +.',m:.7,c:_fatigue,p:1,fx:_energie},
+  {id:'merciS',e:'❤️',t:'Story : merci le quartier',d:'Les grands et les petits du quartier qui soutiennent. Moral +.',m:.9,c:_verdict('HIT','VIRAL'),fx:_moral},
+  {id:'projetS',e:'🗓',t:'Story : la date du projet',d:'La date du projet en grand, rien d\'autre.',m:1.7,c:_projet,p:3}]};
+function hashTxt(x){let h=0;for(const c of String(x))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function remplirIdee(S,x){const pr=_prog(S),so=_sorti(S),pt=Object.values(S.titres).find(t=>t.etat==='pret'),c=S.concerts.filter(c=>c.etat==='vente'&&c.t>=S.t).sort((a,b)=>a.t-b.t)[0]||S.concerts.filter(c=>c.etat==='fait').slice(-1)[0];
+ const nom=ts=>{const d=ts&&DATA().titres.find(y=>y.id===ts.id);return d?d.titre:'le son'};
+ return String(x).replace('{prog}',nom(pr)).replace('{sorti}',nom(so)).replace('{pret}',nom(pt)).replace('{salle}',c?c.salle:'la salle')}
+/* les 4 idées de la semaine pour une appli (stables toute la semaine) */
+function ideesSemaine(S,type){const L=IDEES[type]||[];S.semaine.idees=S.semaine.idees||{};const deja=S.semaine.idees[type];
+ const ok=I=>{try{return !I.c||I.c(S)}catch(e){return false}};
+ if(deja&&deja.every(id=>{const I=L.find(x=>x.id===id);return I&&ok(I)}))return deja.map(id=>L.find(x=>x.id===id));
+ const vus=S.postsVus||{},recent=I=>vus[type+':'+I.id]!=null&&(I.une||S.t-vus[type+':'+I.id]<8),
+  E=L.filter(I=>ok(I)&&(I.p>=3||!recent(I))),h=I=>hashTxt(S.t+type+I.id)%997;
+ const ctx=E.filter(I=>I.c).sort((a,b)=>(b.p||0)-(a.p||0)||h(a)-h(b)),gen=E.filter(I=>!I.c).sort((a,b)=>h(a)-h(b));
+ const out=ctx.slice(0,3);for(const I of gen.concat(ctx.slice(3))){if(out.length>=4)break;if(!out.includes(I))out.push(I)}
+ /* pas assez d'idées fraîches : on reprend celles postées il y a le plus longtemps */
+ if(out.length<3){const v=I=>vus[type+':'+I.id]==null?-1:vus[type+':'+I.id];L.filter(I=>ok(I)&&!out.includes(I)&&!(I.une&&vus[type+':'+I.id]!=null)).sort((a,b)=>v(a)-v(b)).slice(0,3-out.length).forEach(I=>out.push(I))}
+ S.semaine.idees[type]=out.map(I=>I.id);return out}
 function poster(S,type,idee){if(S.semaine.posts[type])return {ok:false,msg:'Déjà posté cette semaine.'};
- const L=IDEES[type]||[],I=L.find(x=>x.id===idee)||L.find(x=>!x.c||x.c(S));if(!I)return {ok:false,msg:'Rien à poster.'};if(I.c&&!I.c(S))return {ok:false,msg:I.non};
+ const L=IDEES[type]||[],I=L.find(x=>x.id===idee)||ideesSemaine(S,type)[0];if(!I)return {ok:false,msg:'Rien à poster.'};if(I.c&&!I.c(S))return {ok:false,msg:I.non||'Ce post ne colle plus au moment.'};
+ S.postsVus=S.postsVus||{};S.postsVus[type+':'+I.id]=S.t;
  S.semaine.posts[type]=1;const k=({insta:1.6,tiktok:2.2,snap:.9}[type]||1)*I.m/1.3;const actu=.25+.75*Math.exp(-(S.t-S.derniereSortie)/6);
  S.buzz=clamp(S.buzz+k*actu*(.7+rnd(S)*.6)*(1-S.buzz/110),0,100);if(I.fx)I.fx(S);
- const base=type==='insta'?S.insta:type==='tiktok'?Math.max(S.tiktok,S.fans*.2):S.fans*.4;S.feed=(S.feed||[]).concat({t:S.t,app:type,txt:I.t,e:I.e,vues:r0(Math.max(12,base*(.15+.25*rnd(S))*I.m))}).slice(-30);S.membres.forEach(m=>m.energie=clamp(m.energie-2,0,100));
+ const base=type==='insta'?S.insta:type==='tiktok'?Math.max(S.tiktok,S.fans*.2):S.fans*.4;S.feed=(S.feed||[]).concat({t:S.t,app:type,txt:remplirIdee(S,I.t),e:I.e,vues:r0(Math.max(12,base*(.15+.25*rnd(S))*I.m))}).slice(-30);S.membres.forEach(m=>m.energie=clamp(m.energie-2,0,100));
  if(type==='insta')S.insta+=r0(S.insta*.004+S.fans*.01);if(type==='tiktok')S.tiktok+=r0(S.fans*.03+30*rnd(S));
  return {ok:true,msg:{insta:'Post Instagram publié.',tiktok:'TikTok publié.',snap:'Story Snapchat publiée.'}[type]}}
 
@@ -483,7 +598,7 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={qualStudio,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
