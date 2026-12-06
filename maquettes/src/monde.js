@@ -385,10 +385,10 @@ document.getElementById('rangeBtn').onclick=rangerTel;
 PW.addEventListener('click',e=>{if(e.target===PW)rangerTel()});
 
 /* ---------- Fin de semaine ---------- */
-let FIN=false;
+let FIN=false;const TR=(...a)=>{const L=window._finLog=window._finLog||[];L.push(a.concat(S&&S.t).join(' '));if(L.length>40)L.shift()};
 /* Filet de sécurité : si « Finir la semaine » reste verrouillé alors que plus rien n'est affiché, on le libère */
 setInterval(()=>{if(!FIN){window._finT=0;return}const occ=['nuit','scene','week','wStudio','chap','cold','take'].some(id=>{const e=document.getElementById(id);return e&&e.classList.contains('on')});
- if(occ){window._finT=0;return}window._finT=(window._finT||0)+1;if(window._finT>=4){FIN=false;window._finT=0;try{majMonde()}catch(e){}}},1000);
+ if(occ){window._finT=0;return}window._finT=(window._finT||0)+1;if(window._finT>=4){TR('libere');FIN=false;window._finT=0;try{majMonde()}catch(e){}}},1000);
 document.getElementById('finSem').onclick=()=>{if(FIN)return;FIN=true;
  const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
  const w=fondSemaine();put('wkT',esc(dateLongue(true).replace(/^\S+ /,'')));
