@@ -287,7 +287,7 @@ function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.ins
   <div class="gal">${Object.values(S.titres).filter(t=>t.etat==='sorti').slice(-9).reverse().map(t=>`<div style="background-image:url(${poch(t.id)})"></div>`).join('')}</div>`)}
 /* ---------- Banque ---------- */
 function renderBank(){const L=S.ledger.slice(-60).reverse();
- put('bkBody',`<div class="bank-top"><span class="bk" data-go="home" style="color:#a7f3d0">‹ Accueil</span><small style="display:block;margin-top:10px">Compte L2B · solde disponible</small><b>${eu(S.groupe)}</b><small style="display:block;margin-top:6px;opacity:.75">Tout ce que le groupe gagne reste dans la caisse du groupe.</small></div>
+ put('bkBody',`<div class="bank-top"><span class="bk" data-go="home" style="color:#a7f3d0">‹ Accueil</span><small style="display:block;margin-top:10px">Compte L2B · solde disponible</small><b>${eu(S.groupe)}</b><small style="display:block;margin-top:6px;opacity:.75">${S.groupe<0?'Le groupe est à découvert (un concert ou des frais ont coûté plus que prévu). Les prochaines écoutes rembourseront ; en attendant, seule la chambre de D2 reste gratuite.':'Tout ce que le groupe gagne reste dans la caisse du groupe.'}</small></div>
   <div class="pad" style="padding-top:12px"><div class="lbl">Opérations</div>${L.map(x=>`<div class="btx"><div class="ti">${x.montant>=0?'↓':'↑'}</div><div>${esc(x.lib)}<small>${x.compte==='perso'?'Compte perso · ':''}${M.libSemaine(S,x.t)}</small></div><b class="${x.montant>=0?'pos':'neg'}">${x.montant>=0?'+':''}${eu(x.montant)}</b></div>`).join('')||'<p class="vide">Aucune opération.</p>'}</div>`)}
 /* ---------- Contrats ---------- */
 function renderContract(){const c=S.contrat;S.offres.forEach(o=>o.vu=true);

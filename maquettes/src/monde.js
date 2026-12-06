@@ -212,7 +212,7 @@ function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.crenea
  put('hudSco',sc.fini?'Plus de cours · 100 % musique':esc(sc.examen?sc.examen:(vac?'Vacances scolaires · '+sc.classe:sc.classe+' · cours en semaine')));
  put('hudJours',JN.map((n,i)=>{const libre=L.includes(i),passe=libre&&(jc==null||i<jc),cl=i===jc?'auj':libre&&!passe?'libre':libre?'fait':(!sc.fini&&!vac&&i<5)?'cours':'off';
   return `<i class="${cl}" title="${n}">${n[0]}${i===4&&prog?'<u>♪</u>':''}</i>`}).join('')+`<span class="leg">${c?c+' jour'+(c>1?'s':'')+' libre'+(c>1?'s':''):'semaine finie'} ⓘ</span>`);
- put('hudArgent',eu0(S.groupe)+`<small class="hf">${kfmt(S.fans)} fans</small>`);
+ put('hudArgent',(S.groupe<0?'<span style="color:#ff453a">'+eu0(S.groupe)+'</span>':eu0(S.groupe))+`<small class="hf">${kfmt(S.fans)} fans</small>`);
  const u=S.inbox.filter(m=>!m.lu).length+S.offres.filter(o=>!o.vu).length+Math.max(0,S.notifs.length-(S.nfVus||0));const b=document.getElementById('telBadge');b.textContent=u;b.style.display=u?'grid':'none'}
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
 function dansHub(l){return l.type==='quartier'||l.type==='ecole'||(l.type==='studio'&&l.ouvert&&/\b94\d{3}\b/.test(l.sous))||(l.type==='salle'&&/^Salle des fêtes/.test(l.salle.nom))}
@@ -289,7 +289,8 @@ window.wtoast=wtoast;
 const SCN=document.getElementById('scene');let LIEU=null;
 function ouvrirScene(photo,titre,sous,ill,cap){SCN.classList.add('on');const r=document.body.classList.contains('hubmode')?'‹ Quartier':'‹ Carte';put('scBack',r);put('stuBack',r);document.getElementById('scBg').style.backgroundImage=`url(${photo})`;
  put('scT',esc(titre));put('scS',esc(sous||'')+(ill?' · photo d\'illustration':''));put('scCap',esc(cap||''));put('scPanel','');document.getElementById('scPanel').scrollTop=0}
-function fermerScene(){SCN.classList.remove('on');LIEU=null;majMonde()}
+/* si on quitte une scène qui devait enchaîner (fin de semaine, concert…), la suite est quand même jouée */
+function fermerScene(){SCN.classList.remove('on');LIEU=null;majMonde();const f=SCN._suite;SCN._suite=null;if(f)f()}
 function ouvrirLieu(id){const l=(window._L||lieux()).find(x=>x.id===id);if(!l)return;LIEU=l;
  const att=enAttente(l.id);
  if(att.length){const a=att[0];if(a.k==='scene'){const sc=SCENES.find(x=>x.id===a.p.id);S.scenes.attente=S.scenes.attente.filter(p=>p!==a.p);S.scenes.fait.push(a.p.cle);sauver();return jouer(sc,l,null,a.p.ctx)}
@@ -336,15 +337,15 @@ function bulle([qui,txt]){if(!qui)return `<div class="dl nar">${esc(txt)}</div>`
 function dialogue(lignes,fin){const pn=document.getElementById('scPanel');let i=0;
  const suite=()=>{pn.querySelector('.tap')?.remove();if(i<lignes.length){pn.insertAdjacentHTML('beforeend',bulle(lignes[i++]));if(i<lignes.length)pn.insertAdjacentHTML('beforeend','<div class="tap">Touche pour continuer ▸</div>');pn.scrollTop=pn.scrollHeight;if(i>=lignes.length){pn.onclick=null;setTimeout(fin,250)}}};
  pn.onclick=e=>{if(e.target.closest('.ch'))return;suite()};suite()}
-function choix(L,onPick){const pn=document.getElementById('scPanel');pn.insertAdjacentHTML('beforeend',`<div class="chs">${L.map((c,i)=>`<div class="ch" data-c="${i}">${esc(c.t)}</div>`).join('')}</div>`);pn.scrollTop=pn.scrollHeight;
- const t0=Date.now();pn.querySelector('.chs').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||Date.now()-t0<450)return;pn.querySelector('.chs').remove();pn.insertAdjacentHTML('beforeend',`<div class="dl me"><div class="bb">${esc(L[+c.dataset.c].t)}</div></div>`);onPick(L[+c.dataset.c])})}
+function choix(L,onPick){const pn=document.getElementById('scPanel'),cher=c=>c.eff&&c.eff.argent<0&&S.groupe<-c.eff.argent;pn.insertAdjacentHTML('beforeend',`<div class="chs">${L.map((c,i)=>`<div class="ch${cher(c)?' dis':''}" data-c="${i}">${esc(c.t)}${cher(c)?'<small> · pas assez dans la caisse</small>':''}</div>`).join('')}</div>`);pn.scrollTop=pn.scrollHeight;
+ const t0=Date.now();pn.querySelector('.chs').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||c.classList.contains('dis')||Date.now()-t0<450)return;pn.querySelector('.chs').remove();pn.insertAdjacentHTML('beforeend',`<div class="dl me"><div class="bb">${esc(L[+c.dataset.c].t)}</div></div>`);onPick(L[+c.dataset.c])})}
 function effet(e){if(!e)return;const x=Object.assign({},e);['fans','insta'].forEach(k=>{if(typeof x[k]==='function')x[k]=x[k](S)});if(x.repos){M.repos(S);delete x.repos}M.appliquer(S,x)}
 function conclure(av0,rep,reel,ensuite){const pn=document.getElementById('scPanel');let k=0;
  const step=()=>{if(k<rep.length){pn.insertAdjacentHTML('beforeend',bulle(rep[k++]));pn.scrollTop=pn.scrollHeight;setTimeout(step,650);return}
   const D=diff(av0);pn.insertAdjacentHTML('beforeend',`${D.length?`<div class="res">${D.map(d=>`<span class="${d[1]?'pos':'neg'}">${d[0]}</span>`).join('')}</div>`:''}${reel?'<div class="res"><span class="reel">✓ Fait réel</span></div>':''}<div class="btn" id="scOk">Continuer</div>`);pn.scrollTop=pn.scrollHeight;
-  document.getElementById('scOk').onclick=e=>{e.stopPropagation();sauver();if(ensuite){ensuite();majHud();return}if(S.scenes.fait.includes('paris')&&document.body.classList.contains('hubmode')){fermerScene();centrer(48.8075,2.5335,false);return}if(LIEU&&enAttente(LIEU.id).length)ouvrirLieu(LIEU.id);else if(LIEU&&!['studio'].includes(LIEU.type))menuLieu(LIEU);else fermerScene();majHud()}};
+  document.getElementById('scOk').onclick=e=>{e.stopPropagation();sauver();if(ensuite){SCN._suite=null;ensuite();majHud();return}if(S.scenes.fait.includes('paris')&&document.body.classList.contains('hubmode')){fermerScene();centrer(48.8075,2.5335,false);return}if(LIEU&&enAttente(LIEU.id).length)ouvrirLieu(LIEU.id);else if(LIEU&&!['studio'].includes(LIEU.type))menuLieu(LIEU);else fermerScene();majHud()}};
  step()}
-function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='function'?sc.lignes(l,ctx):sc.lignes}catch(e){return ensuite?ensuite():menuLieu(l)}{const sp=sc.photo,g=!sp&&VRAIE_LIEU[l.type]&&!(l.type==='studio'&&!l.cap),v=g?photoDe(VRAIE_LIEU[l.type]):null;ouvrirScene(sp||(v?v[0]:l.photo),sc.titre,l.nom,!sp&&!v&&l.ill,sp?(sc.cap||''):v?v[1]:l.cap)}
+function jouer(sc,l,ensuite,ctx){let lignes;try{lignes=typeof sc.lignes==='function'?sc.lignes(l,ctx):sc.lignes}catch(e){return ensuite?ensuite():menuLieu(l)}{const sp=sc.photo,g=!sp&&VRAIE_LIEU[l.type]&&!(l.type==='studio'&&!l.cap),v=g?photoDe(VRAIE_LIEU[l.type]):null;ouvrirScene(sp||(v?v[0]:l.photo),sc.titre,l.nom,!sp&&!v&&l.ill,sp?(sc.cap||''):v?v[1]:l.cap);SCN._suite=ensuite||null}
  dialogue(lignes,()=>choix(sc.choix,c=>{const a=snap();effet(c.eff);sauver();conclure(a,(typeof c.rep==='function'?c.rep():c.rep)||[],sc.reel,ensuite)}))}
 /* Offres reçues : rendez-vous en personne */
 function jouerOffre(o,l){o.vu=true;const D={label:[[o.de||'Le label',o.titre],[o.de||'Le label',`${o.contrat} · avance ${eu0(o.avance)} · votre part ${Math.round(o.part*100)} % · ${o.duree} an${o.duree>1?'s':''}.`],['KLN','Faut pas signer n\'importe quoi frérot. Tu captes ?']],
@@ -358,7 +359,7 @@ function jouerOffre(o,l){o.vu=true;const D={label:[[o.de||'Le label',o.titre],[o
    if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
 function jouerConcert(c,l,ensuite){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoDe('coulisses');
- ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert','Moment simulé',false,lv[1]);
+ ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert','Moment simulé',false,lv[1]);SCN._suite=ensuite||null;
  dialogue([['',`${nf(c.vendus)} personnes sur ${nf(c.jauge)}${(c.soirs||1)>1?' en '+c.soirs+' soirs':''}.${plein?' Complet.':''}`],[plein?'KLN':'D2',plein?'T\'as entendu le bruit frérot ?! 🐐':'C\'était pas plein, mais ceux qui étaient là ont kiffé ⏳']],
   ()=>choix([{t:'Remercier les fans en story',eff:{insta:c.vendus*.3,buzz:2}},{t:'Fêter ça avec le groupe (200 €)',eff:{moral:8,argent:-200,lib:'Soirée après concert'}},{t:'Débrief : préparer la prochaine date',eff:{confiance:3,niveau:.5}}],
    x=>{const a=snap();effet(x.eff);sauver();conclure(a,[],false,ensuite)}))}
