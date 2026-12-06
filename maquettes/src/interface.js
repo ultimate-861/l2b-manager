@@ -1,3 +1,5 @@
+/* Les paliers de la carrière (définis tout en haut : l'objectif peut s'afficher dès le chargement) */
+const NIV=[[0,'Inconnus','Personne ne vous connaît encore. Tout commence dans la chambre de D2.'],[1,'Connus au quartier','Bois-l\'Abbé commence à faire tourner vos sons.'],[3,'Connus dans le 94','Champigny et tout le Val-de-Marne parlent de L2B.'],[6,'Connus en Île-de-France','Paris et la banlieue suivent vos sorties.'],[9,'Connus dans toute la France','Vos sons tournent partout dans le pays.'],[12,'Dans la cour des grands','Les plus grandes salles vous ouvrent leurs portes.'],[15,'Presque au sommet','Il ne reste que les plus hautes marches.'],[18,'Number one partout','Vous l\'avez fait. Des légendes.']];
 /* L2B Manager — interface : chaque appli de l'iPhone lit et modifie la partie (Moteur). Sauvegarde automatique. */
 const M=window.Moteur, DD=window.L2B_DATA;
 const CLE='l2b-manager-partie-1';
