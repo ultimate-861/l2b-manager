@@ -234,7 +234,7 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
 let OBJ=null;
-function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}${(()=>{if(S.chap1!=='fini'||typeof niveau!=='function')return '';const v=niveau();return `<div class="rep"><span>⭐ ${esc(v.nom)}</span><i><u style="width:${Math.round(v.pct*100)}%"></u></i>${v.prochain?`<small>Étape suivante : ${esc(v.prochain)}${v.aide?' ('+esc(v.aide)+')':''}</small>`:''}</div>`})()}${(()=>{const D=M.defisEtat(S);return D.length&&S.chap1==='fini'?'<div class="obj-d"><small>Défis de la semaine</small>'+D.map(d=>`<span class="${d.fait?'ok':''}">${d.fait?'✓':'○'} ${esc(d.t)}</span>`).join('')+'</div>':''})()}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj();if(document.body.classList.contains('hubmode')&&!majObjectif._h){majObjectif._h=1;try{majHub()}finally{majObjectif._h=0}}}
+function majObjectif(){const o=objectif();OBJ=o;put('finSem',S.semaine.creneaux?'Finir la semaine ›':'Semaine suivante ›');put('obj',`<small>Objectif</small><b>${esc(o[0])}</b><p>${esc(o[1])}</p>${o[2]?'<div class="obtn">Y aller ›</div>':''}${(()=>{if(S.chap1!=='fini'||typeof niveau!=='function')return '';const v=niveau();return `<div class="rep"><span>${esc(v.nom)}</span><i><u style="width:${Math.round(v.pct*100)}%"></u></i>${v.prochain?`<small>Étape suivante : ${esc(v.prochain)}${v.aide?' ('+esc(v.aide)+')':''}</small>`:''}</div>`})()}${(()=>{const D=M.defisEtat(S);return D.length&&S.chap1==='fini'?'<div class="obj-d"><small>Défis de la semaine</small>'+D.map(d=>`<span class="${d.fait?'ok':''}">${d.fait?'✓':'○'} ${esc(d.t)}</span>`).join('')+'</div>':''})()}`);document.getElementById('finSem').classList.toggle('glow',!o[2]);placerObj();if(document.body.classList.contains('hubmode')&&!majObjectif._h){majObjectif._h=1;try{majHub()}finally{majObjectif._h=0}}}
 /* Au quartier, la mission défile avec les cartes (sous le titre) ; sur la carte de Paris, elle flotte sous le HUD */
 function placerObj(){const h=document.getElementById('hud'),o=document.getElementById('obj');if(!h||!o)return;const b=h.getBoundingClientRect().bottom,hub=document.body.classList.contains('hubmode'),hi=document.querySelector('.hub-in'),ht=document.querySelector('.hub-t');
  if(hub&&hi&&ht&&o.parentNode!==hi)ht.after(o);else if(!hub&&o.parentNode===hi)document.getElementById('hub').after(o);
@@ -259,16 +259,16 @@ function majHub(){const L0=(window._L||lieux()).filter(dansHub),stus=L0.filter(l
  {const h=document.getElementById('hub'),v=photoDe('quartier',(S.t||0)*7+4242);if(h.dataset.ph!==v[0]){h.dataset.ph=v[0];h.style.backgroundImage=`url(${v[0]})`}}
  const reco=lieuReco();
  put('hubTiles',L.map(l=>{const n=enAttente(l.id).length;const off=l.hubStudio&&S.semaine.creneaux<1,rec=!off&&!n&&(l.hubStudio?reco==='studio':l.type===reco);
-  return `<div class="tile${off?' off':''}${rec?' rec':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><span class="ic">${ICL[l.type]||'📍'}</span><b>${esc(l.hubStudio?'Enregistrer':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':stuSous()):l.type==='quartier'?'Le groupe, les potes, les freestyles':l.type==='ecole'?(enAttente(l.id).length?'Quelque chose t\'attend là-bas':'Les parents sont fâchés : devoirs ensemble'):l.sous)}</small></div>${rec?'<span class="tag">Mission</span>':''}${n?`<div class="n">${n}</div>`:'<span class="go">›</span>'}</div>`}).join(''))}
+  return `<div class="tile${off?' off':''}${rec?' rec':''}" data-lieu="${esc(l.id)}"><div class="th" style="background-image:url(${l.photo})"></div><div class="tx"><span class="ic">${ICL[l.type]||'📍'}</span><b>${esc(l.hubStudio?'Enregistrer':l.nom)}</b><small>${esc(l.hubStudio?(S.semaine.creneaux<1?'Plus de jour libre cette semaine':stuSous()):l.type==='quartier'?'Le groupe, les potes, les freestyles':l.type==='ecole'?(enAttente(l.id).length?'Quelque chose t\'attend là-bas':'Les parents sont fâchés : devoirs ensemble'):l.sous)}</small></div>${rec?'<span class="tag">Conseillé</span>':''}${n?`<div class="n">${n}</div>`:'<span class="go">›</span>'}</div>`}).join(''))}
 document.getElementById('hub').addEventListener('click',e=>{const t=e.target.closest('[data-lieu]');if(t)ouvrirLieu(t.dataset.lieu)});
 function majMonde(){majCarte();planifier();const ok=majCarte();majPins();majHud();if(!ok)majHub();majObjectif();if(STU_OUVERT)renderStudio()}
 window.majMonde=majMonde;window.apresStudio=()=>{};
 
 /* ---------- Pause : reprendre, son, menu principal, nouvelle carrière (marche aussi dans l'appli posée sur l'écran d'accueil, sans rafraîchir) ---------- */
 function ouvrirPause(){let o=document.getElementById('pause');if(!o){o=document.createElement('div');o.id='pause';document.body.appendChild(o)}
- const son=()=>AU.muet?'🔇 Son coupé':'🔊 Son activé',fermer=()=>o.classList.remove('on');
+ const son=()=>AU.muet?'Son coupé':'Son activé',fermer=()=>o.classList.remove('on');
  o.innerHTML=`<div class="pz-in"><div class="pz-l">L2B</div><div class="pz-m">PAUSE</div><div class="pz-d">${esc(dateLongue())} ${M.dateOf(S).getUTCFullYear()} · partie sauvegardée</div>
-  <button class="ti-go" id="pzRep"><span class="pl"></span><span>Reprendre</span></button><div class="pz-b" id="pzSon">${son()}</div><div class="pz-b" id="pzMenu">🏠 Menu principal</div><div class="pz-b" id="pzNew">Nouvelle carrière</div>
+  <button class="ti-go" id="pzRep"><span class="pl"></span><span>Reprendre</span></button><div class="pz-b" id="pzSon">${son()}</div><div class="pz-b" id="pzMenu">Menu principal</div><div class="pz-b" id="pzNew">Nouvelle carrière</div>
   <p class="pz-n">La partie est sauvegardée automatiquement sur cet appareil.</p></div>`;o.classList.add('on');
  o.onclick=e=>{if(e.target===o)fermer()};
  document.getElementById('pzRep').onclick=fermer;
@@ -390,7 +390,7 @@ setInterval(()=>{if(!FIN){window._finT=0;return}const occ=['nuit','scene','week'
  if(occ){window._finT=0;return}window._finT=(window._finT||0)+1;if(window._finT>=4){FIN=false;window._finT=0;try{majMonde()}catch(e){}}},1000);
 document.getElementById('finSem').onclick=()=>{if(FIN)return;FIN=true;
  const r=M.semaineSuivante(S);faireBilan(r);planifier();sauver();
- const w=fondSemaine();put('wkT',esc(dateLongue().replace(/^\S+ /,'')));
+ const w=fondSemaine();put('wkT',esc(dateLongue(true).replace(/^\S+ /,'')));
  put('wkP',(BILAN?esc(BILAN.sous)+' · ':'')+nf(r.streams)+' écoutes cette semaine · '+(r.fans>=0?'+':'')+nf(r.fans)+' fans');
  w.classList.add('on');setTimeout(()=>{w.classList.remove('on');FIN=false;majMonde();if(S.notifs.length){ouvrirTel('lock');navigator.vibrate&&navigator.vibrate(60)}},1900)};
 
