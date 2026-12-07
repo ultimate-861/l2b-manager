@@ -147,15 +147,17 @@ function jouerCompo(C,t0,mes,intro){const I=AU.I,b=60/C.bpm,s=b/4;
   for(let i=0;i<16;i++){if(m%2===1&&i>=12){I.hat(t+i*s,.1);I.hat(t+(i+.5)*s,.07);continue}I.hat(t+i*s,i%4===2?.15:.09)}
   if(m%8===7)I.hat(t+14*s,.12,true);I.pad(t,root*4,16*s,.03);
   (C.M[m]||{mel:[]}).mel.forEach(n=>I.bell(t+n.st*s,C.deg(n.i),.03))}}
-function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,AV=1.25;
+function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0(p)};const E=document.getElementById('take'),qui=opts.qui.length?opts.qui:['KLN','iDS','D2'],MES=12,PCM=matchMedia('(hover:hover) and (pointer:fine)').matches,AV=PCM?1.7:1.3,W1=PCM?.09:.07,W2=PCM?.17:.14,W3=PCM?.21:.17;
  const parMembre=qui.map((id,i)=>Math.round(MES*(i+1)/qui.length)-Math.round(MES*i/qui.length)),parts=[];let m0=0;qui.forEach((id,k)=>{parts.push({id,de:m0,a:m0+parMembre[k]});m0+=parMembre[k]});
  const C=compoSon(opts.id||opts.titre,parts),b=60/C.bpm,s=b/4,notes=[];
  C.M.forEach((x,m)=>x&&x.mel.forEach(n=>notes.push({t:m*16*s+n.st*s,id:x.id,col:colonne(n.i),f:C.deg(n.i),etat:0})));
+ /* jouable : pas deux ronds trop rapprochés (encore plus espacés sur ordinateur, au clavier ou à la souris) */
+ {const G=PCM?.34:.24,g=[];let last=-9;notes.sort((a,b)=>a.t-b.t).forEach(n=>{if(n.t-last>=G){g.push(n);last=n.t}});notes.length=0;g.forEach(n=>notes.push(n))}
  let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0;
  const pc=matchMedia('(hover:hover) and (pointer:fine)').matches;
  put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)} · ${C.bpm} BPM</small><b>${esc(opts.titre)}</b></div><div class="tk-r"><div class="tk-skip" id="tkSkip">Passer ›</div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div></div>
   <div class="tk-mic" id="tkMic"></div><div class="tk-prog"><i id="tkProg"></i></div>
-  <div class="tk-lane tk3" id="tkLane"><i class="tk-col" style="left:0"></i><i class="tk-col" style="left:33.33%"></i><i class="tk-col" style="left:66.66%"></i><div class="tk-line"></div>${[0,1,2].map(c=>`<div class="tk-ring" id="tkRing${c}" style="left:${16.66+c*33.33}%"><span>${['grave','médium','aigu'][c]}</span></div>`).join('')}</div>
+  <div class="tk-lane tk3" id="tkLane"><i class="tk-col" style="left:0"></i><i class="tk-col" style="left:33.33%"></i><i class="tk-col" style="left:66.66%"></i><div class="tk-line"></div>${[0,1,2].map(c=>`<div class="tk-ring" id="tkRing${c}" style="left:${16.66+c*33.33}%"><span>${['grave','médium','aigu'][c]}${PCM?'<em>'+['D ou ←','F ou ↓','K ou →'][c]+'</em>':''}</span></div>`).join('')}</div>
   <div class="tk-fb" id="tkFb"></div><div class="tk-combo" id="tkCombo"></div>
   <div class="tk-help" id="tkHelp"><b>La prise</b>Les ronds tombent sur les notes de la mélodie : <b style="display:inline;font-size:inherit">grave à gauche, aigu à droite</b>.<br>Touche la bonne colonne quand le rond arrive sur la ligne.${pc?'<br><small>Clavier : ← ↓ → ou D F K</small>':''}</div>
 `);
@@ -171,8 +173,8 @@ function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0
  const majCombo=()=>put('tkCombo',combo>=4?`${combo} <small>combo</small>`:'');
  function frappe(col){if(fini)return;const x=now();let best=null,bd=1,autre=1;notes.forEach(n=>{if(n.etat)return;const d=Math.abs(n.t-x);if(n.col===col){if(d<bd){bd=d;best=n}}else if(d<autre)autre=d});
   const ring=document.getElementById('tkRing'+col);ring.classList.remove('hit');void ring.offsetWidth;ring.classList.add('hit');
-  if(!best||bd>.16){if(x>-.2){F++;combo=0;majCombo();fb(autre<.12?'MAUVAISE NOTE':'HORS TEMPS','r');AU.jouer((I,t)=>I.rate(t))}return}const i=notes.indexOf(best);
-  if(bd<=.065){best.etat=1;P++;combo++;fb('PARFAIT','p');if(combo%8===0)fb(ADLIB[best.id]+' PARFAIT','p')}else if(bd<=.135){best.etat=2;B++;combo++;fb('BIEN','b')}else{best.etat=3;R++;combo=0;fb('RATÉ','r');AU.jouer((I,t)=>I.rate(t));majCombo();bulles[i].className='tk-n x';return}
+  if(!best||bd>W3){if(x>-.2){F++;combo=0;majCombo();fb(autre<.12?'MAUVAISE NOTE':'HORS TEMPS','r');AU.jouer((I,t)=>I.rate(t))}return}const i=notes.indexOf(best);
+  if(bd<=W1){best.etat=1;P++;combo++;fb('PARFAIT','p');if(combo%8===0)fb(ADLIB[best.id]+' PARFAIT','p')}else if(bd<=W2){best.etat=2;B++;combo++;fb('BIEN','b')}else{best.etat=3;R++;combo=0;fb('RATÉ','r');AU.jouer((I,t)=>I.rate(t));majCombo();bulles[i].className='tk-n x';return}
   cmax=Math.max(cmax,combo);majCombo();navigator.vibrate&&navigator.vibrate(8);bulles[i].className='tk-n ok';AU.jouer((I,t)=>{I.tap(t,best.f);I.bell(t,best.f,.1)})}
  E.onpointerdown=e=>{if(fini)return;if(e.target&&(e.target.id==='tkSkip'||e.target.id==='tkSon'))return;if(e.cancelable)e.preventDefault();
   const r=lane.getBoundingClientRect(),c=Math.max(0,Math.min(2,Math.floor((e.clientX-r.left)/(r.width/3))));frappe(c)};
@@ -185,11 +187,11 @@ function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0
   const mic=document.getElementById('tkMic');if(mic.dataset.id!==p.id){mic.dataset.id=p.id;mic.innerHTML=`${av(p.id,44)}<div><small>Au micro</small><b style="color:${MEM[p.id]}">${p.id}</b></div>`;mic.classList.remove('pop');void mic.offsetWidth;mic.classList.add('pop')}
   document.getElementById('tkProg').style.width=Math.max(0,Math.min(100,x/(MES*16*s)*100))+'%';
   notes.forEach((n,i)=>{const dt=n.t-x,el=bulles[i];
-   if(!n.etat&&dt<-.135){n.etat=3;R++;combo=0;majCombo();el.className='tk-n x';fb('RATÉ','r')}
+   if(!n.etat&&dt<-W2){n.etat=3;R++;combo=0;majCombo();el.className='tk-n x';fb('RATÉ','r')}
    if(dt>AV||dt<-.4){el.style.display='none';return}el.style.display='block';el.style.transform=`translate(-50%,${((1-dt/AV)*h*.82).toFixed(1)}px)`});
   if(x>MES*16*s+.5)return terminer();raf=requestAnimationFrame(boucle)}
  function terminer(rapide){if(fini)return;fini=true;cancelAnimationFrame(raf);removeEventListener('keydown',kd);E.onpointerdown=null;AU.stop();
-  const n=notes.length,perf=rapide?null:Math.max(0,(P+.6*B-.5*F)/n),pc=perf==null?null:Math.round(perf*100);
+  const n=notes.length,perf=rapide?null:Math.max(0,(P+.6*B-(PCM?.25:.5)*F)/n),pc=perf==null?null:Math.round(perf*100);
   const g=perf==null?['Prise rapide','Le DA garde une prise moyenne.','#aeaeb2']:perf>=.9?['Prise parfaite','iDS : « Je suis dynamique ⭕️ »','#0a84ff']:perf>=.72?['Grosse prise','KLN : « Ça c\'est dynamique ! »','#30d158']:perf>=.5?['Prise correcte','Quelques décalages, mais ça passe.','#ffd60a']:['Prise ratée','D2 : « T\'es pas dynamique là frérot. »','#ff453a'];
   if(perf!=null)setTimeout(()=>AU.jouer((I,t)=>{I.tampon(t);if(perf>=.72){I.bell(t+.1,659.25,.12);I.bell(t+.22,880,.12)}}),1150);
   E.insertAdjacentHTML('beforeend',`<div class="tk-end"><small>${esc(opts.titre)}</small><b style="color:${g[2]}">${g[0]}</b><p>${g[1]}</p>${perf!=null?`<p style="font-size:13px;color:${perf<.35?'#ff453a':perf<.6?'#ffd60a':'#30d158'}">${perf<.35?((S.titres[opts.id]||{}).seances?'Prestation ratée : le son ne gagne rien cette fois (il n\'est pas abîmé).':'Prestation ratée : le son va en souffrir.'):perf<.6?'Prestation moyenne : le son sera juste correct.':'Bonne prestation : le son en profite.'}</p>`:''}${perf!=null?`<div class="tk-st"><span><b>${pc} %</b>précision</span><span><b>${P}</b>parfait</span><span><b>${B}</b>bien</span><span><b>${cmax}</b>combo max</span></div>`:''}<div class="btn" id="tkOk">Voir le résultat ›</div></div>`);
