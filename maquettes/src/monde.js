@@ -230,6 +230,7 @@ function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='p
  if(S.projet){const P=S.projet,man=M.PROJ[P.type].min-T0.filter(t=>t.etat==='pret').length,d=P.t-S.t,aFaire=M.titresDispos(S).some(t=>!t.inedit&&(!S.titres[t.id]||S.titres[t.id].etat==='studio'));if(man>0&&aFaire&&S.semaine.creneaux>0)return ['Ton '+P.type+' sort dans '+d+' sem.','Il manque '+man+' son'+(man>1?'s':'')+' prêt'+(man>1?'s':'')+'. Va au studio.',()=>ouvrirLieu('studio:Studio LaChambre')]}
  if(!S.projet&&!S.projetVu&&M.projetsDispos(S).length){return ['Prépare un EP','Avec du buzz, faut s\'organiser : annonce un EP (Distrib › Sortie) et enregistre les sons d\'ici la date.',()=>{S.projetVu=true;sauver();ouvrirTel('release')}]}
  if(!pret&&!prog&&!M.titresDispos(S).some(t=>!t.inedit&&(!S.titres[t.id]||S.titres[t.id].etat!=='programme'))){const n=M.prochainSon(S);if(n)return ['Plus de vrai son à enregistrer','Le prochain arrive dans '+n+' semaine'+(n>1?'s':'')+'. Partez en vacances en attendant.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)]}
+ {const O=window.OBJC?OBJC():[],m=O.filter(o=>!o[1]);if(S.chap1==='fini'&&m.length===1&&/Stade de France/.test(m[0][0])&&!S.concerts.some(c=>/Stade de France/.test(c.salle)&&c.etat==='vente'))return ['Dernière marche : le Stade de France','Il se réserve pour une date entre mai et septembre. Laisse passer quelques mois sans concert pour que le public ait envie de revenir.',()=>ouvrirTel('concert')]}
  if(pret)return ['Un son est prêt','Programme-le dans Distrib, ou fais une séance de plus pour l\'améliorer.',()=>ouvrirTel('release')];
  if(S.semaine.creneaux>0)return S.groupe>=135?['Enregistre le prochain son',S.semaine.creneaux+' jour'+(S.semaine.creneaux>1?'s':'')+' de musique cette semaine.',()=>ouvrirLieu('studio:Studio LaChambre')]:['Plus beaucoup d\'argent','Enregistre gratuitement dans la chambre de D2, ou attends les revenus.',()=>ouvrirStudio(M.studiosDispos(S)[0].nom)];
  return ['La semaine est finie','Plus de journée libre. Touche « Semaine suivante ».',null]}
@@ -290,7 +291,7 @@ const SCN=document.getElementById('scene');let LIEU=null;
 function ouvrirScene(photo,titre,sous,ill,cap){SCN.classList.add('on');const r=document.body.classList.contains('hubmode')?'‹ Quartier':'‹ Carte';put('scBack',r);put('stuBack',r);document.getElementById('scBg').style.backgroundImage=`url(${photo})`;
  put('scT',esc(titre));put('scS',esc(sous||'')+(ill?' · photo d\'illustration':''));put('scCap',esc(cap||''));put('scPanel','');document.getElementById('scPanel').scrollTop=0}
 /* si on quitte une scène qui devait enchaîner (fin de semaine, concert…), la suite est quand même jouée */
-function fermerScene(){SCN.classList.remove('on');LIEU=null;majMonde();const f=SCN._suite;SCN._suite=null;if(f)f()}
+function fermerScene(){SCN.classList.remove('on');document.getElementById('scBack').style.display='';LIEU=null;majMonde();const f=SCN._suite;SCN._suite=null;if(f)f()}
 function ouvrirLieu(id){const l=(window._L||lieux()).find(x=>x.id===id);if(!l)return;LIEU=l;
  const att=enAttente(l.id);
  if(att.length){const a=att[0];if(a.k==='scene'){const sc=SCENES.find(x=>x.id===a.p.id);S.scenes.attente=S.scenes.attente.filter(p=>p!==a.p);S.scenes.fait.push(a.p.cle);sauver();return jouer(sc,l,null,a.p.ctx)}

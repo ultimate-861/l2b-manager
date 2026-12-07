@@ -356,8 +356,8 @@ function repos(S){S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.mo
 function fansIDF(S){return S.fans*.36}  // réglage : part des fans en Île-de-France
 function demande(S,salle,prix){const ref=salle.jauge<500?15:salle.jauge<2000?28:salle.jauge<8000?42:62;
  /* lassitude : les mêmes fans ne reviennent pas chaque mois (billets vendus en IDF sur 26 semaines) */
- const recents=S.concerts.filter(c=>c.etat==='fait'&&!c.cachet&&S.t-c.t<26).reduce((a,c)=>a+c.vendus,0);
- return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*Math.exp(-recents/Math.max(1,fansIDF(S)*.12))}
+ return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*lassitude(S).f}
+function lassitude(S){const recents=S.concerts.filter(c=>c.etat==='fait'&&!c.cachet&&S.t-c.t<26).reduce((a,c)=>a+c.vendus,0);return {recents,f:Math.exp(-recents/Math.max(1,fansIDF(S)*.12))}}
 /* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
 const NET_BILLET=(1/1.055)*(1-.088-.035);
 /* soirs : 1 à 3 dates d'affilée dans la même salle (comme les doubles Bercy) ; la demande ne double pas, on vend juste plus de places */
@@ -607,6 +607,6 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
 }
 
 const API={qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
- titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,avisDA,dateOf,iso,potentielReel,attendu};
+ titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
