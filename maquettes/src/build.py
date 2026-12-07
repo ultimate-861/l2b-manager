@@ -39,6 +39,7 @@ def construire(src, out):
     if '/*INTERFACE*/' in html: html = html.replace('/*INTERFACE*/', lire('interface.js'))
     if '/*MONDE*/' in html: html = html.replace('/*MONDE*/', lire('monde.js'))
     if '/*MOMENTS*/' in html: html = html.replace('/*MOMENTS*/', lire('moments.js'))
+    if '/*ENLIGNE*/' in html: html = html.replace('/*ENLIGNE*/', lire('enligne.js'))
     noms = sorted(set(re.findall(r'\{\{([a-z0-9/-]+)\}\}', html)))
     for n in noms: html = html.replace('{{%s}}' % n, photo(n))
     for marque, f in (('<!--CATALOGUE-->', 'catalogue.js'), ('<!--DONNEES-->', 'donnees.js'), ('<!--MOTEUR-->', 'moteur.js')):
