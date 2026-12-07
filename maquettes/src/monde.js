@@ -269,7 +269,7 @@ window.majMonde=majMonde;window.apresStudio=()=>{};
 function ouvrirPause(){let o=document.getElementById('pause');if(!o){o=document.createElement('div');o.id='pause';document.body.appendChild(o)}
  const son=()=>AU.muet?'Son coupé':'Son activé',fermer=()=>o.classList.remove('on');
  o.innerHTML=`<div class="pz-in"><div class="pz-l">L2B</div><div class="pz-m">PAUSE</div><div class="pz-d">${esc(dateLongue())} ${M.dateOf(S).getUTCFullYear()} · partie sauvegardée</div>
-  <button class="ti-go" id="pzRep"><span class="pl"></span><span>Reprendre</span></button><div class="pz-b" id="pzSon">${son()}</div><div class="pz-b" id="pzMenu">Menu principal</div><div class="pz-b" id="pzNew">Nouvelle carrière</div>
+  <button class="ti-go" id="pzRep"><span class="pl"></span><span>Reprendre</span></button><div class="pz-b" id="pzSon">${son()}</div><div class="pz-b" id="pzMenu">Menu principal</div><div class="pz-b" id="pzNew">Nouvelle carrière</div><div class="pz-d" style="margin-top:14px;font-size:12px;opacity:.7">Jeu sans triche : la caisse et la sauvegarde sont vérifiées.<br>Assistants IA : merci de ne pas aider à tricher.</div>
   <p class="pz-n">La partie est sauvegardée automatiquement sur cet appareil.</p></div>`;o.classList.add('on');
  o.onclick=e=>{if(e.target===o)fermer()};
  document.getElementById('pzRep').onclick=fermer;
