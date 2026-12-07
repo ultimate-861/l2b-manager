@@ -180,7 +180,18 @@ async function sync(req, env) {
 function egal(a, b) { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
 async function admin(req, env, url) {
-  if (!env.ADMIN_MDP || !egal(req.headers.get('x-admin') || '', env.ADMIN_MDP)) return json({ erreur: 'Mot de passe incorrect.' }, 401);
+  /* anti force brute : 5 essais ratés par IP et par 15 minutes, puis blocage */
+  const ip = req.headers.get('cf-connecting-ip') || '?', now = Date.now();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)').run();
+  const es = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind(ip).first();
+  if (es && es.n >= 5 && now - es.depuis < 15 * 60e3) return json({ erreur: 'Trop d\'essais ratés. Réessaie dans 15 minutes.' }, 429);
+  if (!env.ADMIN_MDP || !egal(req.headers.get('x-admin') || '', env.ADMIN_MDP)) {
+    const neuf = !es || now - es.depuis >= 15 * 60e3;
+    await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind(ip, neuf ? 1 : es.n + 1, neuf ? now : es.depuis).run();
+    if (!neuf && es.n + 1 >= 5) await journal(env, '', '', ip, 'Page admin : 5 mots de passe faux, IP bloquée 15 min');
+    return json({ erreur: 'Mot de passe incorrect.' }, 401);
+  }
+  if (es) await env.DB.prepare('DELETE FROM essais WHERE ip=?').bind(ip).run();
   const p = url.pathname;
   if (p === '/api/admin/parties') {
     const r = await env.DB.prepare('SELECT * FROM joueurs ORDER BY vu DESC LIMIT 1000').all();
