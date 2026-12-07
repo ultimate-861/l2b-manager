@@ -6,7 +6,7 @@
 
 import { VERSION, creerMoteur } from './moteur-serveur.js';
 const CAISSE_DEPART = 350;
-const ORIGINES = ['https://ultimate-861.github.io', 'null'];
+const ORIGINES = ['https://financialife.tech', 'https://www.financialife.tech', 'https://ultimate-861.github.io', 'null'];
 
 const json = (o, st = 200, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
 const num = x => typeof x === 'number' && Number.isFinite(x);
@@ -214,7 +214,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     try {
       if (url.pathname === '/api/sync' && req.method === 'POST') return json(await sync(req, env), 200, h);
-      if (url.pathname.startsWith('/api/admin/')) return admin(req, env, url);
+      if (url.pathname.startsWith('/api/admin/')) { const r = await admin(req, env, url); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; }
       if (url.pathname === '/admin' || url.pathname === '/admin/') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } });
       if (url.pathname === '/') return new Response('L2B Manager · serveur', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       return new Response('Introuvable', { status: 404 });
@@ -250,7 +250,8 @@ button.r{background:var(--r);color:#fff}button.g{background:var(--c);color:#fff;
 let MDP=sessionStorage.getItem('l2b-admin')||'',D={parties:[],journal:[]};
 const $=id=>document.getElementById(id),e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nf=n=>Math.round(n||0).toLocaleString('fr-FR'),dt=ms=>ms?new Date(ms).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'';
-async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'x-admin':MDP,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({erreur:'Réponse invalide'}));if(!r.ok)throw new Error(j.erreur||r.status);return j}
+const API=/workers\.dev$/.test(location.hostname)?'':'https://l2b-manager.diongueahmadou11.workers.dev';
+async function api(p,b){const r=await fetch(API+p,{method:b?'POST':'GET',headers:{'x-admin':MDP,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({erreur:'Réponse invalide'}));if(!r.ok)throw new Error(j.erreur||r.status);return j}
 async function charger(){try{D=await api('/api/admin/parties');sessionStorage.setItem('l2b-admin',MDP);$('log').classList.add('hid');$('app').classList.remove('hid');rendre()}catch(x){$('err').textContent=x.message;$('log').classList.remove('hid')}}
 function rendre(){const q=$('q').value.toLowerCase(),sus=$('sus').checked,P=D.parties.filter(p=>(!sus||p.etat!=='ok')&&(!q||[p.pseudo,p.ip,p.ips,p.id,p.pays].join(' ').toLowerCase().includes(q)));
  const jour=Date.now()-864e5;$('stats').innerHTML=[['Parties',D.parties.length],['Actives 24 h',D.parties.filter(p=>p.vu>jour).length],['Triches / resets',D.parties.filter(p=>p.etat!=='ok').length],['Importées',D.parties.filter(p=>p.importee).length]].map(s=>'<div class="st"><span class="m">'+s[0]+'</span><b>'+s[1]+'</b></div>').join('');

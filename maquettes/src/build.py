@@ -60,3 +60,9 @@ open(srv, 'w', encoding='utf-8').write('// Généré par maquettes/src/build.py 
 print('moteur serveur : version', VERSION)
 construire('03-prototype.src.html', '03-prototype.html')
 construire('04-jeu.src.html', '04-jeu.html')
+# Page admin publiée avec le jeu (financialife.tech/admin) : même page que celle du serveur, elle appelle son API
+_w = open(os.path.join(here, '..', '..', 'serveur', 'worker.js'), encoding='utf-8').read()
+_a = _w.index('const ADMIN_HTML = `') + len('const ADMIN_HTML = `'); _b = _w.rindex('`;')
+_adm = os.path.join(here, '..', '..', 'en-ligne', 'admin'); os.makedirs(_adm, exist_ok=True)
+open(os.path.join(_adm, 'index.html'), 'w', encoding='utf-8').write(_w[_a:_b].replace('\\\\', '\\'))
+print('admin : en-ligne/admin/index.html')
