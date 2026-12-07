@@ -356,7 +356,9 @@ function repos(S){S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.mo
 function fansIDF(S){return S.fans*.36}  // réglage : part des fans en Île-de-France
 function demande(S,salle,prix){const ref=salle.jauge<500?15:salle.jauge<2000?28:salle.jauge<8000?42:62;
  /* lassitude : les mêmes fans ne reviennent pas chaque mois (billets vendus en IDF sur 26 semaines) */
- return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*lassitude(S).f}
+ return fansIDF(S)*.22*Math.pow(ref/prix,1.3)*(0.6+S.buzz/100)*lassitude(S).f*echelle(S,salle).f}
+/* échelle des salles : le public suit un groupe qui a déjà rempli une salle au moins un tiers aussi grande (on ne passe pas de l'Olympia au Stade de France) */
+function echelle(S,salle){const best=S.concerts.filter(c=>c.etat==='fait'&&!c.cachet&&c.jauge&&c.vendus/c.jauge>=.8).reduce((a,c)=>Math.max(a,c.jauge/(c.soirs||1)),400);const lim=best*3.2;return {best,lim,f:salle.jauge<=lim?1:Math.pow(lim/salle.jauge,1.5)}}
 function lassitude(S){const recents=S.concerts.filter(c=>c.etat==='fait'&&!c.cachet&&S.t-c.t<26).reduce((a,c)=>a+c.vendus,0);return {recents,f:Math.exp(-recents/Math.max(1,fansIDF(S)*.12))}}
 /* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
 const NET_BILLET=(1/1.055)*(1-.088-.035);
@@ -529,7 +531,7 @@ function semaineSuivante(S){
   /* versement aux membres : 30 % des revenus du mois seulement, et jamais en dessous de 15 000 € sur le compte */
   const v=r0(Math.min(mois*.4,Math.max(0,S.groupe-15000)));if(v>50){payer(S,'groupe','Versement aux membres (40 % des revenus du mois)',-v);notif(S,'banque','Banque','Versement du mois aux membres : '+v+' € (40 % des revenus).')}}
  /* 4. Fans, buzz, abonnés */
- const fansAv=S.fans;const FANS_MAX=1.1e6;S.fans=r0(S.fans*.996+(nouveaux+S.buzz*.25)*Math.max(0,1-S.fans/FANS_MAX));S.buzz=clamp(S.buzz*.88+Math.log10(1+sem)*.3,0,100);
+ const fansAv=S.fans;const FANS_MAX=1.1e6;S.fans=r0(S.fans*.996+(nouveaux+S.buzz*.25)*Math.pow(Math.max(0,1-S.fans/FANS_MAX),2));S.buzz=clamp(S.buzz*.88+Math.log10(1+sem)*.3,0,100);
  S.yt=r0(S.yt+ytv*.0016);S.insta=r0(S.insta+(S.fans-fansAv)*.35+S.buzz*.5);
  /* 5. Concerts : ventes et soirées */
  S.concerts.filter(c=>c.etat==='vente').forEach(c=>{const sa=D.salles.find(x=>x.nom===c.salle);const restant=c.t-S.t;const d=demande(S,sa,c.prix);
@@ -607,6 +609,6 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
 }
 
 const API={qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
- titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,avisDA,dateOf,iso,potentielReel,attendu};
+ titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,echelle,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
