@@ -5,4 +5,4 @@ compatibility_date = "2025-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "l2b-manager"
-database_id = "A_REMPLIR_AU_DEPLOIEMENT"
+database_id = "b7f358a3-b524-4b21-a9bc-23462c148335"

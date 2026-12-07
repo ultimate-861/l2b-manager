@@ -323,10 +323,7 @@ document.getElementById('scPanel').addEventListener('click',e=>{const a=e.target
  if(k==='chambre')return ouvrirStudio(M.studiosDispos(S)[0].nom);
  if(k==='reserver'){CC.salle=l.salle.nom;CC.prix=null;fermerScene();return ouvrirTel('concert')}
  if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
- const av0=snap();S.semaine.creneaux--;S.semaine.actions.push(k);
- if(k==='soiree')M.appliquer(S,{moral:7,energie:4});
- if(k==='freestyle'){M.appliquer(S,{buzz:(1.5+M.alea(S)*2)*(1-S.buzz/110),insta:S.insta*.01+S.fans*.004,energie:-6})}
- if(k==='devoirs')M.appliquer(S,{levee:1,moral:-2});
+ const av0=snap();M.actionLieu(S,k);
  sauver();wtoast(diff(av0).map(x=>x[0]).join(' · ')||'Fait.');menuLieu(l);passerJour()});
 
 /* ---------- Dialogue ---------- */
@@ -357,7 +354,7 @@ function jouerOffre(o,l){o.vu=true;const D={label:[[o.de||'Le label',o.titre],[o
  const C=o.type==='label'?[{t:'Accepter (vote du groupe)',r:'oui'},{t:'Contre-proposer : +50 % d\'avance, +5 points',r:'contre'},{t:'Refuser',r:'non'}]:[{t:'Accepter',r:'oui'},{t:'Refuser',r:'non'}];
  dialogue(D,()=>choix(C,c=>{const a=snap();let rep=[];
   if(c.r!=='non'&&o.type==='label'){const v=vote(o),pour=v.filter(x=>x.pour).length;rep.push(['',`Vote : ${v.map(x=>x.id+(x.pour?' pour':' contre')).join(', ')}.`]);
-   if(pour<2){S.offres=S.offres.filter(x=>x!==o);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
+   if(pour<2){M.retirerOffre(S,o.id);rep.push(['','Le groupe dit non à la majorité. L\'offre est refusée.'],['KLN','La VAR est négative, frérot.']);sauver();return conclure(a,rep,o.reel)}}
   const r=M.repondre(S,o.id,c.r!=='non',c.r==='contre'?{avance:Math.round(o.avance*1.5),part:Math.min(.6,o.part+.05)}:null);rep.push(['',r.msg||'C\'est noté.']);sauver();conclure(a,rep,o.reel)}))}
 function jouerConcert(c,l,ensuite){c.vu=true;const plein=c.vendus>=c.jauge*.97,lv=photoDe('coulisses');
  ouvrirScene(lv[0],c.salle.split(' (')[0]+' · après le concert','Moment simulé',false,lv[1]);SCN._suite=ensuite||null;

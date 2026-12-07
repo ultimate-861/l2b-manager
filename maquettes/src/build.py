@@ -1,6 +1,6 @@
 # Équivalent Python de build.ps1 : assemble les pages en un seul fichier (photos en base64, données, moteur).
 # Usage : python3 build.py            -> construit 03-prototype et 04-jeu
-import re, base64, io, os, json
+import re, base64, io, os, json, hashlib
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__))
 photos = os.path.join(here, '..', 'photos')
@@ -39,7 +39,7 @@ def construire(src, out):
     if '/*INTERFACE*/' in html: html = html.replace('/*INTERFACE*/', lire('interface.js'))
     if '/*MONDE*/' in html: html = html.replace('/*MONDE*/', lire('monde.js'))
     if '/*MOMENTS*/' in html: html = html.replace('/*MOMENTS*/', lire('moments.js'))
-    if '/*ENLIGNE*/' in html: html = html.replace('/*ENLIGNE*/', lire('enligne.js'))
+    if '/*ENLIGNE*/' in html: html = html.replace('/*ENLIGNE*/', lire('enligne.js').replace("/*VERSION*/''", repr(VERSION)))
     noms = sorted(set(re.findall(r'\{\{([a-z0-9/-]+)\}\}', html)))
     for n in noms: html = html.replace('{{%s}}' % n, photo(n))
     for marque, f in (('<!--CATALOGUE-->', 'catalogue.js'), ('<!--DONNEES-->', 'donnees.js'), ('<!--MOTEUR-->', 'moteur.js')):
@@ -50,5 +50,13 @@ def construire(src, out):
     p = os.path.join(here, '..', out)
     open(p, 'w', encoding='utf-8').write(html)
     print('%s : %d photos, %d Ko' % (out, len(noms), os.path.getsize(p) // 1024))
+# Version du moteur : le serveur anti-triche rejoue les parties avec exactement le même moteur et les mêmes données
+VERSION = hashlib.sha1((lire('moteur.js') + lire('donnees.js')).encode('utf-8')).hexdigest()[:12]
+srv = os.path.join(here, '..', '..', 'serveur', 'moteur-serveur.js')
+open(srv, 'w', encoding='utf-8').write('// Généré par maquettes/src/build.py (copie du moteur et des données du jeu) : ne pas modifier à la main.\n'
+    'export const VERSION = %r;\n' % VERSION +
+    'export function creerMoteur() { const root = {}; (function (window, globalThis, module) {\n' + lire('donnees.js') + '\n;\n' + lire('moteur.js') +
+    '\n})(root, root, undefined); return root.Moteur; }\n')
+print('moteur serveur : version', VERSION)
 construire('03-prototype.src.html', '03-prototype.html')
 construire('04-jeu.src.html', '04-jeu.html')

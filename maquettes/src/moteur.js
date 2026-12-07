@@ -608,7 +608,14 @@ function opportunites(S){const D=DATA(),d=iso(dateOf(S));let id=S.t+'-';
   msg(S,'Capitol Music France','On suit L2B de près. On vous propose une licence avec une avance de '+av.toLocaleString('fr-FR')+' €.')}
 }
 
-const API={qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+/* ---------- Actions venues de l'interface (passent par le moteur pour que le serveur puisse rejouer la partie) ---------- */
+function actionLieu(S,k){if(S.semaine.creneaux<1)return {ok:false};S.semaine.creneaux--;S.semaine.actions.push(String(k));
+ if(k==='soiree')appliquer(S,{moral:7,energie:4});
+ if(k==='freestyle')appliquer(S,{buzz:(1.5+rnd(S)*2)*(1-S.buzz/110),insta:S.insta*.01+S.fans*.004,energie:-6});
+ if(k==='devoirs')appliquer(S,{levee:1,moral:-2});return {ok:true}}
+function retirerOffre(S,id){S.offres=S.offres.filter(x=>x.id!==id);return {ok:true}}
+function noterVerdict(S,v){S.dernierVerdict={t:S.t,v:String(v.v),id:v.id,neg:Array.isArray(v.neg)?v.neg.slice(0,8).map(String):[]};return {ok:true}}
+const API={actionLieu,retirerOffre,noterVerdict,qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,echelle,avisDA,dateOf,iso,potentielReel,attendu};
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
