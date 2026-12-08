@@ -278,4 +278,5 @@ $('liste').onclick=async ev=>{const b=ev.target.closest('button[data-a]');if(!b)
  if(!confirm((a==='reset'?'Remettre à zéro la carrière de ':'Supprimer le compte de ')+(p.pseudo||p.id)+' ?'+(a==='supprimer'?' Sa partie sera effacée sur son appareil à la prochaine connexion.':'')))return;
  try{await api('/api/admin/'+a,{id:p.id});charger()}catch(x){alert(x.message)}};
 if(MDP)charger();
+setInterval(()=>{if(MDP&&!document.hidden&&!$('app').classList.contains('hid'))charger()},20000); /* mise à jour automatique toutes les 20 s */
 </script></body></html>`;
