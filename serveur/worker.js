@@ -1,6 +1,6 @@
 /* L2B Manager · serveur anti-triche (Cloudflare Worker + D1)
    - POST /api/sync      : le jeu envoie sa progression ; le serveur la vérifie et remet à zéro les tricheurs
-   - GET  /admin         : interface admin (mot de passe ADMIN_MDP, secret du Worker)
+   - GET  /admin         : interface admin (mot de passe vérifié par son empreinte ADMIN_HASH, jamais stocké en clair)
    - /api/admin/...      : liste des parties, remise à zéro, suppression
    La partie est rejouée par le serveur avec le même moteur : c'est sa copie qui fait foi, jamais les chiffres du téléphone. */
 
@@ -20,7 +20,7 @@ const cors = req => {
    Le hasard d'une carrière vient d'une graine tirée par le serveur (HMAC secret + identifiant de carrière).
    Le téléphone ne peut pas choisir une « bonne » graine, et les nouvelles carrières sont limitées par IP et par jour. */
 async function graineDe(env, pid) {
-  const sel = env.SEL || env.ADMIN_MDP || 'l2b';
+  const sel = env.SEL || 'l2b';
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(sel), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('graine|' + pid)));
   return ((sig[0] << 24) | (sig[1] << 16) | (sig[2] << 8) | sig[3]) | 0;
@@ -130,6 +130,12 @@ async function sync(req, env) {
 /* ---------- Admin ---------- */
 function egal(a, b) { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
+/* le mot de passe admin n'est stocké nulle part en clair : seulement son empreinte PBKDF2 (100 000 tours, sel secret) */
+async function empreinte(mdp, sel) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp.slice(0, 200)), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('admin|' + sel), iterations: 100000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
 async function admin(req, env, url) {
   /* anti force brute : 5 essais ratés par IP et par 15 minutes, puis blocage */
   const ip = req.headers.get('cf-connecting-ip') || '?', now = Date.now();
@@ -139,7 +145,7 @@ async function admin(req, env, url) {
   /* et 40 essais ratés au total (toutes IP confondues) par heure : changer d'IP ne permet pas de tester des milliers de mots de passe */
   const tous = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind('*').first();
   if (tous && tous.n >= 40 && now - tous.depuis < 3600e3) return json({ erreur: 'Page admin verrouillée pendant une heure (trop d\'essais ratés).' }, 429);
-  if (!env.ADMIN_MDP || env.ADMIN_MDP.length < 20 || !egal(req.headers.get('x-admin') || '', env.ADMIN_MDP)) {
+  if (!env.ADMIN_HASH || !env.SEL || !egal(await empreinte(req.headers.get('x-admin') || '', env.SEL), env.ADMIN_HASH)) {
     const neuf = !es || now - es.depuis >= 15 * 60e3, neufT = !tous || now - tous.depuis >= 3600e3;
     await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind(ip, neuf ? 1 : es.n + 1, neuf ? now : es.depuis).run();
     await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind('*', neufT ? 1 : tous.n + 1, neufT ? now : tous.depuis).run();
