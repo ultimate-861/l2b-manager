@@ -288,11 +288,15 @@ function renderBilan(){if(!BILAN){/* après un rechargement, le bilan détaillé
   ${h.length?`<div class="lbl">Depuis la sortie</div><div class="card kpis3"><div><b>${kfmt(h[0])}</b><small>1re semaine</small></div><div><b>${kfmt(ts.total||0)}</b><small>au total</small></div><div><b>${h.length}</b><small>semaines</small></div></div>`:''}
   <div class="btn" data-go="home">Continuer</div></div>`);return}const b=BILAN;
  put('bilBody',`<div class="verdict"><div class="lab">${esc(b.lab)}</div><h2>${esc(b.verdict)}</h2><p class="mut" style="margin-top:6px">${esc(b.sous)}</p>${b.att?`<p style="margin-top:8px;font-size:13.5px;line-height:1.4">Le public attendait environ <b>${kfmt(b.att)}</b> écoutes, le son en a fait <b>${kfmt(b.fait||0)}</b>.<br><span class="mut">${b.verdict==='FLOP'?'Moins de 72 % de l\'attendu = flop.':b.verdict==='HIT'?'Plus de 175 % de l\'attendu = hit.':b.verdict==='VIRAL'?'Le son a pris sur les réseaux.':b.prem?'Premier son : pas de flop compté, il fallait bien commencer.':'Entre 72 % et 175 % de l\'attendu = correct.'} Le verdict compare au niveau habituel de L2B, pas à la qualité seule du son.</span></p>`:''}</div>
-  <div class="pad" style="padding-top:0">${b.raisons.length?`<div class="lbl">Pourquoi</div><div class="card">${b.raisons.map(r=>`<div class="why"><b class="${r[0]==='+'?'pos':'neg'}">${r[0]==='+'?'+':'−'}</b> ${esc(r.slice(1))}</div>`).join('')}</div>`:''}
+  <div class="pad" style="padding-top:0">${b.liste?`<div class="lbl">Les ${b.liste.length} sons du projet · 7 premiers jours</div><div class="card">${b.liste.map(x=>`<div class="li"><span style="color:#fff">${esc(x[0])}</span><span>${nf(x[1])} écoutes</span></div>`).join('')}</div>`:''}${b.raisons.length?`<div class="lbl">Pourquoi</div><div class="card">${b.raisons.map(r=>`<div class="why"><b class="${r[0]==='+'?'pos':'neg'}">${r[0]==='+'?'+':'−'}</b> ${esc(r.slice(1))}</div>`).join('')}</div>`:''}
   <div class="lbl">La semaine en chiffres</div><div class="card kpis3"><div><b>${kfmt(b.streams)}</b><small>écoutes</small></div><div><b>${eu0(b.revenus)}</b><small>revenus</small></div><div><b>${b.fans>=0?'+':''}${kfmt(b.fans)}</b><small>fans</small></div></div>
   <div class="btn" data-go="home">Continuer</div></div>`)}
-function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===S.t-1);
- if(!sor){BILAN=null;return}const t=T(sor.id),k=sor.hist[0]/Math.max(1,sor.att||M.attendu(Object.assign({},S,{t:S.t-1})));
+function faireBilan(r,sortiesAvant){let sor=Object.values(S.titres).find(t=>t.etat==='sorti'&&t.sortie===S.t-1);
+ if(!sor){BILAN=null;return}const t=T(sor.id);
+ /* EP / album : tous les sons du projet comptent (somme des écoutes de la semaine), pas seulement le premier */
+ const tous=sor.projet?Object.values(S.titres).filter(x=>x.etat==='sorti'&&x.sortie===sor.sortie&&x.projet===sor.projet).sort((a,b)=>(b.hist[0]||0)-(a.hist[0]||0)):[sor];
+ const fait=tous.reduce((a,x)=>a+(x.hist[0]||0),0),attAvant=(()=>{const p=Object.values(S.titres).filter(x=>x.etat==='sorti'&&x.att&&x.sortie<sor.sortie).sort((a,b)=>b.sortie-a.sortie)[0];return p?p.att:M.attendu(Object.assign({},S,{t:S.t-1}))})(),attT=tous.reduce((a,x)=>a+Math.max(1,x.att||attAvant),0),k=fait/Math.max(1,attT);
+ if(tous.length>1){sor=Object.assign({},sor,{viral:tous.some(x=>x.viral)&&k>=1,surprise:tous.every(x=>x.surprise),a:tous.reduce((a,x)=>a+(x.a||0),0)/tous.length})}
  const prem=Object.values(S.titres).filter(x=>x.etat==='sorti').length<=1&&!sor.projet;let verdict=sor.viral?'VIRAL':k>1.75?'HIT':k<.72?'FLOP':'CORRECT';const R=[];
  if(prem&&verdict==='FLOP'){verdict='CORRECT';R.push('+Premier son : le quartier a écouté. Pour un début, c\'est normal de partir de presque rien.')}
  if(sor.a>.7)R.push('+Le son est fort : ton DA y croyait.');else if(sor.a<.35)R.push('-Le son n\'était pas encore au niveau.');
@@ -302,15 +306,14 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  if(sor.opts.featx)R.push('+Feat avec '+sor.opts.featx+'.');if(sor.opts.clip==='Pas de clip')R.push('-Pas de clip : juste l\'audio, moins de vues YouTube.');else if(sor.opts.clip&&sor.opts.clip!=='Au téléphone')R.push('+Clip signé '+sor.opts.clip+(sor.opts.lieu&&sor.opts.lieu!=='Au quartier'?', tourné à '+sor.opts.lieu:'')+'.');else R.push('-Clip filmé au téléphone.');
  if(sor.opts.teaser)R.push('+Les teasers ont fait monter l\'attente.');else R.push('-Sortie sans teaser.');
  if(sor.surprise&&!prem)R.unshift('-Le public n\'a pas accroché cette fois. Ça arrive même aux plus gros : attentes trop hautes, mauvais timing.'); if(sor.rival)R.push('-'+sor.rival+' sortait le même vendredi.');if(sor.viral)R.push('+L\'extrait a pris sur TikTok.');
- S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
- M.noterVerdict(S,{v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))});S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
- if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
+ S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+(tous.length>1?sor.projet:t.titre),texte:verdict+' · '+nf(fait)+' écoutes en 7 jours',go:'bilan'}).slice(-300);
+ M.noterVerdict(S,{v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))});S.notifs.push({app:'streams',titre:'Bilan J+7 · '+(tous.length>1?sor.projet:t.titre),texte:verdict+' · '+nf(fait)+' écoutes en 7 jours',go:'bilan'});
  /* la raison principale d'abord : le verdict compare aux attentes du public, pas au son tout seul */
- {const att=sor.att||M.attendu(Object.assign({},S,{t:S.t-1}));
+ {const att=attT;
   if(!sor.surprise&&!sor.viral){if((verdict==='FLOP'||verdict==='CORRECT')&&sor.a>.7&&sor.aRef>.6)R.unshift('-Vos derniers sons étaient très forts : le public attendait encore plus. Le son est bon, mais la barre était très haute.');
    if(verdict==='HIT'&&sor.a<.45)R.unshift('+Vos derniers sons étaient plus faibles : le public attendait peu, il a été surpris en bien. Le buzz et la promo ont porté le son.')}
   const bon=verdict==='HIT'||verdict==='VIRAL';R.sort((x,y)=>(bon?(x[0]==='-')-(y[0]==='-'):(x[0]==='+')-(y[0]==='+')));
-  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',att:Math.round(att),fait:sor.hist[0],prem:prem&&sor.hist[0]<att*.72,raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}}
+  BILAN={lab:'BILAN · J+7',verdict,nom:tous.length>1?sor.projet:null,liste:tous.length>1?tous.map(x=>[T(x.id).titre,x.hist[0]||0]):null,sous:(tous.length>1?'« '+sor.projet+' » · '+tous.length+' sons':t.titre)+' · '+nf(fait)+' écoutes en 7 jours',att:Math.round(att),fait,prem:prem&&sor.hist[0]<att*.72,raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}}
 /* ---------- Réseaux ---------- */
 function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.insta,'abonnés','Publier une photo'],tiktok:['TikTok','tiktok','l2b',S.tiktok,'abonnés','Poster un extrait'],snap:['Snapchat','snap','l2b.gang',null,'','Poster une story']}[id];
  const fait=S.semaine.posts[id];

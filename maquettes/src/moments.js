@@ -283,12 +283,12 @@ const COMM={FLOP:[['D2','La VAR est négative… ça bouge pas trop 👀'],['Un 
 function tirerComm(v,titre){const P=(COMM[v]||COMM.CORRECT).map((m,i)=>[m,v+i]),vus=S.commVus||[];
  let L=P.filter(x=>!vus.includes(x[1]));if(L.length<4)L=P;L=L.sort(()=>Math.random()-.5).slice(0,4);
  S.commVus=vus.concat(L.map(x=>x[1])).slice(-30);return L.map(x=>[x[0][0],x[0][1].replace('{t}',titre)])}
-function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=sor.hist[0]||0,v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
+function nuitSortie(B,sor,fin){const E=document.getElementById('nuit'),ti=T(sor.id),tot=B.fait!=null?B.fait:(sor.hist[0]||0),v=B.verdict,col={FLOP:'#ff453a',CORRECT:'#ffd60a',HIT:'#30d158',VIRAL:'#bf5af2'}[v];
  const fond=PHOTO[sor.studio]||'{{studio-console}}',img=`url(${poch(ti.id)}),url(${fond})`;
  put('nuit',`<div class="nu-bg" id="nuBg" style="background-image:${img}"></div><div class="nu-sh"></div>
   <div class="nu-skip" id="nuSkip">Passer ›</div>
   <div class="nu-c"><div class="nu-h" id="nuH">Jeudi · 23:59:57</div><div class="nu-cov" id="nuCov" style="background-image:${img}"></div>
-   <div class="nu-ti"><b>${esc(ti.titre)}</b><span>L2B</span></div>
+   <div class="nu-ti"><b>${esc(B.nom||ti.titre)}</b><span>L2B${B.liste?' · '+B.liste.length+' sons':''}</span></div>
    <div class="nu-k" id="nuK">Tout le monde attend devant son téléphone.</div><div class="nu-lab" id="nuLab"></div>
    <div class="nu-notifs" id="nuN"></div><div id="nuV"></div></div>`);
  E.classList.add('on');AU.init();let tm=[],fini=false,raf=0;const T_=(f,ms)=>tm.push(setTimeout(f,ms));
