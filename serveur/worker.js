@@ -95,7 +95,11 @@ async function sync(req, env) {
     if (!S) return { action: 'resync', logN: -1 };
     if (log.length > 20000) raison = 'Journal trop long.';
     else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4) raison = 'Trop de semaines jouées en trop peu de temps.';
-    else { E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu'; }
+    else {
+      E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu';
+      /* actions d'une ancienne version du jeu : jamais de sanction ; si elles ne se rejouent pas, la copie du serveur fait foi */
+      if (b.vieux === true) { force = true; if (raison) { S = await lireEtat(env, id); raison = null; } }
+    }
   } else {
     /* nouvelle carrière : le serveur la crée avec SA graine et rejoue les premières actions */
     if (b.logFrom !== 0) return { action: 'resync', logN: -1 };

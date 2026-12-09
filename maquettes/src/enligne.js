@@ -22,8 +22,9 @@ const etatPlein=()=>{const o={};for(const k in S)if(k!=='_log')o[k]=S[k];return 
 async function synchro(){if(!SERVEUR||!S||ARRET)return;if(elEnCours){elEncore=true;return}elEnCours=true;elDernier=Date.now();
  try{for(let essai=0;essai<3;essai++){
   if(!S._logVer||!S._log.length)S._logVer=VERSION;
-  const n=S._log.length,rebase=S._import||S._logVer!==VERSION;
-  const corps={id:EL.id,pid:S.pid,pseudo:EL.pseudo,ver:VERSION,seed:S._seed,logFrom:S._logN,log:rebase?[]:S._log.slice(0,n),
+  /* actions jouées avec une ancienne version du jeu : le serveur les rejoue quand même (sans sanction) au lieu de les perdre */
+  const n=S._log.length,rebase=!!S._import,vieux=S._logVer!==VERSION;
+  const corps={id:EL.id,pid:S.pid,pseudo:EL.pseudo,ver:VERSION,vieux,seed:S._seed,logFrom:S._logN,log:rebase?[]:S._log.slice(0,n),
    claim:{t:S.t,groupe:S.groupe,fans:S.fans,rng:S.rng,n:S.ledger.length},
    meta:{date:M.iso(M.dateOf(S)),obj:OBJC().filter(o=>o[1]).length,legende:S.legende||''},
    etat:rebase?etatPlein():undefined};
@@ -33,7 +34,8 @@ async function synchro(){if(!SERVEUR||!S||ARRET)return;if(elEnCours){elEncore=tr
   if(r.action==='resync'){const k=r.logN-S._logN;if(k>0&&k<=S._log.length){S._log.splice(0,k);S._logN=r.logN;sauver();continue}if(k<0||k>S._log.length){S._import=true;continue}break}
   if(r.action==='ok'){EL.panne=0;if(rebase){S._log.splice(0,n);S._import=false}else S._log.splice(0,n);S._logN=r.logN;S._logVer=S._log.length?VERSION:'';sauver();EL.tOk=S.t;elEcrire()}
   else if(r.action==='correction')corriger(r);
-  else if(r.action==='version'){try{if(r.ver!==VERSION&&!sessionStorage.getItem('l2b-maj-'+r.ver)){sessionStorage.setItem('l2b-maj-'+r.ver,'1');sessionStorage.setItem('l2b-reprise','1');sauver();location.replace(location.pathname+'?v='+r.ver)}}catch(e){}}
+  /* le serveur a une autre version (mise à jour en cours) : ce n'est jamais la faute du joueur, on ne bloque pas, on recharge au plus toutes les 90 s */
+  else if(r.action==='version'){EL.panne=Date.now();elEcrire();try{const k='l2b-maj-t',d=+sessionStorage.getItem(k)||0;if(r.ver!==VERSION&&Date.now()-d>90000){sessionStorage.setItem(k,String(Date.now()));sessionStorage.setItem('l2b-reprise','1');sauver();location.replace(location.pathname+'?v='+r.ver)}}catch(e){}}
   else if(r.action==='reset')remiseAZero(r);
   else if(r.action==='attente'&&r.msg)wtoast(r.msg);
   break}

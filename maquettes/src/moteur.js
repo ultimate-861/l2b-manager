@@ -559,7 +559,11 @@ function semaineSuivante(S){
  S.hist.push({t:S.t,streams:sem,yt:ytv,revenus:eur(net+yt),fans:S.fans,buzz:r0(S.buzz),spotify:sp,pf:parPF.map(p=>p.streams)});
  S.auditeurs=r0(S.hist.slice(-4).reduce((s,h)=>s+h.spotify,0)/8);  // réglage : ~8 écoutes par auditeur et par mois
  classement(S);
- S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};if(S.tournages&&S.tournages.length){S.tournages.forEach(o=>tourner(S,o));S.tournages=[]}majRivaux(S);rappelProjet(S);tirerDefis(S);
+ const limAvant=dateOf(S).getTime()+150*DAY;
+ S.t++;S.semaine={creneaux:creneaux(S),posts:{},actions:[]};
+ /* nouveaux vrais sons qui deviennent disponibles au studio cette semaine : le groupe prévient */
+ {const limApres=dateOf(S).getTime()+150*DAY,nv=DATA().titres.filter(t=>!t.inedit&&!S.titres[t.id]&&Date.parse(t.date)>limAvant&&Date.parse(t.date)<=limApres);
+  if(nv.length){const n=nv.map(t=>'« '+t.titre+' »').slice(0,3).join(', ');msg(S,'iDS','Frérot on a '+(nv.length>1?'des nouveaux sons':'un nouveau son')+' : '+n+'. On va au studio ? ⭕️')}}if(S.tournages&&S.tournages.length){S.tournages.forEach(o=>tourner(S,o));S.tournages=[]}majRivaux(S);rappelProjet(S);tirerDefis(S);
  if(S.t%4===0&&rnd(S)<.5)petitMessage(S);
  return {streams:sem,yt:ytv,revenus:net+yt,fans:S.fans-fansAv,parPF};
 }
@@ -571,7 +575,8 @@ function petitMessage(S){const k=pick(S,['KLN','iDS','D2']);const m=S.membres.fi
  const L={KLN:['J\'ai une mélodie dans la tête depuis ce matin 🐐','Faut qu\'on retourne au studio, j\'ai un refrain ✨','On fait pas les petios, on le sort grando 🐐','J\'ai capté un délire pour le prochain son ✨','Ce soir je reste dans mon coin, j\'écris 🐐','Le prochain refrain va régaler les gens, je te dis ✨','Faut level up frérot. Paris nous attend 🐐','Mets-toi sur le prochain son, celui-là c\'est le movie ✨','La fami a écouté le dernier son, ils ont capté le délire 🐐'],
   iDS:['Frérot t\'es pas dynamique là, on bouge quand ? ⭕️','Le Bois nous suit, faut envoyer 🧨','Tout pour l\'équipe frérot ⭕️','Je suis dynamique aujourd\'hui, on dynamise tout ⭕️🧨','Bois-l\'Abbé c\'est le noyau, on oublie jamais ⭕️','J\'ai un couplet, ça va booster le son 🧨','Les grandos du quartier ont écouté. Ils ont dit c\'est dynamique ⭕️','Fast life frérot, on ralentit pas 🧨','Réponds au bigo frérot 😭⭕️'],
   D2:['Wsh je suis dynamique moi, on va au studio ou quoi ⏳','Tu captes la VAR ? Faut un clip là 👀','La graille chez moi ce soir, après on bosse ⏳','On est des anciens jeunes maintenant, faut assumer 👀','J\'ai cette VAR pour le prochain délire ⏳','Chacun fait parler son univers, c\'est ça L2B 👀','Ça nous booste de voir les gens chanter nos sons ⏳']};
- const pool=L[k].slice();if(pret)pool.push({KLN:'Le son il est prêt, on attend quoi pour le sortir ? 🐐',iDS:'Frérot le son est prêt, sors-le ⭕️',D2:'On sort quand ?? Le son il est prêt ⏳👀'}[k]);
+ const pool=L[k].slice();if(pret&&!S.projet)pool.push({KLN:'Le son il est prêt, on attend quoi pour le sortir ? 🐐',iDS:'Frérot le son est prêt, sors-le ⭕️',D2:'On sort quand ?? Le son il est prêt ⏳👀'}[k]);
+ if(pret&&S.projet)pool.push({KLN:'On garde les sons pour le '+S.projet.type+', ça va être lourd 🐐',iDS:'Le '+S.projet.type+' arrive frérot, on lâche rien ⭕️',D2:'Les gens vont rien comprendre quand le '+S.projet.type+' va sortir ⏳'}[k]);
  S.msgVus=S.msgVus||[];let libres=pool.filter(x=>!S.msgVus.includes(x));if(!libres.length){S.msgVus=S.msgVus.filter(x=>!pool.includes(x));libres=pool}
  const t=pick(S,libres);S.msgVus.push(t);if(S.msgVus.length>60)S.msgVus.shift();msg(S,k,t)}
 
