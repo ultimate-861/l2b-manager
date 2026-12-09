@@ -550,7 +550,8 @@ function semaineSuivante(S){
   S.membres.forEach(m=>{m.energie=clamp(m.energie-25-((c.soirs||1)-1)*10,0,100);m.niveau+=1.5*(c.soirs||1);m.moral=clamp(m.moral+(plein>.8?12:-8),0,100)});
   journal(S,c.salle+((c.soirs||1)>1?' ('+c.soirs+' soirs)':'')+' : '+c.vendus+' / '+c.jauge+(plein>=.999?' (complet)':''));notif(S,'agenda',c.salle,((c.soirs||1)>1?c.soirs+' soirs, ':'')+c.vendus+' personnes. '+(plein>=.999?'COMPLET.':r0(plein*100)+' % de remplissage.'))});
  /* 6. Membres */
- const vac=enVacances(S);S.membres.forEach(m=>{m.energie=clamp(m.energie+(vac?14:9),0,100);m.moral=clamp(m.moral+(m.energie<30?-4:1)+(sem>attendu(S)?1:0),0,100);m.niveau=clamp(m.niveau+.08,0,100)});
+ /* récupération : un peu chaque semaine, et 6 d'énergie en plus par jour laissé libre (une semaine sans rien faire repose vraiment) */
+ const vac=enVacances(S),libres=clamp(S.semaine.creneaux|0,0,7);S.recup=libres*6;S.membres.forEach(m=>{m.energie=clamp(m.energie+(vac?14:9)+libres*6,0,100);m.moral=clamp(m.moral+(m.energie<30?-4:1)+(sem>attendu(S)?1:0),0,100);m.niveau=clamp(m.niveau+.08,0,100)});
  /* 7. Opportunités réelles et offres */
  opportunites(S);S.offres=S.offres.filter(o=>o.expire>S.t);
  /* 8. Bilan, historique, temps */
