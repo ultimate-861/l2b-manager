@@ -77,6 +77,8 @@ function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.
  document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',son())};
  const partir=fn=>{clearInterval(window._tiDiapo);AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);
+ /* rechargement après une correction du serveur ou une mise à jour : on reprend directement la partie, sans repasser par le menu */
+ if(encours){let r=null;try{r=sessionStorage.getItem('l2b-reprise');sessionStorage.removeItem('l2b-reprise')}catch(e){}if(r){clearInterval(window._tiDiapo);E.classList.remove('on');try{AU.init();RADIO.demarrer()}catch(e){}reprendre();return}}
  document.getElementById('tiNew').onclick=e=>{const b=e.currentTarget;if(encours&&!b.dataset.sur){b.dataset.sur=1;b.textContent='Touche encore : ta carrière sera effacée';b.classList.add('dang');return}
   if(encours){try{localStorage.removeItem(CLE)}catch(e){}location.reload();return}
   partir(()=>ouverture(debutChapitre1))}}

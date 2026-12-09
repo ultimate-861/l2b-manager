@@ -58,7 +58,8 @@ function rejouer(E, S, log) {
   }
   return null;
 }
-const ecart = (S, c) => !c || S.t !== c.t || S.rng !== c.rng || Math.abs(S.groupe - c.groupe) > 0.05 || Math.abs(S.fans - c.fans) > 1 || S.ledger.length !== c.n;
+/* l'état du hasard n'est pas comparé : chaque action retire ses dés depuis la graine (voir moteur), il n'influence rien */
+const ecart = (S, c) => !c || S.t !== c.t || Math.abs(S.groupe - c.groupe) > 0.05 || Math.abs(S.fans - c.fans) > 1 || S.ledger.length !== c.n;
 /* écart en faveur du joueur = triche ; petit écart (arrondis d'un autre navigateur) = la version du serveur remplace la sienne */
 const trop = (S, c) => num(c.groupe) && num(c.fans) && (c.groupe - S.groupe > 500 || c.fans - S.fans > Math.max(500, S.fans * 0.05));
 

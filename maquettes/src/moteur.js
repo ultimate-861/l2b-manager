@@ -131,6 +131,7 @@ function finitionStudio(st){const q=qualStudio(st);
   label:q<-1?'finitions légères':q<1?'finitions correctes':q<3?'bonnes finitions':q<5?'très bonnes finitions':'finitions de pro'}}
 function cibleSeance(S,st,b,qui,perf){qui=qui&&qui.length?qui:['KLN','iDS','D2'];const ms=membresQui(S,qui),niv=moy(ms,m=>m.niveau),en=moy(ms,m=>m.energie),mo=moy(ms,m=>m.moral);
  return 26+niv*.6+b.bonus*1.6+qualStudio(st)+(qui.length===3?4:0)+(en<35?-12:0)+(mo-60)*.08+(perf!=null?(clamp(perf,0,1)-.6)*32+(perf<.35?-8:0):0)}
+const FINITIONS_MAX=4;  /* après l'enregistrement, 4 séances pour peaufiner, pas plus */
 function gainFinition(st,q,cible,perf){const F=finitionStudio(st),pf=perf==null?.7:clamp(.3+perf,.3,1.3),haut=Math.min(F.plaf,Math.max(cible,q)+12);
  return Math.max(0,haut-q)*F.eff*pf+(perf!=null&&perf>=.6?.6:0)}
 /* Ce que le joueur peut attendre d'une journée de finitions ici (sans le hasard) */
@@ -146,6 +147,7 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  if(S.semaine.creneaux<seances)return {ok:false,msg:'Pas assez de temps cette semaine ('+(enVacances(S)?'':'cours au collège, ')+S.semaine.creneaux+' jour(s) dispo).'};
  const ts0=S.titres[t.id];
  if(ts0&&ts0.etat==='sorti')return {ok:false,msg:'Déjà sorti.'};
+ if(ts0&&ts0.seances>=1+FINITIONS_MAX)return {ok:false,msg:'Le son est fini : '+FINITIONS_MAX+' séances de finition au maximum. Sors-le ou garde-le pour un projet.'};
  const heures=Math.max(st.heures_min||2,3),prixSeance=st.prix_h*heures,prixBeat=ts0&&ts0.beat===b.nom?0:b.prix,total=prixSeance*seances+prixBeat;
  if(S.groupe<total)return {ok:false,msg:'Pas assez d\'argent sur le compte du groupe ('+r0(S.groupe)+' € pour '+r0(total)+' €).'};
  const ts=ts0||(S.titres[t.id]={id:t.id,etat:'studio',q:0,seances:0,beat:null,cout:0});
@@ -643,7 +645,7 @@ function h32(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCode
 function des(S,nom,a){if(S.graine==null)S.graine=S.rng|0;const W=S.semaine||(S.semaine={});W.k=W.k||{};let cle=nom;try{cle+=JSON.stringify(a).slice(0,160)}catch(e){}
  const n=W.k[cle]=(W.k[cle]||0)+1;S.rng=h32(S.graine+'|'+S.t+'|'+cle+'|'+n)}
 const AVEC_DES=['actionLieu','retirerOffre','noterVerdict','jeterSon','annulerProjet','vacances','ecrireSon','annoncerProjet','repousserProjet','semaineSuivante','seance','sortir','poster','repos','reserver','repondre','effetScene'];
-const API={effetScene,actionLieu,retirerOffre,noterVerdict,qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+const API={FINITIONS_MAX,effetScene,actionLieu,retirerOffre,noterVerdict,qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,echelle,avisDA,dateOf,iso,potentielReel,attendu};
 AVEC_DES.forEach(k=>{const f=API[k];API[k]=function(S,...a){if(S&&typeof S==='object'&&S.semaine)des(S,k,a);return f(S,...a)}});delete API.alea;delete API.appliquer;delete API.tirerDefis;delete API.majPalier;
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;

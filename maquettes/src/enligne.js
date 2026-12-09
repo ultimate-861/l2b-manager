@@ -33,14 +33,14 @@ async function synchro(){if(!SERVEUR||!S||ARRET)return;if(elEnCours){elEncore=tr
   if(r.action==='resync'){const k=r.logN-S._logN;if(k>0&&k<=S._log.length){S._log.splice(0,k);S._logN=r.logN;sauver();continue}if(k<0||k>S._log.length){S._import=true;continue}break}
   if(r.action==='ok'){EL.panne=0;if(rebase){S._log.splice(0,n);S._import=false}else S._log.splice(0,n);S._logN=r.logN;S._logVer=S._log.length?VERSION:'';sauver();EL.tOk=S.t;elEcrire()}
   else if(r.action==='correction')corriger(r);
-  else if(r.action==='version'){try{if(r.ver!==VERSION&&!sessionStorage.getItem('l2b-maj-'+r.ver)){sessionStorage.setItem('l2b-maj-'+r.ver,'1');sauver();location.reload()}}catch(e){}}
+  else if(r.action==='version'){try{if(r.ver!==VERSION&&!sessionStorage.getItem('l2b-maj-'+r.ver)){sessionStorage.setItem('l2b-maj-'+r.ver,'1');sessionStorage.setItem('l2b-reprise','1');sauver();location.replace(location.pathname+'?v='+r.ver)}}catch(e){}}
   else if(r.action==='reset')remiseAZero(r);
   else if(r.action==='attente'&&r.msg)wtoast(r.msg);
   break}
  }catch(e){}
  elEnCours=false;if(elEncore){elEncore=false;synchro()}}
 /* petite différence de calcul (arrondis d'un autre navigateur, ancienne version) : la version du serveur remplace la tienne */
-function corriger(r){const S2=r.etat;if(!S2)return;UI_CLES.forEach(k=>{if(k in S)S2[k]=S[k]});S2._log=[];S2._logN=r.logN;S2._logVer='';S2._import=false;
+function corriger(r){const S2=r.etat;if(!S2)return;EL.tOk=S2.t;EL.panne=0;elEcrire();try{sessionStorage.setItem('l2b-reprise','1')}catch(e){}UI_CLES.forEach(k=>{if(k in S)S2[k]=S[k]});S2._log=[];S2._logN=r.logN;S2._logVer='';S2._import=false;
  ARRET=true;try{const j=JSONs(S2);localStorage.setItem(CLE,j);localStorage.setItem(CLE+'-s',sceau(j))}catch(e){}location.reload()}
 /* le serveur a remis la carrière à zéro (triche) ou l'admin a supprimé le compte */
 function remiseAZero(r){ARRET=true;
