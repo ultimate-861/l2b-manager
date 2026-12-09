@@ -9,7 +9,7 @@ const VERSION=/*VERSION*/'';  /* empreinte du moteur : le serveur doit avoir exa
 const SERVEUR=/\.test\.html$/.test(location.pathname)?'':SERVEUR_URL;  /* la version de test reste hors ligne */
 const EL_CLE='l2b-enligne',EL_GRACE=8;  /* semaines de jeu possibles sans connexion */
 /* champs propres à l'interface (scènes, tuto…) : gardés côté téléphone quand le serveur renvoie sa version */
-const UI_CLES=['chap1','scenes','nivVu','legende','nfVus','projetVu','carte','tuto','recSem','objFaits','commVus','pid','phVus','_seed'];
+const UI_CLES=['chap1','scenes','nivVu','legende','nfVus','projetVu','carte','tuto','recSem','objFaits','commVus','pid','phVus'];
 const EL={id:'',pseudo:'',pseudoVu:false,tOk:-1};
 try{Object.assign(EL,JSONp(localStorage.getItem(EL_CLE)||'{}'))}catch(e){}
 if(!EL.id)EL.id=rid();
@@ -35,6 +35,7 @@ async function synchro(){if(!SERVEUR||!S||ARRET)return;if(elEnCours){elEncore=tr
   else if(r.action==='correction')corriger(r);
   else if(r.action==='version'){try{if(r.ver!==VERSION&&!sessionStorage.getItem('l2b-maj-'+r.ver)){sessionStorage.setItem('l2b-maj-'+r.ver,'1');sauver();location.reload()}}catch(e){}}
   else if(r.action==='reset')remiseAZero(r);
+  else if(r.action==='attente'&&r.msg)wtoast(r.msg);
   break}
  }catch(e){}
  elEnCours=false;if(elEncore){elEncore=false;synchro()}}
@@ -56,7 +57,11 @@ function demanderPseudo(){if(!SERVEUR||EL.pseudoVu||document.getElementById('pse
  d.innerHTML='<div style="background:#1c1c1e;border-radius:18px;padding:20px;max-width:340px;width:100%;color:#fff;font:15px -apple-system,system-ui,sans-serif"><b style="font-size:20px;display:block;margin-bottom:6px">Ton pseudo</b><div style="color:#8e8e93;font-size:13px;line-height:1.4;margin-bottom:12px">Ta partie est vérifiée en ligne pour bloquer la triche. Le serveur garde ton pseudo, ta progression et ton adresse IP ; seul l\'admin du jeu les voit.</div><input id="pseudoIn" maxlength="24" placeholder="Pseudo" style="width:100%;box-sizing:border-box;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#000;color:#fff"><button id="pseudoOk" style="margin-top:12px;width:100%;font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:#fff;color:#000">Valider</button></div>';
  document.body.appendChild(d);const ok=()=>{EL.pseudo=(document.getElementById('pseudoIn').value||'').trim().slice(0,24);EL.pseudoVu=true;elEcrire();d.remove();synchro()};
  document.getElementById('pseudoOk').onclick=ok;document.getElementById('pseudoIn').onkeydown=e=>{if(e.key==='Enter')ok()}}
-if(SERVEUR){setTimeout(()=>{synchro();demanderPseudo()},1200);
+/* nouvelle carrière : la graine (le hasard de toute la carrière) est donnée par le serveur, pas choisie par le téléphone */
+async function graineServeur(){if(!SERVEUR||!S||S.t!==0||S._logN!==0||(S._log&&S._log.length)||S._graineOk)return;
+ try{const r=JSONp(await (await fetch(SERVEUR+'/api/graine',{method:'POST',headers:{'content-type':'application/json'},body:JSONs({pid:S.pid})})).text());
+  if(typeof r.graine==='number'&&S.t===0&&!S._log.length){S.rng=S.graine=S._seed=r.graine|0;S._graineOk=1;sauver()}}catch(e){}}
+if(SERVEUR){graineServeur();setTimeout(()=>{synchro();demanderPseudo()},1200);
  /* synchro toutes les 2 semaines de jeu, et au moins toutes les 30 s s'il reste des actions */
  setInterval(()=>{if(!S||ARRET||!S._log)return;if(S.t-Math.max(0,EL.tOk)>=2||(S._log.length&&Date.now()-elDernier>30000)||S._import)synchro()},5000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')synchro()})}

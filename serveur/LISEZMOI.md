@@ -9,5 +9,5 @@ Cloudflare Worker + base D1 (gratuit). Il vérifie chaque partie et sert l'inter
   avec « Remettre à zéro » et « Supprimer le compte ». Mot de passe : secret `ADMIN_MDP` du Worker.
 
 Déploiement : `wrangler d1 create l2b-manager`, mettre l'id dans `wrangler.toml`,
-`wrangler d1 execute l2b-manager --remote --file=schema.sql`, `wrangler secret put ADMIN_MDP`, `wrangler deploy`,
+`wrangler d1 execute l2b-manager --remote --file=schema.sql`, `wrangler secret put ADMIN_MDP` (20 caractères minimum), `wrangler secret put SEL` (secret des graines de carrière), `wrangler deploy`,
 puis mettre l'adresse du Worker dans `SERVEUR_URL` (maquettes/src/enligne.js) et reconstruire le jeu.

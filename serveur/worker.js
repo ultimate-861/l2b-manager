@@ -2,10 +2,10 @@
    - POST /api/sync      : le jeu envoie sa progression ; le serveur la vérifie et remet à zéro les tricheurs
    - GET  /admin         : interface admin (mot de passe ADMIN_MDP, secret du Worker)
    - /api/admin/...      : liste des parties, remise à zéro, suppression
-   Les règles de vérification sont dans verifier() : elles ne font jamais confiance au téléphone. */
+   La partie est rejouée par le serveur avec le même moteur : c'est sa copie qui fait foi, jamais les chiffres du téléphone. */
 
 import { VERSION, creerMoteur } from './moteur-serveur.js';
-const CAISSE_DEPART = 350;
+const EL_GRACE_MAX = 12;
 const ORIGINES = ['https://financialife.tech', 'https://www.financialife.tech', 'https://ultimate-861.github.io', 'null'];
 
 const json = (o, st = 200, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
@@ -16,40 +16,23 @@ const cors = req => {
     'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type, x-admin', 'vary': 'origin' };
 };
 
-/* ---------- Vérification d'une synchro ----------
-   base : ce que le serveur sait déjà de la carrière (ou le départ d'une nouvelle carrière)
-   b    : ce que le jeu envoie (seulement les nouvelles lignes du relevé et de l'historique) */
-function verifier(base, b, now, nouvelle) {
-  if (!num(b.t) || !num(b.groupe) || !num(b.fans) || b.t < 0 || b.fans < 0) return 'Données invalides.';
-  if (!Array.isArray(b.ledger) || !Array.isArray(b.hist)) return 'Données invalides.';
-  if (b.t < base.t) return 'Retour en arrière dans le temps (ancienne sauvegarde remise).';
-  /* temps réel : une semaine de jeu prend au moins ~1,2 s (écrans, animations) */
-  if (!nouvelle && base.vu && b.t - base.t > (now - base.vu) / 1200 + 4) return 'Trop de semaines jouées en trop peu de temps.';
-  /* historique des fans : semaine par semaine, croissance plafonnée */
-  let fPrev = base.hist_fans, tPrev = base.hist_t;
-  const fansA = new Map();
-  for (const h of b.hist) {
-    if (!h || !num(h.t) || !num(h.f)) return 'Historique invalide.';
-    if (tPrev != null && h.t !== tPrev + 1) return 'Historique des semaines incohérent.';
-    if (h.f > 1.3 * (fPrev + 2000) + 3000) return 'Fans qui augmentent trop vite (semaine ' + h.t + ').';
-    if (h.f > 5000 + 250 * Math.pow(Math.max(1, h.t), 1.6)) return 'Trop de fans pour ce moment de la carrière.';
-    fansA.set(h.t, h.f); fPrev = h.f; tPrev = h.t;
-  }
-  if (b.fans > 1.3 * (fPrev + 2000) + 3000) return 'Fans ajoutés en dehors du jeu.';
-  /* relevé bancaire : lignes ajoutées seulement, revenus de chaque semaine plafonnés par les fans */
-  let somme = base.ledger_sum, tMin = Math.max(0, base.t - 1);
-  const parSem = new Map();
-  for (const x of b.ledger) {
-    if (!x || !num(x.t) || !num(x.m) || typeof x.c !== 'string') return 'Relevé invalide.';
-    if (x.t < tMin - 1 || x.t > b.t + 1) return 'Ligne du relevé à une date impossible.';
-    if (x.c !== 'groupe') continue;
-    somme += x.m;
-    if (x.m > 0) parSem.set(x.t, (parSem.get(x.t) || 0) + x.m);
-  }
-  const fansVers = t => { let m = Math.max(1000, base.hist_fans || 0); for (const d of [-1, 0, 1]) if (fansA.has(t + d)) m = Math.max(m, fansA.get(t + d)); return m; };
-  for (const [t, v] of parSem) if (v > 3000 + 6 * fansVers(t)) return 'Revenus impossibles en semaine ' + t + ' (' + Math.round(v).toLocaleString('fr-FR') + ' €).';
-  if (Math.abs(somme - b.groupe) > 1) return 'Caisse modifiée : ' + Math.round(b.groupe).toLocaleString('fr-FR') + ' € au lieu de ' + Math.round(somme).toLocaleString('fr-FR') + ' €.';
-  return { somme, fPrev, tPrev };
+/* ---------- Graine des carrières ----------
+   Le hasard d'une carrière vient d'une graine tirée par le serveur (HMAC secret + identifiant de carrière).
+   Le téléphone ne peut pas choisir une « bonne » graine, et les nouvelles carrières sont limitées par IP et par jour. */
+async function graineDe(env, pid) {
+  const sel = env.SEL || env.ADMIN_MDP || 'l2b';
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(sel), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('graine|' + pid)));
+  return ((sig[0] << 24) | (sig[1] << 16) | (sig[2] << 8) | sig[3]) | 0;
+}
+const MAX_CARRIERES_JOUR = 15;
+async function quotaCarriere(env, ip) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS carrieres (ip TEXT, jour TEXT, n INTEGER, PRIMARY KEY (ip, jour))').run();
+  const jour = new Date().toISOString().slice(0, 10);
+  const r = await env.DB.prepare('SELECT n FROM carrieres WHERE ip=? AND jour=?').bind(ip, jour).first();
+  if (r && r.n >= MAX_CARRIERES_JOUR) return false;
+  await env.DB.prepare('INSERT INTO carrieres VALUES (?,?,1) ON CONFLICT(ip, jour) DO UPDATE SET n=n+1').bind(ip, jour).run();
+  return true;
 }
 
 async function journal(env, id, pseudo, ip, quoi) {
@@ -58,34 +41,13 @@ async function journal(env, id, pseudo, ip, quoi) {
 
 /* ---------- Rejeu des actions ----------
    Seules ces actions du moteur peuvent être rejouées ; leurs arguments sont nettoyés (le moteur borne déjà le reste). */
-const ACTIONS = new Set(['jeterSon','tirerDefis','annulerProjet','ecrireSon','annoncerProjet','repousserProjet','appliquer','majPalier','alea','semaineSuivante','seance','sortir','poster','repos','reserver','repondre','actionLieu','retirerOffre','noterVerdict','vacances']);
-const borne = (x, a, b) => num(x) ? Math.min(b, Math.max(a, x)) : undefined;
-/* les effets des scènes : jamais d'argent gagné, fans et buzz plafonnés */
-function effetPropre(S, e) {
-  if (!e || typeof e !== 'object') return null;
-  const o = {};
-  if (num(e.argent) && e.argent < 0) o.argent = Math.max(e.argent, -5000);
-  if (typeof e.lib === 'string') o.lib = e.lib.slice(0, 80);
-  if (num(e.fans)) o.fans = borne(e.fans, 0, S.fans * 0.031 + 10);
-  if (num(e.insta)) o.insta = borne(e.insta, 0, S.fans * 0.5 + S.insta * 0.02 + 100000);
-  if (num(e.buzz)) o.buzz = borne(e.buzz, -15, 10);
-  if (num(e.creneaux)) o.creneaux = borne(Math.round(e.creneaux), -9, 1);
-  if (num(e.levee)) o.levee = borne(e.levee, 0, 1);
-  if (e.quitteEcole === true) o.quitteEcole = true;
-  if (Array.isArray(e.malus) && e.malus.length === 2 && e.malus.every(num)) o.malus = [borne(e.malus[0], 0, 3), borne(e.malus[1], 0, 8)];
-  for (const k of ['moral', 'energie', 'confiance', 'niveau']) {
-    const v = e[k];
-    if (num(v)) o[k] = borne(v, -100, 100);
-    else if (v && typeof v === 'object') { const m = {}; for (const id of ['KLN', 'iDS', 'D2']) if (num(v[id])) m[id] = borne(v[id], -30, 30); o[k] = m; }
-  }
-  return o;
-}
+const ACTIONS = new Set(['jeterSon','annulerProjet','ecrireSon','annoncerProjet','repousserProjet','effetScene','semaineSuivante','seance','sortir','poster','repos','reserver','repondre','actionLieu','retirerOffre','noterVerdict','vacances']);
+/* les arguments sont bornés par le moteur lui-même (effets des scènes, prix, promo, contre-propositions) */
 function rejouer(E, S, log) {
   for (let i = 0; i < log.length; i++) {
     const x = log[i];
     if (!Array.isArray(x) || typeof x[0] !== 'string' || !ACTIONS.has(x[0]) || !Array.isArray(x[1]) || x[1].length > 4) return 'Action inconnue dans le journal (' + String(x && x[0]).slice(0, 30) + ').';
     let args = x[1];
-    if (x[0] === 'appliquer') args = [effetPropre(S, args[0])];
     try { E[x[0]](S, ...args); } catch (e) { return 'Action impossible à rejouer (' + x[0] + ').'; }
   }
   return null;
@@ -111,29 +73,15 @@ async function sync(req, env) {
   const E = creerMoteur();
   let S = null, mode = '', importee = meme ? row.importee : 0, raison = null;
 
+  let force = false;
   if (b.etat && typeof b.etat === 'object') {
-    /* partie sans journal (commencée avant le serveur, ou actions d'une ancienne version du jeu) : contrôle de vraisemblance */
-    const N = b.etat;
-    if (!Array.isArray(N.ledger) || !Array.isArray(N.hist) || !num(N.groupe) || !num(N.fans) || !num(N.t)) raison = 'Partie invalide.';
-    else {
-      const ancien = meme ? await lireEtat(env, id) : null;
-      let base, L = N.ledger, H = N.hist;
-      if (ancien) {
-        if (L.length < ancien.ledger.length || H.length < ancien.hist.length) raison = 'Relevé raccourci (ancienne sauvegarde remise).';
-        else {
-          const somme = ancien.ledger.reduce((a, x) => x.compte === 'groupe' ? a + x.montant : a, CAISSE_DEPART);
-          const somme2 = L.slice(0, ancien.ledger.length).reduce((a, x) => x.compte === 'groupe' ? a + x.montant : a, CAISSE_DEPART);
-          if (Math.abs(somme - somme2) > 1) raison = 'Anciennes lignes du relevé modifiées.';
-          base = { t: ancien.t, vu: row.vu, ledger_sum: somme, hist_fans: ancien.hist.length ? ancien.hist[ancien.hist.length - 1].fans : 0, hist_t: ancien.hist.length ? ancien.hist[ancien.hist.length - 1].t : null };
-          L = L.slice(ancien.ledger.length); H = H.slice(ancien.hist.length);
-        }
-      } else { base = { t: 0, vu: 0, ledger_sum: CAISSE_DEPART, hist_fans: 0, hist_t: null }; importee = 1; }
-      if (!raison) {
-        const v = verifier(base, { t: N.t, groupe: N.groupe, fans: N.fans, ledger: L.map(x => ({ t: x.t, c: x.compte, m: x.montant })), hist: H.map(h => ({ t: h.t, f: h.fans })) }, now, !ancien);
-        if (typeof v === 'string') raison = v;
-      }
-      if (!raison) { S = N; delete S._log; delete S._import; mode = ancien ? 'rebase' : 'import'; }
+    /* ancienne version du jeu ou journal perdu : c'est la copie du serveur qui fait foi, les actions non vérifiées sont perdues */
+    const ancien = meme ? await lireEtat(env, id) : null;
+    if (!ancien) {
+      await journal(env, id, pseudo, ip, 'Ancienne sauvegarde non vérifiable refusée (semaine ' + (num(b.etat.t) ? b.etat.t : '?') + ')');
+      return { action: 'reset', raison: 'Cette sauvegarde n\'a jamais été vérifiée par le serveur du jeu : elle ne peut pas être reprise. Nouvelle carrière.' };
     }
+    return { action: 'correction', logN: row.log_n, etat: ancien };
   } else if (meme) {
     if (b.logFrom !== row.log_n) return { action: 'resync', logN: row.log_n };
     S = await lireEtat(env, id);
@@ -142,15 +90,19 @@ async function sync(req, env) {
     else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4) raison = 'Trop de semaines jouées en trop peu de temps.';
     else { E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu'; }
   } else {
-    /* nouvelle carrière : le serveur la recrée à partir de sa graine et rejoue tout */
-    if (!num(b.seed) || b.logFrom !== 0) return { action: 'resync', logN: -1 };
-    S = E.nouvellePartie(b.seed); S._seed = b.seed; S.pid = pid;
+    /* nouvelle carrière : le serveur la crée avec SA graine et rejoue les premières actions */
+    if (b.logFrom !== 0) return { action: 'resync', logN: -1 };
+    const g = await graineDe(env, pid);
+    if (b.seed !== g && !(await quotaCarriere(env, ip))) return { action: 'attente', msg: 'Trop de nouvelles carrières aujourd\'hui.' };
+    S = E.nouvellePartie(g); S._seed = g; S.pid = pid;
     raison = rejouer(E, S, log); mode = 'nouvelle'; importee = 0;
+    if (!raison && S.t > EL_GRACE_MAX) raison = 'Trop de semaines jouées sans connexion.';
+    force = b.seed !== g;  /* dés différents : la partie du serveur remplace celle du téléphone, sans sanction */
   }
 
   const ips = row && row.ips ? row.ips.split(',') : [];
   if (ip && !ips.includes(ip)) ips.unshift(ip);
-  if (!raison && mode !== 'import' && mode !== 'rebase' && ecart(S, c) && trop(S, c))
+  if (!raison && !force && ecart(S, c) && trop(S, c))
     raison = 'Chiffres du téléphone différents de la partie rejouée : ' + Math.round(c.groupe).toLocaleString('fr-FR') + ' € au lieu de ' + Math.round(S.groupe).toLocaleString('fr-FR') + ' €, ' + Math.round(c.fans).toLocaleString('fr-FR') + ' fans au lieu de ' + Math.round(S.fans).toLocaleString('fr-FR') + '.';
   if (raison) {
     await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(pid, 'pid', now, raison).run();
@@ -162,8 +114,8 @@ async function sync(req, env) {
     await journal(env, id, pseudo, ip, 'Triche détectée, carrière remise à zéro : ' + raison);
     return { action: 'reset', raison };
   }
-  const logN = (meme && mode === 'rejeu' ? row.log_n : 0) + (mode === 'import' || mode === 'rebase' ? (meme ? row.log_n : 0) : log.length);
-  const corrige = mode !== 'import' && mode !== 'rebase' && ecart(S, c);
+  const logN = (meme && mode === 'rejeu' ? row.log_n : 0) + log.length;
+  const corrige = force || ecart(S, c);
   await ecrireEtat(env, id, S);
   await env.DB.prepare(`INSERT INTO joueurs (id,pseudo,ip,ips,pays,ua,pid,t,groupe,fans,date_jeu,obj,legende,log_n,cree,vu,etat,raison,resets,importee,syncs)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ok','',0,?,1)
@@ -171,7 +123,6 @@ async function sync(req, env) {
       log_n=excluded.log_n,vu=excluded.vu,etat='ok',raison=CASE WHEN joueurs.pid=excluded.pid THEN joueurs.raison ELSE '' END,importee=excluded.importee,syncs=joueurs.syncs+1`)
     .bind(id, pseudo, ip, ips.slice(0, 8).join(','), pays, ua, pid, S.t, S.groupe, Math.round(S.fans), String(meta.date || ''), meta.obj | 0, String(meta.legende || ''), logN, now, now, importee).run();
   if (mode === 'nouvelle') await journal(env, id, pseudo, ip, 'Nouvelle carrière');
-  if (mode === 'import') await journal(env, id, pseudo, ip, 'Partie existante importée (semaine ' + S.t + ')');
   if (corrige) { await journal(env, id, pseudo, ip, 'Partie corrigée par le serveur (écart ' + Math.round(c.groupe - S.groupe) + ' €)'); return { action: 'correction', logN, etat: S }; }
   return { action: 'ok', logN };
 }
@@ -185,9 +136,13 @@ async function admin(req, env, url) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)').run();
   const es = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind(ip).first();
   if (es && es.n >= 5 && now - es.depuis < 15 * 60e3) return json({ erreur: 'Trop d\'essais ratés. Réessaie dans 15 minutes.' }, 429);
-  if (!env.ADMIN_MDP || !egal(req.headers.get('x-admin') || '', env.ADMIN_MDP)) {
-    const neuf = !es || now - es.depuis >= 15 * 60e3;
+  /* et 40 essais ratés au total (toutes IP confondues) par heure : changer d'IP ne permet pas de tester des milliers de mots de passe */
+  const tous = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind('*').first();
+  if (tous && tous.n >= 40 && now - tous.depuis < 3600e3) return json({ erreur: 'Page admin verrouillée pendant une heure (trop d\'essais ratés).' }, 429);
+  if (!env.ADMIN_MDP || env.ADMIN_MDP.length < 20 || !egal(req.headers.get('x-admin') || '', env.ADMIN_MDP)) {
+    const neuf = !es || now - es.depuis >= 15 * 60e3, neufT = !tous || now - tous.depuis >= 3600e3;
     await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind(ip, neuf ? 1 : es.n + 1, neuf ? now : es.depuis).run();
+    await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind('*', neufT ? 1 : tous.n + 1, neufT ? now : tous.depuis).run();
     if (!neuf && es.n + 1 >= 5) await journal(env, '', '', ip, 'Page admin : 5 mots de passe faux, IP bloquée 15 min');
     return json({ erreur: 'Mot de passe incorrect.' }, 401);
   }
@@ -225,6 +180,13 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     try {
       if (url.pathname === '/api/sync' && req.method === 'POST') return json(await sync(req, env), 200, h);
+      if (url.pathname === '/api/graine' && req.method === 'POST') {
+        let b = {}; try { b = await req.json(); } catch (e) {}
+        const pid = String(b.pid || '');
+        if (!/^[a-z0-9-]{4,64}$/i.test(pid)) return json({ erreur: 'pid' }, 400, h);
+        if (!(await quotaCarriere(env, req.headers.get('cf-connecting-ip') || '?'))) return json({ erreur: 'Trop de nouvelles carrières aujourd\'hui.' }, 429, h);
+        return json({ graine: await graineDe(env, pid) }, 200, h);
+      }
       if (url.pathname.startsWith('/api/admin/')) { const r = await admin(req, env, url); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; }
       if (url.pathname === '/admin' || url.pathname === '/admin/') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } });
       if (url.pathname === '/') return new Response('L2B Manager · serveur', { headers: { 'content-type': 'text/plain; charset=utf-8' } });

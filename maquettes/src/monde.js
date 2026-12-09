@@ -334,7 +334,7 @@ function dialogue(lignes,fin){const pn=document.getElementById('scPanel');let i=
  pn.onclick=e=>{if(e.target.closest('.ch'))return;suite()};suite()}
 function choix(L,onPick){const pn=document.getElementById('scPanel'),cher=c=>c.eff&&c.eff.argent<0&&S.groupe<-c.eff.argent;pn.insertAdjacentHTML('beforeend',`<div class="chs">${L.map((c,i)=>`<div class="ch${cher(c)?' dis':''}" data-c="${i}">${esc(c.t)}${cher(c)?'<small> · pas assez dans la caisse</small>':''}</div>`).join('')}</div>`);pn.scrollTop=pn.scrollHeight;
  const t0=Date.now();pn.querySelector('.chs').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||c.classList.contains('dis')||Date.now()-t0<450)return;pn.querySelector('.chs').remove();pn.insertAdjacentHTML('beforeend',`<div class="dl me"><div class="bb">${esc(L[+c.dataset.c].t)}</div></div>`);onPick(L[+c.dataset.c])})}
-function effet(e){if(!e)return;const x=Object.assign({},e);['fans','insta'].forEach(k=>{if(typeof x[k]==='function')x[k]=x[k](S)});if(x.repos){M.repos(S);delete x.repos}M.appliquer(S,x)}
+function effet(e){if(!e)return;const x=Object.assign({},e);['fans','insta'].forEach(k=>{if(typeof x[k]==='function')x[k]=x[k](S)});M.effetScene(S,x)}
 function conclure(av0,rep,reel,ensuite){const pn=document.getElementById('scPanel');let k=0;
  const step=()=>{if(k<rep.length){pn.insertAdjacentHTML('beforeend',bulle(rep[k++]));pn.scrollTop=pn.scrollHeight;setTimeout(step,650);return}
   const D=diff(av0);pn.insertAdjacentHTML('beforeend',`${D.length?`<div class="res">${D.map(d=>`<span class="${d[1]?'pos':'neg'}">${d[0]}</span>`).join('')}</div>`:''}${reel?'<div class="res"><span class="reel">✓ Fait réel</span></div>':''}<div class="btn" id="scOk">Continuer</div>`);pn.scrollTop=pn.scrollHeight;

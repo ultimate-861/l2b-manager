@@ -46,7 +46,7 @@ const ytRatio=S=>clamp(3.2-(annee(S)-2017.8)*0.42,0.18,3.2);
 /* ---------- Nouvelle partie ---------- */
 function nouvellePartie(seed){
  const D=DATA();
- const S={v:1,rng:(seed||Date.now())|0,t:0,
+ const S={v:1,rng:(seed||Date.now())|0,graine:(seed||Date.now())|0,t:0,
   groupe:350,perso:0,commission:0,
   fans:250,buzz:6,yt:40,insta:310,tiktok:0,
   membres:D.membres.map(m=>({id:m.id,energie:85,moral:75,confiance:m.id==='iDS'?90:62,niveau:m.id==='KLN'?24:m.id==='iDS'?22:20})),
@@ -163,7 +163,7 @@ function seance(S,{titreId,studio,beat,qui,seances,perf}){
  return {ok:true,msg:avisDA(ts.q),cout:total,q:ts.q};
 }
 
-function coutSortie(S,{clip,teaser,tiktok,promo,lieu}){const r=realsDispos(S).find(x=>x.nom===clip)||{prix:0},l=vraiClip(clip)&&LIEUX_CLIP.find(x=>x[0]===lieu);return r.prix+(l?l[1]:0)+(teaser?150:0)+(tiktok?0:0)+(promo||0)}
+function coutSortie(S,{clip,teaser,tiktok,promo,lieu}){promo=Math.max(0,+promo||0);const r=realsDispos(S).find(x=>x.nom===clip)||{prix:0},l=vraiClip(clip)&&LIEUX_CLIP.find(x=>x[0]===lieu);return r.prix+(l?l[1]:0)+(teaser?150:0)+(tiktok?0:0)+(promo||0)}
 /* Chances affichées avant de valider (le DA donne une fourchette, pas la vérité) */
 function chances(S,opts){const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];if(!t||!ts)return null;
  let hit=0,viral=0,flop=0;const N=300,save=S.rng;S.rng=(S.rng^0x5bd1e995)|0;
@@ -200,7 +200,7 @@ function calculPic(S,t,ts,o,essai){
  return {peak:(fanStreams+reach)*k,fan:fanStreams*(k+.1),disc:reach*k,a,viral,v,r:surprise?r*.9:r,pot,surprise}
 }
 
-function sortir(S,opts){
+function sortir(S,opts){opts=Object.assign({},opts);{const P=[0,300,1000,3000],v=+opts.promo||0;opts.promo=P.reduce((a,x)=>Math.abs(x-v)<Math.abs(a-v)?x:a,0)}opts.teaser=!!opts.teaser;opts.tiktok=!!opts.tiktok;
  const t=DATA().titres.find(x=>x.id===opts.titreId),ts=S.titres[opts.titreId];
  if(!t||!ts||ts.etat!=='pret')return {ok:false,msg:'Ce son n\'est pas prêt.'};
  if(S.sorties.some(x=>x.t===S.t))return {ok:false,msg:'Un son sort déjà vendredi.'};
@@ -350,7 +350,7 @@ function vacances(S,n){n=clamp(n|0,1,26);const fin=S.t+n,dans=t=>t>=S.t&&t<fin;
  for(let i=0;i<n;i++){S.membres.forEach(m=>{m.energie=clamp(m.energie+25,0,100);m.moral=clamp(m.moral+5,0,100)});S.semaine.creneaux=0;const r=semaineSuivante(S);st+=r.streams;rev+=r.revenus;S.buzz*=.97}
  journal(S,'Vacances : '+n+' semaines loin du studio.');
  return {ok:true,n,streams:st,revenus:rev,fans:S.fans-f0}}
-function repos(S){S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.moral=clamp(m.moral+6,0,100)});S.buzz*=.96;S.semaine.creneaux=0;return {ok:true,msg:'Semaine off : le groupe recharge.'}}
+function repos(S){if(S.semaine.repos)return {ok:false,msg:'Déjà au repos cette semaine.'};S.semaine.repos=1;S.membres.forEach(m=>{m.energie=clamp(m.energie+30,0,100);m.moral=clamp(m.moral+6,0,100)});S.buzz*=.96;S.semaine.creneaux=0;return {ok:true,msg:'Semaine off : le groupe recharge.'}}
 
 /* ---------- Concerts ---------- */
 function fansIDF(S){return S.fans*.36}  // réglage : part des fans en Île-de-France
@@ -363,7 +363,7 @@ function lassitude(S){const recents=S.concerts.filter(c=>c.etat==='fait'&&!c.cac
 /* Billetterie : TVA 5,5 %, Sacem spectacle 8,8 %, taxe CNM 3,5 % (taux officiels) ; le reste paie la salle et la prod */
 const NET_BILLET=(1/1.055)*(1-.088-.035);
 /* soirs : 1 à 3 dates d'affilée dans la même salle (comme les doubles Bercy) ; la demande ne double pas, on vend juste plus de places */
-function reserver(S,{salle,semaines,prix,soirs}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};soirs=clamp(Math.round(soirs||1),1,3);
+function reserver(S,{salle,semaines,prix,soirs}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};soirs=clamp(Math.round(soirs||1),1,3);{const r=sa.jauge<500?15:sa.jauge<2000?28:sa.jauge<8000?42:62,P=[r*.7|0,r,r*1.3|0],v=+prix||r;prix=P.reduce((a,x)=>Math.abs(x-v)<Math.abs(a-v)?x:a,r)}semaines=Math.round(semaines||8);
  semaines=clamp(semaines||8,4,52);
  if(sa.ete){const m=vendredi(S,S.t+semaines).getUTCMonth();if(m<4||m>8)return {ok:false,msg:'Le Stade de France n\'accueille des concerts qu\'entre mai et septembre. Choisis une date en été.'}}const coutT=r0(sa.cout_estime*soirs*(soirs>1?.92:1)),acompte=r0(coutT*.3);
  if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
@@ -376,7 +376,7 @@ function reserver(S,{salle,semaines,prix,soirs}){const sa=DATA().salles.find(x=>
 function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o)return {ok:false};S.offres=S.offres.filter(x=>x!==o);
  if(!accepte){journal(S,'Offre refusée : '+o.titre);return {ok:true,msg:'Refusé.'}}
  if(o.type==='label'){let av=o.avance,pa=o.part;
-  if(contre){const lev=clamp(S.buzz/100+Math.log10(Math.max(10,S.fans))/7,0,1.5);const exige=(contre.avance/o.avance-1)*.6+(contre.part/o.part-1);
+  if(contre){contre={avance:Math.min(Math.round(o.avance*1.5),Math.max(o.avance,+contre.avance||0)),part:Math.min(.6,o.part+.05,Math.max(o.part,+contre.part||0))};const lev=clamp(S.buzz/100+Math.log10(Math.max(10,S.fans))/7,0,1.5);const exige=(contre.avance/o.avance-1)*.6+(contre.part/o.part-1);
    if(rnd(S)<clamp(.9-exige*1.4+lev*.3,.05,.95)){av=contre.avance;pa=contre.part;msg(S,o.de,'Ok pour vos conditions. On signe.')}
    else{journal(S,o.de+' a refusé la contre-proposition.');msg(S,o.de,'On ne peut pas aller jusque-là. L\'offre initiale tient encore une semaine.');msg(S,'KLN','La VAR est négative pour la contre-proposition. Leur offre de base tient encore une semaine.');o.id=id+'b';o.expire=S.t+1;S.offres.push(o);return {ok:true,msg:'Contre-proposition refusée.'}}}
   S.contrat={label:o.de,type:o.contrat,avance:av,part:pa,recoup:av,debut:S.t,fin:S.t+o.duree*52};
@@ -615,7 +615,33 @@ function actionLieu(S,k){if(S.semaine.creneaux<1)return {ok:false};S.semaine.cre
  if(k==='devoirs')appliquer(S,{levee:1,moral:-2});return {ok:true}}
 function retirerOffre(S,id){S.offres=S.offres.filter(x=>x.id!==id);return {ok:true}}
 function noterVerdict(S,v){S.dernierVerdict={t:S.t,v:String(v.v),id:v.id,neg:Array.isArray(v.neg)?v.neg.slice(0,8).map(String):[]};return {ok:true}}
-const API={actionLieu,retirerOffre,noterVerdict,qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
+
+/* ---------- Effets des scènes : bornés par le moteur lui-même (même calcul sur le téléphone et sur le serveur) ----------
+   jamais d'argent gagné, 4 effets au plus par semaine, gains plafonnés */
+const nb=x=>typeof x==='number'&&isFinite(x);
+function effetScene(S,e){if(!e||typeof e!=='object')return {ok:false};const W=S.semaine;W.fx=(W.fx||0)+1;if(W.fx>4)return {ok:false};
+ const o={},b=(x,a,c)=>Math.min(c,Math.max(a,x));
+ if(nb(e.argent)&&e.argent<0)o.argent=Math.max(e.argent,-5000);if(typeof e.lib==='string')o.lib=e.lib.slice(0,80);
+ if(nb(e.fans)&&!W.fxFans){o.fans=b(e.fans,0,S.fans*.03+10);if(o.fans>0)W.fxFans=1}
+ if(nb(e.insta))o.insta=b(e.insta,0,S.fans*.35+S.insta*.01+500);
+ if(nb(e.buzz)){const reste=Math.max(0,8-(W.fxBuzz||0));o.buzz=b(e.buzz,-15,Math.min(6,reste));if(o.buzz>0)W.fxBuzz=(W.fxBuzz||0)+o.buzz}
+ if(nb(e.creneaux)){o.creneaux=b(Math.round(e.creneaux),-9,W.fxCr?0:1);if(o.creneaux>0)W.fxCr=1}
+ if(nb(e.levee))o.levee=b(e.levee,0,1);if(e.quitteEcole===1||e.quitteEcole===true)o.quitteEcole=1;
+ if(Array.isArray(e.malus)&&e.malus.length===2&&e.malus.every(nb))o.malus=[b(e.malus[0],0,3),b(e.malus[1],0,8)];
+ const MAX={moral:12,energie:30,confiance:6,niveau:3};W.fxS=W.fxS||{};
+ for(const k in MAX){const v=e[k],reste=Math.max(0,MAX[k]-(W.fxS[k]||0));let haut=0;
+  if(nb(v)){o[k]=b(v,-30,reste);haut=o[k]}else if(v&&typeof v==='object'){const m={};['KLN','iDS','D2'].forEach(id=>{if(nb(v[id])){m[id]=b(v[id],-30,reste);haut=Math.max(haut,m[id])}});o[k]=m}
+  if(haut>0)W.fxS[k]=(W.fxS[k]||0)+haut}
+ if(typeof e.journal==='string')o.journal=e.journal.slice(0,120);
+ if(e.repos)repos(S);appliquer(S,o);return {ok:true}}
+/* ---------- Hasard : chaque action tire ses dés à partir de la graine de la carrière, de la semaine et de l'action.
+   Refaire des tirages, changer l'ordre des actions ou rejouer une semaine ne change donc pas le résultat. */
+function h32(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,0x5bd1e995);return (h^h>>>15)|0}
+function des(S,nom,a){if(S.graine==null)S.graine=S.rng|0;const W=S.semaine||(S.semaine={});W.k=W.k||{};let cle=nom;try{cle+=JSON.stringify(a).slice(0,160)}catch(e){}
+ const n=W.k[cle]=(W.k[cle]||0)+1;S.rng=h32(S.graine+'|'+S.t+'|'+cle+'|'+n)}
+const AVEC_DES=['actionLieu','retirerOffre','noterVerdict','jeterSon','annulerProjet','vacances','ecrireSon','annoncerProjet','repousserProjet','semaineSuivante','seance','sortir','poster','repos','reserver','repondre','effetScene'];
+const API={effetScene,actionLieu,retirerOffre,noterVerdict,qualStudio,ideesSemaine,remplirIdee,finitionStudio,estFinition,jeterSon,defisEtat,tirerDefis,annulerProjet,sonsPourProjet,DUREES,prochainSon,vacances,ecrireSon,syncInedits,IDEES,rivalDu,projetsDispos,annoncerProjet,repousserProjet,venTxt,PROJ,scolarite,appliquer,tousStudios,majPalier,alea:rnd,nouvellePartie,semaineSuivante,seance,sortir,poster,repos,reserver,repondre,chances,coutSortie,
  titresDispos,studiosDispos,chambreOk,lieuxClip,beatmakersDispos,realsDispos,libSemaine,vendredi,enVacances,creneaux,demande,lassitude,echelle,avisDA,dateOf,iso,potentielReel,attendu};
+AVEC_DES.forEach(k=>{const f=API[k];API[k]=function(S,...a){if(S&&typeof S==='object'&&S.semaine)des(S,k,a);return f(S,...a)}});delete API.alea;delete API.appliquer;delete API.tirerDefis;delete API.majPalier;
 root.Moteur=Object.freeze(API);if(typeof module!=='undefined')module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
