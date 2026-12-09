@@ -107,7 +107,7 @@ const SCENES=[
   choix:[{t:'« Posez-vous, on regarde ensemble ce qui a coincé »',eff:{moral:8,confiance:2},rep:()=>[N('Vous ouvrez le bilan sur ton téléphone. '+((S.dernierVerdict&&S.dernierVerdict.neg&&S.dernierVerdict.neg.length)?'Ce qui a coincé : '+S.dernierVerdict.neg.join(' ').replace(/\.$/,'')+'.':'Le son n\'était juste pas assez fort.')),['iDS','Je capte. Le prochain, on corrige tout ça ⭕️']]},
    {t:'« On retourne au studio dès demain »',eff:{niveau:1.5,energie:-10,moral:-2},rep:[['KLN','J\'ai cette VAR. Mais le prochain on le travaille vraiment.']]}]},
  {id:'fatigue',lieu:'quartier',cle:()=>'fat'+Math.floor(S.t/6),quand:()=>S.membres.some(m=>m.energie<25),titre:'Ils sont à bout',
-  lignes:()=>{const m=S.membres.slice().sort((a,b)=>a.energie-b.energie)[0];return [N(m.id+' s\'est endormi en cabine, casque sur les oreilles.'),[m.id,'Frérot j\'suis plus dynamique là. Laisse-moi souffler une semaine.']]},
+  lignes:()=>{const m=S.membres.slice().sort((a,b)=>a.energie-b.energie)[0];return [N(m.id+' s\'est endormi sur le canapé, le téléphone encore à la main.'),[m.id,'Frérot j\'suis plus dynamique là. Laisse-moi souffler une semaine.']]},
   choix:[{t:'Semaine off pour tout le monde',eff:{repos:1},rep:[N('Pas de studio, pas de posts. Le groupe recharge.')]},
    {t:'« Encore une semaine, après on souffle »',eff:{moral:-7,energie:-3},rep:[N('Ils obéissent. Sans grand sourire.')]}]},
  {id:'moral',lieu:'quartier',cle:()=>'mor'+Math.floor(S.t/8),quand:()=>moyM('moral')<40,titre:'Ça tire la gueule',
@@ -121,7 +121,7 @@ const SCENES=[
  {id:'fans',lieu:'quartier',quand:()=>S.fans>30000,titre:'À l\'arrêt de bus',
   lignes:[N('Des collégiens les reconnaissent à l\'arrêt de bus et sortent leurs téléphones.'),['Un fan','C\'est vous L2B ?! Une photo s\'il vous plaît !']],
   choix:[{t:'« Vas-y, on fait des photos avec vous »',eff:{insta:S=>S.fans*.01,buzz:3,energie:-3},rep:[['KLN','Partagez la story hein. C\'est le movie 🐐']]},
-   {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils filent au studio.')]}]},
+   {t:'Une photo vite fait, on est en retard',eff:{moral:1},rep:[N('Ils repartent vite fait.')]}]},
  {id:'tournage',lieu:'quartier',cle:()=>'clip'+S.t,quand:()=>S.sorties.some(x=>x.t===S.t&&S.titres[x.id].opts&&S.titres[x.id].opts.clip&&!['Au téléphone','Pas de clip'].includes(S.titres[x.id].opts.clip)),titre:'Tournage du clip',ctx:()=>S.sorties.find(x=>x.t===S.t).id,
   _ph:null,get photo(){this._ph=photoDe('clip');return this._ph[0]},get cap(){return this._ph?this._ph[1]:''},
   lignes:(l,id)=>{const x=S.titres[id]||{},o=x.opts||{},ou=o.lieu&&o.lieu!=='Au quartier'?'à '+o.lieu:'au Bois-l\'Abbé';return [N('Jour de tournage du clip de '+T(id).titre+(o.clip?' avec '+o.clip:'')+', '+ou+' comme prévu à la sortie. Tout est déjà payé.'),['Réalisateur','On commence par quoi ?']]},
@@ -134,12 +134,9 @@ const SCENES=[
 ];
 /* Scènes à l'entrée d'un studio */
 const SC_STUDIO=[
- {id:'premierStudio',quand:l=>l.studio.palier>=1,titre:'Premier vrai studio',
+ {id:'premierStudio',quand:l=>l.studio.palier>=1&&S.semaine.creneaux>0&&M.titresDispos(S).some(t=>!S.titres[t.id]||S.titres[t.id].etat==='studio'),titre:'Premier vrai studio',
   lignes:l=>[N(l.nom+'. Une cabine, un vrai micro, un ingé son.'),['Ingé son','Trois heures minimum. On enregistre voix par voix. Qui passe en premier ?']],
   choix:[{t:'KLN, pour poser le refrain',eff:{moral:{KLN:5},q:2},rep:[['KLN','Je vais le tuer ce refrain 🐐']]},{t:'iDS, pour lancer l\'énergie',eff:{moral:{iDS:5},q:2},rep:[['iDS','Lance la prod ⭕️🧨']]},{t:'D2, il est le plus stressé',eff:{moral:{D2:7},confiance:{D2:3}},rep:[['D2','Merci frérot ⏳']]}]},
- {id:'dispute',cle:()=>'disp'+Math.floor(S.t/10),quand:()=>Object.values(S.titres).some(t=>t.etat==='pret'&&t.seances>=2)&&M.alea(S)<.35,titre:'Le refrain',
-  lignes:[N('En cabine, deux idées de refrain tournent. Ils te demandent ton avis.'),['KLN','J\'ai une mélodie pour le refrain, écoute ✨'],['iDS','Et si on le faisait à trois ? Tout pour l\'équipe ⭕️'],['D2','Les deux sont lourdes, choisis frérot ⏳']],
-  choix:[{t:'La mélodie de KLN',eff:{moral:3,q:2},rep:[['iDS','Validé, elle est trop forte cette mélodie 🧨'],['D2','On pose nos ad-libs dessus ⏳']]},{t:'Le refrain à trois voix',eff:{moral:4,q:2},rep:[['D2','Les trois sur le refrain, c\'est ça L2B ⏳'],['KLN','Ensemble 🐐']]},{t:'Essayer les deux versions (1 jour)',eff:{creneaux:-1,q:4,energie:-8},rep:[N('Ils écoutent les deux versions ensemble et gardent la meilleure. Tout le monde valide.')]}]},
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
 function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(A.fait.includes(p.cle))return false;if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
