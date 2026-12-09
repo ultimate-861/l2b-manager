@@ -155,7 +155,7 @@ function prise(opts,fin0){RADIO.suspendre();const fin=p=>{RADIO.reprendre();fin0
  {const G=PCM?.34:.24,g=[];let last=-9;notes.sort((a,b)=>a.t-b.t).forEach(n=>{if(n.t-last>=G){g.push(n);last=n.t}});notes.length=0;g.forEach(n=>notes.push(n))}
  let t0=0,raf=0,fini=false,combo=0,cmax=0,P=0,B=0,R=0,F=0;
  const pc=matchMedia('(hover:hover) and (pointer:fine)').matches;
- put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)} · ${C.bpm} BPM</small><b>${esc(opts.titre)}</b></div><div class="tk-r"><div class="tk-skip" id="tkSkip">Passer ›</div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div></div>
+ put('take',`<div class="tk-bg" style="background-image:url(${opts.photo})"></div><div class="tk-top"><div><small>${esc(opts.studio)} · ${C.bpm} BPM</small><b>${esc(opts.titre)}</b></div><div class="tk-r"><div class="tk-skip" id="tkSkip">Séance rapide ›</div><div id="tkSon">${AU.muet?'🔇':'🔊'}</div></div></div>
   <div class="tk-mic" id="tkMic"></div><div class="tk-prog"><i id="tkProg"></i></div>
   <div class="tk-lane tk3" id="tkLane"><i class="tk-col" style="left:0"></i><i class="tk-col" style="left:33.33%"></i><i class="tk-col" style="left:66.66%"></i><div class="tk-line"></div>${[0,1,2].map(c=>`<div class="tk-ring" id="tkRing${c}" style="left:${16.66+c*33.33}%"><span>${['grave','médium','aigu'][c]}${PCM?'<em>'+['D ou ←','F ou ↓','K ou →'][c]+'</em>':''}</span></div>`).join('')}</div>
   <div class="tk-fb" id="tkFb"></div><div class="tk-combo" id="tkCombo"></div>
@@ -204,16 +204,19 @@ function lancerPrise(){const studios=M.studiosDispos(S),st=studios.find(x=>x.nom
  if(S.semaine.creneaux<1)return wtoast('Plus de journée libre cette semaine. Passe à la semaine suivante.');
  if(S.groupe<prix)return wtoast('Pas assez d\'argent sur le compte du groupe ('+eu0(S.groupe)+' pour '+eu0(prix)+').');
  const o={id:ST.titre,titre:T(ST.titre).titre,studio:st.nom.replace(' (micro USB)',''),photo:PHOTO[st.nom]||'{{studio-console}}',qui:ST.qui.length?ST.qui:['KLN','iDS','D2']};
- if(!ts||!ts.seances)return prise(o,perf=>studioAction(perf));
+ const auto=typeof stuAuto==='function'&&stuAuto();
+ if(!ts||!ts.seances)return auto?studioAction(null):prise(o,perf=>studioAction(perf));
  /* Son déjà enregistré : on ne réenregistre pas forcément, on peaufine */
  const E=document.getElementById('take'),F=ts.fin||{},use=k=>(F[k]||0)>=2,J=[['mix','🎚','Mixage','Équilibrer les voix et la prod pour que tout sonne propre.'],['voix','🎛','Justesse des voix','Caler les voix sur la mélodie, comme un ingé son.'],['prise','🎙','Nouvelles prises','Réenregistrer les passages qui ne vont pas.']];
  const conseil=J.filter(j=>!F[j[0]])[0];
+ if(auto){const k=(conseil||J.slice().sort((a,b)=>(F[a[0]]||0)-(F[b[0]]||0))[0])[0];ts.fin=Object.assign({},ts.fin);ts.fin[k]=(ts.fin[k]||0)+1;return studioAction(null)}
  put('take',`<div class="tk-bg" style="background-image:url(${o.photo})"></div><div class="pk"><small>${esc(o.studio)} · ${esc(o.titre)}</small><b>On fait quoi aujourd'hui ?</b><p>Le son est déjà enregistré. Choisis ce que vous peaufinez.${(()=>{const e=M.estFinition(S,ST.titre,st.nom,bm.nom,ST.qui);return e?' Ici : <b style="display:inline;font-size:inherit">'+esc(e.label)+'</b>'+(e.auPlafond?' (ton son est déjà plus haut que ce studio : presque rien à gagner).':', environ +'+Math.max(0,Math.round(e.min))+' à +'+Math.max(1,Math.round(e.max))+'.'):''})()}${conseil?' Le DA conseille : <b style="display:inline;font-size:inherit">'+conseil[2].toLowerCase()+'</b>.':''}</p>
   ${J.map(j=>`<div class="pk-c" data-k="${j[0]}"><span class="e">${j[1]}</span><div><b>${j[2]}</b><small>${j[3]}${use(j[0])?' <i>Déjà fait 2 fois : ça apporte moins.</i>':''}</small></div></div>`).join('')}
+  <div class="pk-c" data-k="auto"><span class="e">⏩</span><div><b>Séance rapide</b><small>Sans mini-jeu : le DA fait ce qu'il conseille, résultat moyen.</small></div></div>
   <div class="pk-x" id="pkX">Annuler</div></div>`);
  E.classList.add('on');
  document.getElementById('pkX').onclick=()=>{E.classList.remove('on');put('take','');if(window.RADIO)RADIO.finLire()};
- E.querySelectorAll('.pk-c').forEach(c=>c.onclick=()=>{const k=c.dataset.k,mul=use(k)?.8:1,ok=perf=>{ts.fin=Object.assign({},ts.fin);ts.fin[k]=(ts.fin[k]||0)+1;studioAction(perf==null?null:perf*mul)};
+ E.querySelectorAll('.pk-c').forEach(c=>c.onclick=()=>{if(c.dataset.k==='auto'){const k=(conseil||J[0])[0];E.classList.remove('on');put('take','');ts.fin=Object.assign({},ts.fin);ts.fin[k]=(ts.fin[k]||0)+1;return studioAction(null)}const k=c.dataset.k,mul=use(k)?.8:1,ok=perf=>{ts.fin=Object.assign({},ts.fin);ts.fin[k]=(ts.fin[k]||0)+1;studioAction(perf==null?null:perf*mul)};
   E.classList.remove('on');put('take','');(k==='mix'?mixage:k==='voix'?justesse:prise)(o,ok)})}
 /* ---------- Finitions : fond sonore, écran de fin commun ---------- */
 function sonFinition(o){if(window.RADIO)RADIO.lire(o.id,30,ok=>{if(!ok){const c=AU.init();if(c){const go=()=>AU.prod(AU.now()+.2,12,0);c.state==='running'?go():c.resume().then(go).catch(()=>{})}}})}
