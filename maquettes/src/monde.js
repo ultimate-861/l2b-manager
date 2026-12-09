@@ -136,7 +136,7 @@ const SCENES=[
 const SC_STUDIO=[
  {id:'premierStudio',quand:l=>l.studio.palier>=1&&S.semaine.creneaux>0&&M.titresDispos(S).some(t=>!S.titres[t.id]||S.titres[t.id].etat==='studio'),titre:'Premier vrai studio',
   lignes:l=>[N(l.nom+'. Une cabine, un vrai micro, un ingé son.'),['Ingé son','Trois heures minimum. On enregistre voix par voix. Qui passe en premier ?']],
-  choix:[{t:'KLN, pour poser le refrain',eff:{moral:{KLN:5},q:2},rep:[['KLN','Je vais le tuer ce refrain 🐐']]},{t:'iDS, pour lancer l\'énergie',eff:{moral:{iDS:5},q:2},rep:[['iDS','Lance la prod ⭕️🧨']]},{t:'D2, il est le plus stressé',eff:{moral:{D2:7},confiance:{D2:3}},rep:[['D2','Merci frérot ⏳']]}]},
+  choix:[{t:'KLN, pour poser le refrain',eff:{moral:{KLN:5},q:2},rep:[['KLN','Je vais le tuer ce refrain 🐐']]},{t:'iDS, pour lancer l\'énergie',eff:{moral:{iDS:5},q:2},rep:[['iDS','Lance la prod ⭕️🧨']]},{t:'D2, pour mettre la barre très haut',eff:{moral:{D2:5},q:2},rep:[['D2','Regardez bien, je plie ça en une prise ⏳']]}]},
 ];
 function cleDe(sc){return sc.cle?sc.cle():sc.id}
 function planifier(){const A=S.scenes;A.attente=A.attente.filter(p=>{if(A.fait.includes(p.cle))return false;if(p.exp<S.t){A.fait.push(p.cle);return false}return true});
