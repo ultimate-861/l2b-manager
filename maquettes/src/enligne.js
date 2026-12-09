@@ -9,7 +9,7 @@ const VERSION=/*VERSION*/'';  /* empreinte du moteur : le serveur doit avoir exa
 const SERVEUR=/\.test\.html$/.test(location.pathname)?'':SERVEUR_URL;  /* la version de test reste hors ligne */
 const EL_CLE='l2b-enligne',EL_GRACE=8;  /* semaines de jeu possibles sans connexion */
 /* champs propres à l'interface (scènes, tuto…) : gardés côté téléphone quand le serveur renvoie sa version */
-const UI_CLES=['chap1','scenes','nivVu','legende','nfVus','projetVu','carte','tuto','recSem','objFaits','commVus','pid','phVus'];
+const UI_CLES=['chap1','scenes','nivVu','legende','nfVus','projetVu','carte','tuto','recSem','objFaits','commVus','pid','phVus','scHist'];
 const EL={id:'',pseudo:'',pseudoVu:false,tOk:-1};
 try{Object.assign(EL,JSONp(localStorage.getItem(EL_CLE)||'{}'))}catch(e){}
 if(!EL.id)EL.id=rid();

@@ -111,7 +111,7 @@ function renderHome(){
  put('hmWeek',semLabel());put('hmAud',kfmt(S.auditeurs||0));put('hmInsta',kfmt(S.insta));put('hmBuzz',Math.round(S.buzz));
  put('hmMem',S.membres.map(m=>`<div class="mem">${av(m.id)}<div>${m.id}<div class="bar"><i style="width:${m.energie}%;background:${m.energie<30?'#ff453a':m.energie<55?'#ffd60a':'#30d158'}"></i></div></div></div>`).join(''));
  put('hmCash',eu0(S.groupe));put('hmPerso','Caisse du groupe');put('hmNextT',esc(p[0]));put('hmNext',esc(p[1]));
- const unread=S.inbox.filter(m=>!m.lu).length,offres=S.offres.filter(o=>!o.vu).length,nfN=Math.max(0,S.notifs.length-(S.nfVus||0));
+ const unread=S.inbox.filter(m=>!m.lu).length+(window.attenteChat?attenteChat().length:0),offres=S.offres.filter(o=>!o.vu).length,nfN=Math.max(0,S.notifs.length-(S.nfVus||0));
  document.querySelectorAll('#home .app').forEach(a=>{const b=a.querySelector('.badge');const n=a.dataset.go==='msglist'?unread:a.dataset.go==='contract'?offres:a.dataset.go==='notifs'?nfN:0;if(b)b.remove();if(n)a.insertAdjacentHTML('beforeend',`<div class="badge">${n}</div>`)});
 }
 /* ---------- Messages ---------- */
@@ -121,6 +121,7 @@ let chatAvec=GROUPE;
 function renderMsglist(){
  const nonLus=S.inbox.filter(m=>!m.lu).length;
  const C={};S.inbox.forEach(m=>{const k=conv(m);(C[k]=C[k]||[]).push(m)});
+ {const A=window.attenteChat?attenteChat():[];if(A.length){const m=momentChat(A[0]),l1=m.lignes.find(x=>x[0])||m.lignes[0]||['L2B','Nouveau message'];(C[GROUPE]=(C[GROUPE]||[]).concat([{t:S.t,de:l1[0]||'L2B',texte:l1[1]||m.titre,lu:false}]))}}
  const L=Object.entries(C).sort((a,b)=>b[1][b[1].length-1].t-a[1][a[1].length-1].t);
  put('convs',L.map(([k,ms])=>{const l=ms[ms.length-1],u=ms.some(m=>!m.lu);const ago=S.t-l.t;
   return `<div class="conv${u?' unread':''}" data-chat="${esc(k)}">${u?'<div class="dot"></div>':''}${k===GROUPE?'<div class="av" style="background:#374151">L2B</div>':av(k)}<div class="body"><div class="l1"><b>${esc(k)}</b><span>${ago===0?'cette sem.':ago===1?'sem. passée':'il y a '+ago+' sem.'}</span></div><p>${k===GROUPE?esc(l.de)+' : ':''}${esc(l.texte)}</p></div></div>`}).join('')||'<p class="vide">Aucun message.</p>');
@@ -130,7 +131,8 @@ function renderChat(){
  const ms=S.inbox.filter(m=>conv(m)===chatAvec);ms.forEach(m=>m.lu=true);sauver();
  put('chatH',`<span class="back" data-go="msglist">‹</span><div class="grp">${chatAvec===GROUPE?['KLN','iDS','D2'].map(x=>av(x)).join(''):av(chatAvec,34)}</div><small>${esc(chatAvec)}</small>`);
  let last=null;put('chatMsgs',ms.slice(-40).map(m=>{const w=last!==m.t?`<div class="when">${M.libSemaine(S,m.t)}</div>`:'';last=m.t;
-  return w+(chatAvec===GROUPE?`<div class="who">${m.de}</div>`:'')+`<div class="m">${av(m.de,26)}<div class="bub">${esc(m.texte)}</div></div>`}).join(''));
+  return w+(chatAvec===GROUPE?`<div class="who">${m.de}</div>`:'')+`<div class="m">${av(m.de,26)}<div class="bub">${esc(m.texte)}</div></div>`}).join('')
+  +(chatAvec===GROUPE&&window.chatMoments?(S.scHist||[]).filter(h=>h.t>=S.t-3).map(htmlMoment).join('')+chatMoments():''));
  const el=document.getElementById('chatMsgs');el.scrollTop=el.scrollHeight;
 }
 /* ---------- Studio ---------- */
@@ -410,6 +412,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#prjRep')){const r=M.repousserProjet(S);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  if(e.target.closest('#relGo')){const r=M.sortir(S,Object.assign({titreId:RL.titre},RL));toast(`<span>${esc(r.msg)}</span>`);if(r.ok){sauver();setTimeout(()=>go('home'),700)}else renderRelease();return}
  const cv=e.target.closest('[data-chat]');if(cv){chatAvec=cv.dataset.chat;go('chat');return}
+ const qr=e.target.closest('[data-qr]');if(qr){if(qr.classList.contains('dis'))return wtoast('Pas assez dans la caisse.');return repondreMoment(+qr.dataset.qr)}
  const p=e.target.closest('[data-post]');if(p){const r=M.poster(S,p.dataset.post,p.dataset.idee);toast(`<span>${esc(r.msg)}</span>`);sauver();rafraichir();return}
  const of=e.target.closest('[data-offre]');if(of){const o=S.offres.find(x=>x.id===of.dataset.offre);if(!o)return;const rep=of.dataset.rep;
   if(rep!=='non'&&(o.type==='label')){const v=vote(o),pour=v.filter(x=>x.pour).length;toast(`<span>Vote du groupe : ${v.map(x=>x.id+(x.pour?' ✓':' ✗')).join(' · ')}</span>`,2600);if(pour<2){M.retirerOffre(S,o.id);sauver();setTimeout(()=>toast('<span>Le groupe a dit non (majorité). L\'offre est refusée.</span>'),2700);rafraichir();window.majMonde&&majMonde();return}}
