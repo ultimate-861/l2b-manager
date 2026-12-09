@@ -16,6 +16,12 @@ const cors = req => {
     'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type, x-admin', 'vary': 'origin' };
 };
 
+/* l'admin n'accepte que la page https://financialife.tech/admin (ou la page /admin du Worker lui-même, même origine) */
+const ORIGINES_ADMIN = ['https://financialife.tech', 'https://www.financialife.tech'];
+const corsAdmin = req => {
+  const o = req.headers.get('origin') || '';
+  return ORIGINES_ADMIN.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type, x-admin', 'vary': 'origin' } : { 'vary': 'origin' };
+};
 /* ---------- Graine des carrières ----------
    Le hasard d'une carrière vient d'une graine tirée par le serveur (HMAC secret + identifiant de carrière).
    Le téléphone ne peut pas choisir une « bonne » graine, et les nouvelles carrières sont limitées par IP et par jour. */
@@ -112,7 +118,7 @@ async function sync(req, env) {
       .bind(id, pseudo, ip, ips.slice(0, 8).join(','), pays, ua, pid, num(c.t) ? c.t : 0, num(c.groupe) ? c.groupe : 0, Math.round(num(c.fans) ? c.fans : 0), String(meta.date || ''), meta.obj | 0, String(meta.legende || ''), now, now, raison).run();
     await env.DB.prepare('DELETE FROM etats WHERE id=?').bind(id).run();
     await journal(env, id, pseudo, ip, 'Triche détectée, carrière remise à zéro : ' + raison);
-    return { action: 'reset', raison };
+    return { action: 'reset', raison: 'Partie non conforme : le serveur du jeu n\'a pas pu la valider.' };
   }
   const logN = (meme && mode === 'rejeu' ? row.log_n : 0) + log.length;
   const corrige = force || ecart(S, c);
@@ -183,7 +189,7 @@ async function admin(req, env, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), h = cors(req);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: url.pathname.startsWith('/api/admin/') ? corsAdmin(req) : h });
     try {
       if (url.pathname === '/api/sync' && req.method === 'POST') return json(await sync(req, env), 200, h);
       if (url.pathname === '/api/graine' && req.method === 'POST') {
@@ -193,11 +199,11 @@ export default {
         if (!(await quotaCarriere(env, req.headers.get('cf-connecting-ip') || '?'))) return json({ erreur: 'Trop de nouvelles carrières aujourd\'hui.' }, 429, h);
         return json({ graine: await graineDe(env, pid) }, 200, h);
       }
-      if (url.pathname.startsWith('/api/admin/')) { const r = await admin(req, env, url); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; }
+      if (url.pathname.startsWith('/api/admin/')) { const r = await admin(req, env, url); for (const [k, v] of Object.entries(corsAdmin(req))) r.headers.set(k, v); return r; }
       if (url.pathname === '/admin' || url.pathname === '/admin/') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } });
       if (url.pathname === '/') return new Response('L2B Manager · serveur', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       return new Response('Introuvable', { status: 404 });
-    } catch (e) { return json({ action: 'erreur', msg: String(e && e.message || e) }, 500, h); }
+    } catch (e) { console.error(e); return json({ action: 'erreur' }, 500, h); }
   }
 };
 
