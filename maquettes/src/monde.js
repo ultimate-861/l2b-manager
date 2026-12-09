@@ -63,8 +63,8 @@ const SCENES=[
   choix:[{t:'« Ok. Je vous manage. On le refait dans un vrai studio. »',eff:{confiance:5,moral:5,journal:'Tu acceptes de manager L2B.'},rep:[['iDS','Je capte cette VAR. On va être dynamiques ⭕️🧨'],['KLN','Le studio LaChambre, à Champigny. 35 € de l\'heure.'],N('Ta mission : rendre L2B number one partout, jusqu\'à la retraite en légendes. Sur le compte du groupe : '+'350 €.')]},
    {t:'« Je gère. Mais vous lâchez rien à l\'école. »',eff:{confiance:{KLN:3,iDS:6,D2:3},journal:'Tu acceptes de manager L2B, à une condition : l\'école.'},rep:[['D2','J\'ai cette VAR. Le mercredi et le week-end, c\'est musique ⏳'],N('Ta mission : rendre L2B number one partout, jusqu\'à la retraite en légendes. Sur le compte du groupe : '+'350 €.')]}]},
  {id:'paris',lieu:'quartier',quand:()=>!!S.carte,titre:'Direction Paris',duree:30,
-  lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias.'),['KLN','Bois-l\'Abbé c\'est le noyau. Maintenant on level up : Paris 🐐']],
-  choix:[{t:'Ouvrir la carte de Paris',eff:{journal:'Paris s\'ouvre au groupe.'},rep:[N('La carte de Paris et du 94 est débloquée.')]}]},
+  lignes:[N('Les sons tournent. On commence à vous appeler de Paris : studios, salles, labels, médias. La carte de Paris et du 94 est ouverte.'),['KLN','Bois-l\'Abbé c\'est le noyau. Maintenant on level up : Paris 🐐']],
+  choix:[{t:'On y va 🐐',eff:{journal:'Paris s\'ouvre au groupe.'},rep:[['iDS','Paris on arrive, dynamiques ⭕️']]}]},
  {id:'bulletin',lieu:'ecole',quand:()=>entre('2017-12-11','2018-01-21'),titre:'Fin du premier trimestre',
   lignes:[N('Les bulletins de 4e tombent.'),['Prof principal','Ils sont souvent épuisés le lundi. Il paraît qu\'ils font de la musique tout le week-end ?'],N('À la sortie, les parents t\'attendent. C\'est à toi qu\'ils demandent des comptes.')],
   choix:[{t:'Promettre : studio seulement le mercredi, le week-end et les vacances',eff:{confiance:3,moral:-2,journal:'Promesse aux parents : l\'école d\'abord.'},rep:[N('Les parents sont rassurés. Le rythme ne change pas.')]},
@@ -234,7 +234,7 @@ function majHud(){const sc=M.scolarite(S),vac=M.enVacances(S),c=S.semaine.crenea
 /* ---------- Début : le quartier seulement. La carte s'ouvre quand le groupe perce ---------- */
 function dansHub(l){return l.type==='quartier'||l.type==='ecole'||(l.type==='studio'&&l.ouvert&&/\b94\d{3}\b/.test(l.sous))||(l.type==='salle'&&/^Salle des fêtes/.test(l.salle.nom))}
 function majCarte(){if(!S.carte&&(S.palierStudio>=2||S.contrat||S.fans>=8000||S.offres.some(o=>o.type==='label'||o.type==='media'||o.type==='video'))){S.carte=true;sauver()}
- const ok=S.carte&&S.scenes.fait.includes('paris');document.body.classList.toggle('hubmode',!ok);return ok}
+ const ok=!!S.carte;  /* Paris s'ouvre tout seul quand le groupe perce : le message du groupe l'annonce seulement */document.body.classList.toggle('hubmode',!ok);return ok}
 function objectif(){const T0=Object.values(S.titres),pret=T0.find(t=>t.etat==='pret'),prog=S.sorties.find(x=>x.t>=S.t),sortis=T0.filter(t=>t.etat==='sorti').length,carte=document.body.classList.contains('hubmode')?false:true;
  const L=window._L||lieux(),pend=L.find(l=>enAttente(l.id).length&&(carte||dansHub(l)));
  if(!S.scenes.fait.includes('intro'))return ['Écoute le son des petits','Ils t\'attendent dans la chambre de D2.',()=>ouvrirLieu('quartier')];
