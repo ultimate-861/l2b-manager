@@ -286,7 +286,7 @@ function renderBilan(){if(!BILAN){/* après un rechargement, le bilan détaillé
   <div class="pad" style="padding-top:0">${dv&&dv.neg&&dv.neg.length?`<div class="lbl">À améliorer</div><div class="card">${dv.neg.map(r=>`<div class="why"><b class="neg">−</b> ${esc(r)}</div>`).join('')}</div>`:''}
   ${h.length?`<div class="lbl">Depuis la sortie</div><div class="card kpis3"><div><b>${kfmt(h[0])}</b><small>1re semaine</small></div><div><b>${kfmt(ts.total||0)}</b><small>au total</small></div><div><b>${h.length}</b><small>semaines</small></div></div>`:''}
   <div class="btn" data-go="home">Continuer</div></div>`);return}const b=BILAN;
- put('bilBody',`<div class="verdict"><div class="lab">${esc(b.lab)}</div><h2>${esc(b.verdict)}</h2><p class="mut" style="margin-top:6px">${esc(b.sous)}</p></div>
+ put('bilBody',`<div class="verdict"><div class="lab">${esc(b.lab)}</div><h2>${esc(b.verdict)}</h2><p class="mut" style="margin-top:6px">${esc(b.sous)}</p>${b.att?`<p style="margin-top:8px;font-size:13.5px;line-height:1.4">Le public attendait environ <b>${kfmt(b.att)}</b> écoutes, le son en a fait <b>${kfmt(b.fait||0)}</b>.<br><span class="mut">${b.verdict==='FLOP'?'Moins de 72 % de l\'attendu = flop.':b.verdict==='HIT'?'Plus de 175 % de l\'attendu = hit.':b.verdict==='VIRAL'?'Le son a pris sur les réseaux.':b.prem?'Premier son : pas de flop compté, il fallait bien commencer.':'Entre 72 % et 175 % de l\'attendu = correct.'} Le verdict compare au niveau habituel de L2B, pas à la qualité seule du son.</span></p>`:''}</div>
   <div class="pad" style="padding-top:0">${b.raisons.length?`<div class="lbl">Pourquoi</div><div class="card">${b.raisons.map(r=>`<div class="why"><b class="${r[0]==='+'?'pos':'neg'}">${r[0]==='+'?'+':'−'}</b> ${esc(r.slice(1))}</div>`).join('')}</div>`:''}
   <div class="lbl">La semaine en chiffres</div><div class="card kpis3"><div><b>${kfmt(b.streams)}</b><small>écoutes</small></div><div><b>${eu0(b.revenus)}</b><small>revenus</small></div><div><b>${b.fans>=0?'+':''}${kfmt(b.fans)}</b><small>fans</small></div></div>
   <div class="btn" data-go="home">Continuer</div></div>`)}
@@ -304,7 +304,12 @@ function faireBilan(r,sortiesAvant){const sor=Object.values(S.titres).find(t=>t.
  S.notifHist=(S.notifHist||[]).concat({t:S.t,app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'}).slice(-300);
  M.noterVerdict(S,{v:verdict,id:sor.id,neg:R.filter(x=>x[0]==='-').map(x=>x.slice(1))});S.notifs.push({app:'streams',titre:'Bilan J+7 · '+t.titre,texte:verdict+' · '+nf(sor.hist[0])+' écoutes en 7 jours',go:'bilan'});
  if(sor.projet){const L=Object.values(S.titres).filter(x=>x.projet===sor.projet&&x.sortie===sor.sortie),tot=L.reduce((a,x)=>a+(x.hist[0]||0),0);R.unshift('+Projet « '+sor.projet+' » : '+L.length+' sons, '+nf(tot)+' écoutes en 7 jours.')}
- BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}
+ /* la raison principale d'abord : le verdict compare aux attentes du public, pas au son tout seul */
+ {const att=sor.att||M.attendu(Object.assign({},S,{t:S.t-1}));
+  if(!sor.surprise&&!sor.viral){if((verdict==='FLOP'||verdict==='CORRECT')&&sor.a>.7&&sor.aRef>.6)R.unshift('-Vos derniers sons étaient très forts : le public attendait encore plus. Le son est bon, mais la barre était très haute.');
+   if(verdict==='HIT'&&sor.a<.45)R.unshift('+Vos derniers sons étaient plus faibles : le public attendait peu, il a été surpris en bien. Le buzz et la promo ont porté le son.')}
+  const bon=verdict==='HIT'||verdict==='VIRAL';R.sort((x,y)=>(bon?(x[0]==='-')-(y[0]==='-'):(x[0]==='+')-(y[0]==='+')));
+  BILAN={lab:'BILAN · J+7',verdict,sous:t.titre+' · '+nf(sor.hist[0])+' écoutes en 7 jours',att:Math.round(att),fait:sor.hist[0],prem:prem&&sor.hist[0]<att*.72,raisons:R,streams:r.streams,revenus:r.revenus,fans:r.fans}}}
 /* ---------- Réseaux ---------- */
 function renderReseau(id){const cfg={insta:['Instagram','insta','l2b_gang',S.insta,'abonnés','Publier une photo'],tiktok:['TikTok','tiktok','l2b',S.tiktok,'abonnés','Poster un extrait'],snap:['Snapchat','snap','l2b.gang',null,'','Poster une story']}[id];
  const fait=S.semaine.posts[id];

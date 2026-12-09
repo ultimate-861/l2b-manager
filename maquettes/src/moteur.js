@@ -190,7 +190,8 @@ function calculPic(S,t,ts,o,essai){
  {const gap=S.t-S.derniereSortie;if(!o.projet){if(gap<=1){reach*=.55;fanStreams*=.8}else if(gap===2)reach*=.72;else if(gap===3)reach*=.88}}
  if(!o.projet&&!o.teaser&&!o.tiktok&&!(o.promo>0)&&!(R.prix>0))reach*=.7;
  /* Mauvaise surprise : même au sommet, un son peut ne pas prendre (attentes trop hautes, public lassé, mauvais timing) */
- const pS=.09+(S.t-S.derniereSortie<=2?.05:0)+(S.buzz>70?.03:0)+(S.fans>2e5?.02:0)-(o.teaser?.015:0),surprise=rnd(S)<pS;
+ /* plus rare qu'avant, et deux fois moins probable pour un très bon son */
+ const pS=(.05+(S.t-S.derniereSortie<=2?.04:0)+(S.buzz>70?.02:0)+(S.fans>2e5?.01:0)-(o.teaser?.015:0))*(a>.75?.5:1),surprise=rnd(S)<pS;
  let viral=false,v=1;
  const pv=clamp(.008+.09*Math.pow(clamp(a,0,1),3)+(o.tiktok?.03*a:0)+(S.buzz>60?.015:0)+.06*Math.pow(pot,3)*a,0,.3);
  if(!surprise&&rnd(S)<pv){viral=true;v=2+Math.exp(gauss(S)*.55)*2.6*(0.5+pot)}
