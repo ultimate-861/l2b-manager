@@ -59,6 +59,10 @@ function rejouer(E, S, log) {
   return null;
 }
 /* l'état du hasard n'est pas comparé : chaque action retire ses dés depuis la graine (voir moteur), il n'influence rien */
+/* semaines jouées dans ce journal : un clic « semaine suivante » ou « vacances » = une action du joueur.
+   Les vacances font passer jusqu'à 26 semaines d'un coup : on ne les compte que pour une, sinon une
+   partie honnête qui part en vacances juste après une synchro était prise pour de la triche. */
+const semainesJouees = log => log.reduce((n, x) => n + (Array.isArray(x) && (x[0] === 'semaineSuivante' || x[0] === 'vacances') ? 1 : 0), 0);
 const ecart = (S, c) => !c || S.t !== c.t || Math.abs(S.groupe - c.groupe) > 0.05 || Math.abs(S.fans - c.fans) > 1 || S.ledger.length !== c.n;
 /* écart en faveur du joueur = triche ; petit écart (arrondis d'un autre navigateur) = la version du serveur remplace la sienne */
 const trop = (S, c) => num(c.groupe) && num(c.fans) && (c.groupe - S.groupe > 500 || c.fans - S.fans > Math.max(500, S.fans * 0.05));
@@ -75,6 +79,18 @@ async function sync(req, env) {
   if (await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(id, 'id').first()) return { action: 'reset', nouvelId: true, raison: 'Ton compte a été supprimé par l\'admin.' };
   if (await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(pid, 'pid').first()) return { action: 'reset', raison: 'Cette carrière a été remise à zéro.' };
   const row = await env.DB.prepare('SELECT * FROM joueurs WHERE id=?').bind(id).first();
+  /* partie rendue par l'admin (remise à zéro par erreur) : le téléphone reçoit la copie du serveur, rattachée à sa carrière actuelle */
+  if (row && await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(id, 'rendre').first()) {
+    const R = await lireEtat(env, id);
+    await env.DB.prepare('DELETE FROM bannis WHERE cle=? AND type=?').bind(id, 'rendre').run();
+    if (R) {
+      R.pid = pid;
+      await ecrireEtat(env, id, R);
+      await env.DB.prepare("UPDATE joueurs SET pid=?,etat='ok',raison='',t=?,groupe=?,fans=?,vu=? WHERE id=?").bind(pid, R.t, R.groupe, Math.round(R.fans), now, id).run();
+      await journal(env, id, pseudo, ip, 'Partie rendue au joueur (semaine ' + R.t + ')');
+      return { action: 'correction', logN: row.log_n, etat: R };
+    }
+  }
   const meme = row && row.pid === pid;
   const log = Array.isArray(b.log) ? b.log : [], c = b.claim || {}, meta = b.meta || {};
   const E = creerMoteur();
@@ -94,8 +110,10 @@ async function sync(req, env) {
     S = await lireEtat(env, id);
     if (!S) return { action: 'resync', logN: -1 };
     if (log.length > 20000) raison = 'Journal trop long.';
-    else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4) raison = 'Trop de semaines jouées en trop peu de temps.';
-    else {
+    else if (semainesJouees(log) > (now - row.vu) / 1200 + 4) {
+      /* joué très vite : on ne sanctionne pas, on attend simplement la prochaine synchro (le journal reste sur le téléphone) */
+      return { action: 'attente' };
+    } else {
       E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu';
       /* actions d'une ancienne version du jeu : jamais de sanction ; si elles ne se rejouent pas, la copie du serveur fait foi */
       if (b.vieux === true) { force = true; if (raison) { S = await lireEtat(env, id); raison = null; } }
@@ -180,6 +198,14 @@ async function admin(req, env, url) {
     await journal(env, row.id, row.pseudo, row.ip, 'Remise à zéro par l\'admin');
     return json({ ok: true });
   }
+  if (p === '/api/admin/rendre') {
+    /* à utiliser après avoir remis la base à l'heure d'avant la remise à zéro (D1 Time Travel) : au prochain lancement, le téléphone récupère sa partie */
+    if (!(await lireEtat(env, row.id))) return json({ erreur: 'Aucune copie de cette partie sur le serveur.' }, 404);
+    await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.id, 'rendre', Date.now(), 'Partie rendue par l\'admin').run();
+    await env.DB.prepare('DELETE FROM bannis WHERE cle=? AND type=?').bind(row.pid, 'pid').run();
+    await journal(env, row.id, row.pseudo, row.ip, 'Partie à rendre au joueur (admin)');
+    return json({ ok: true });
+  }
   if (p === '/api/admin/supprimer') {
     await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.id, 'id', Date.now(), 'Supprimé par l\'admin').run();
     await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.pid, 'pid', Date.now(), 'Supprimé par l\'admin').run();
@@ -249,12 +275,12 @@ function rendre(){const q=$('q').value.toLowerCase(),sus=$('sus').checked,P=D.pa
   (p.raison?'<div class="m" style="color:#ff6961;margin-top:4px">'+e(p.raison)+'</div>':'')+
   '<div class="g2"><div><span>IP</span><br>'+e(p.ip)+(p.pays?' · '+e(p.pays):'')+'</div><div><span>Autres IP</span><br>'+e((p.ips||'').split(',').slice(1).join(', ')||'—')+'</div><div><span>Dernière connexion</span><br>'+dt(p.vu)+'</div><div><span>Créé</span><br>'+dt(p.cree)+'</div>'+
   '<div><span>Date dans le jeu</span><br>'+e(p.date_jeu)+' (sem. '+p.t+')</div><div><span>Caisse</span><br>'+nf(p.groupe)+' €</div><div><span>Fans</span><br>'+nf(p.fans)+'</div><div><span>Objectifs</span><br>'+(p.obj||0)+(p.legende?' · '+e(p.legende):'')+'</div><div><span>Resets</span><br>'+(p.resets||0)+'</div><div><span>Synchros</span><br>'+(p.syncs||0)+'</div></div>'+
-  '<code>'+e(p.ua)+'<br>id '+e(p.id)+'</code><div class="act"><button class="g" data-a="reset" data-id="'+e(p.id)+'">Remettre à zéro</button><button class="r" data-a="supprimer" data-id="'+e(p.id)+'">Supprimer le compte</button></div></div>').join('')||'<div class="m">Aucune partie.</div>';
+  '<code>'+e(p.ua)+'<br>id '+e(p.id)+'</code><div class="act"><button class="g" data-a="reset" data-id="'+e(p.id)+'">Remettre à zéro</button><button class="g" data-a="rendre" data-id="'+e(p.id)+'">Rendre la partie</button><button class="r" data-a="supprimer" data-id="'+e(p.id)+'">Supprimer le compte</button></div></div>').join('')||'<div class="m">Aucune partie.</div>';
  $('jr').innerHTML=D.journal.map(j=>'<div class="j"><span class="m">'+dt(j.quand)+'</span> · <b>'+e(j.pseudo||j.id.slice(0,8))+'</b> '+e(j.ip)+' · '+e(j.quoi)+'</div>').join('')||'<div class="m">Rien pour l\\'instant.</div>'}
 $('go').onclick=()=>{MDP=$('mdp').value;charger()};$('mdp').onkeydown=k=>{if(k.key==='Enter')$('go').click()};
 $('rf').onclick=charger;$('q').oninput=rendre;$('sus').onchange=rendre;
 $('liste').onclick=async ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const p=D.parties.find(x=>x.id===b.dataset.id),a=b.dataset.a;
- if(!confirm((a==='reset'?'Remettre à zéro la carrière de ':'Supprimer le compte de ')+(p.pseudo||p.id)+' ?'+(a==='supprimer'?' Sa partie sera effacée sur son appareil à la prochaine connexion.':'')))return;
+ if(!confirm(({reset:'Remettre à zéro la carrière de ',rendre:'Rendre sa partie sauvegardée sur le serveur à ',supprimer:'Supprimer le compte de '}[a])+(p.pseudo||p.id)+' ?'+(a==='supprimer'?' Sa partie sera effacée sur son appareil à la prochaine connexion.':'')))return;
  try{await api('/api/admin/'+a,{id:p.id});charger()}catch(x){alert(x.message)}};
 if(MDP)charger();
 setInterval(()=>{if(MDP&&!document.hidden&&!$('app').classList.contains('hid'))charger()},20000); /* mise à jour automatique toutes les 20 s */
