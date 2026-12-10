@@ -371,7 +371,7 @@ const NET_BILLET=(1/1.055)*(1-.088-.035);
 function reserver(S,{salle,semaines,prix,soirs}){const sa=DATA().salles.find(x=>x.nom===salle);if(!sa)return {ok:false,msg:'Salle inconnue.'};soirs=clamp(Math.round(soirs||1),1,3);{const r=sa.jauge<500?15:sa.jauge<2000?28:sa.jauge<8000?42:62,P=[r*.7|0,r,r*1.3|0],v=+prix||r;prix=P.reduce((a,x)=>Math.abs(x-v)<Math.abs(a-v)?x:a,r)}semaines=Math.round(semaines||8);
  semaines=clamp(semaines||8,4,52);
  if(sa.ete){const m=vendredi(S,S.t+semaines).getUTCMonth();if(m<4||m>8)return {ok:false,msg:'Le Stade de France n\'accueille des concerts qu\'entre mai et septembre. Choisis une date en été.'}}const coutT=r0(sa.cout_estime*soirs*(soirs>1?.92:1)),acompte=r0(coutT*.3);
- if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
+ if(S.concerts.filter(c=>c.etat==='vente'&&c.t>=S.t).length>=3)return {ok:false,msg:'Déjà 3 dates en vente : attends qu\'un concert soit passé avant d\'en poser une autre.'};if(S.groupe<acompte)return {ok:false,msg:'Il faut un acompte de '+acompte+' € (30 % du coût estimé).'};
  payer(S,'groupe','Acompte · '+sa.nom,-acompte);
  S.concerts.push({salle:sa.nom,jauge:sa.jauge*soirs,soirs,cout:coutT,paye:acompte,prix,t:S.t+semaines,annonce:S.t,vendus:0,etat:'vente'});
  S.buzz=clamp(S.buzz+Math.min(12,sa.jauge/2000+2),0,100);
@@ -389,7 +389,7 @@ function repondre(S,id,accepte,contre){const o=S.offres.find(x=>x.id===id);if(!o
   if(o.de==='172 Records'||o.de==='O-Vnee Music x 172 Records')S.palierStudio=Math.max(S.palierStudio,2);
   return {ok:true,msg:'Contrat signé.'}}
  if(o.type==='producteur'){S.producteurs.push(o.nom);journal(S,o.nom+' rejoint l\'équipe.',o.reel);return {ok:true,msg:o.nom+' est dans l\'équipe.'}}
- if(o.type==='scene'){S.concerts.push({salle:o.salle,jauge:o.jauge,cout:0,paye:0,prix:0,cachet:o.cachet,t:S.t+o.dans,vendus:o.jauge,etat:'invite',premiere:o.premiere});return {ok:true,msg:'Date ajoutée à l\'agenda.'}}
+ if(o.type==='scene'){S.concerts.push({salle:o.salle,jauge:o.jauge,cout:0,paye:0,prix:0,cachet:o.cachet,t:S.t+o.dans,vendus:o.jauge,etat:'invite'});if(o.premiere)S.concerts[S.concerts.length-1].premiere=o.premiere;return {ok:true,msg:'Date ajoutée à l\'agenda.'}}
  /* plus de journée libre : le tournage est calé la semaine prochaine (au lieu de redemander l'offre en boucle) */
  if(o.type==='video'){if(S.semaine.creneaux<1){S.tournages=(S.tournages||[]).concat([o]);journal(S,'Tournage calé la semaine prochaine : '+o.de+'.');return {ok:true,msg:'Accepté. Plus de journée libre cette semaine : le tournage est calé la semaine prochaine (il prendra une journée).'}}tourner(S,o);return {ok:true,msg:'Tournage fait : la vidéo sort cette semaine.'}}
  if(o.type==='feat'){S.featPret={nom:o.de};journal(S,'Feat prévu avec '+o.de+' (simulé).');return {ok:true,msg:o.de+' posera sur votre prochain son.'}}
@@ -577,6 +577,11 @@ function petitMessage(S){const k=pick(S,['KLN','iDS','D2']);const m=S.membres.fi
   D2:['Wsh je suis dynamique moi, on va au studio ou quoi ⏳','Tu captes la VAR ? Faut un clip là 👀','La graille chez moi ce soir, après on bosse ⏳','On est des anciens jeunes maintenant, faut assumer 👀','J\'ai cette VAR pour le prochain délire ⏳','Chacun fait parler son univers, c\'est ça L2B 👀','Ça nous booste de voir les gens chanter nos sons ⏳']};
  const pool=L[k].slice();if(pret&&!S.projet)pool.push({KLN:'Le son il est prêt, on attend quoi pour le sortir ? 🐐',iDS:'Frérot le son est prêt, sors-le ⭕️',D2:'On sort quand ?? Le son il est prêt ⏳👀'}[k]);
  if(pret&&S.projet)pool.push({KLN:'On garde les sons pour le '+S.projet.type+', ça va être lourd 🐐',iDS:'Le '+S.projet.type+' arrive frérot, on lâche rien ⭕️',D2:'Les gens vont rien comprendre quand le '+S.projet.type+' va sortir ⏳'}[k]);
+ {const der=T.filter(t=>t.etat==='sorti'&&S.t-t.sortie<=3).sort((a,b)=>b.sortie-a.sortie)[0],kk=der&&der.att?der.peak/der.att:1,ti=der&&(DATA().titres.find(x=>x.id===der.id)||{}).titre;
+  if(der&&(der.viral||kk>1.75))pool.push({KLN:'« '+ti+' » tourne de partout frérot, les gens ont capté 🐐',iDS:'Tout le Bois chante « '+ti+' » ⭕️🧨',D2:'« '+ti+' » c\'est validé. On enchaîne, on lâche rien ⏳'}[k]);
+  else if(der&&kk<.72)pool.push({KLN:'« '+ti+' » a pas pris comme on voulait. Le prochain on le travaille encore plus 🐐',iDS:'On reste soudés frérot, le prochain va boom ⭕️',D2:'Un son qui prend pas c\'est rien. On retourne au studio, on revient plus forts ⏳'}[k]);
+  const cB=S.concerts.find(c=>c.etat==='vente'&&c.t>=S.t&&c.t-S.t<=3);
+  if(cB)pool.push({KLN:'Faut répéter pour '+cB.salle+', je veux que ce soit carré 🐐',iDS:'Les gens vont être chauds à '+cB.salle+' ⭕️🧨',D2:'J\'ai déjà la setlist dans la tête pour '+cB.salle+' ⏳'}[k]);}
  S.msgVus=S.msgVus||[];let libres=pool.filter(x=>!S.msgVus.includes(x));if(!libres.length){S.msgVus=S.msgVus.filter(x=>!pool.includes(x));libres=pool}
  const t=pick(S,libres);S.msgVus.push(t);if(S.msgVus.length>60)S.msgVus.shift();msg(S,k,t)}
 

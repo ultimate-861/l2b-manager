@@ -318,7 +318,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 @keyframes fpulse{50%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(10,132,255,.45)}}
 #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:20;pointer-events:none;align-items:flex-start}
 .hcard{pointer-events:auto;background:rgba(22,22,26,.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;padding:9px 12px;border:1px solid rgba(255,255,255,.08)}
-#hudMain{flex:1;min-width:0}#hudDate{font-weight:700;font-size:15px}#hudSco{font-size:12.5px;color:#aeaeb2;margin-top:1px}
+#hudMain{flex:1;min-width:0}#hudDate{font-weight:700;font-size:15px}@media(max-width:350px){#hudDate{font-size:13.5px}#hudSco{font-size:11.5px}}#hudSco{font-size:12.5px;color:#aeaeb2;margin-top:1px}
 #hudJours{font-size:12px;margin-top:5px;display:flex;gap:4px;align-items:center}#hudJours span{margin-right:4px}#hudJours i{width:11px;height:11px;border-radius:50%;background:#3a3a3c;display:inline-block}#hudJours i.on{background:#30d158}
 .chips>div.c-g,.chips>div.c-y,.chips>div.c-r{position:relative;padding-left:22px}.chips>div.c-g::before,.chips>div.c-y::before,.chips>div.c-r::before{content:'';position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%}
 .c-g::before{background:#30d158}.c-y::before{background:#ffd60a}.c-r::before{background:#ff453a}.chips>div.c-g:not(.on){border-color:rgba(48,209,88,.45)}.chips>div.c-r{opacity:.8}
