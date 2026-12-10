@@ -67,3 +67,32 @@ if(SERVEUR){graineServeur();setTimeout(()=>{synchro();demanderPseudo()},1200);
  /* synchro toutes les 2 semaines de jeu, et au moins toutes les 30 s s'il reste des actions */
  setInterval(()=>{if(!S||ARRET||!S._log)return;if(S.t-Math.max(0,EL.tOk)>=2||(S._log.length&&Date.now()-elDernier>30000)||S._import)synchro()},5000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')synchro()})}
+/* ---------- Code de sauvegarde : reprendre sa carrière sur un autre appareil ----------
+   Le serveur garde la carrière vérifiée. Sur l'ancien appareil : Réglages › « Voir mon code ». Sur le nouveau : « J'ai un code ». */
+if(S&&S._repris){try{S.chap1='fini';S.tuto=1;S.scenes={fait:['intro','paris'],attente:[]};SCENES.forEach(sc=>{try{if(sc.quand())S.scenes.fait.push(cleDe(sc))}catch(e){}});S.objFaits=OBJC().filter(o=>o[1]).map(o=>o[0]);S.nivVu=niveau().i}catch(e){}delete S._repris;sauver()}
+async function elPost(ch,corps){const r=await fetch(SERVEUR+ch,{method:'POST',headers:{'content-type':'application/json'},body:JSONs(corps)});return JSONp(await r.text())}
+async function voirCode(){if(!SERVEUR)return {erreur:'Version hors ligne : pas de code de sauvegarde.'};
+ try{await synchro();return await elPost('/api/code',{id:EL.id})}catch(e){return {erreur:'Pas de connexion. Réessaie avec internet.'}}}
+async function recupererCode(code){if(!SERVEUR)return {erreur:'Version hors ligne : impossible de récupérer une partie.'};
+ let r;try{r=await elPost('/api/recuperer',{code})}catch(e){return {erreur:'Pas de connexion. Réessaie avec internet.'}}
+ if(!r||!r.etat||!r.id)return {erreur:(r&&r.erreur)||'Code inconnu.'};
+ const S2=r.etat;S2._log=[];S2._logN=r.logN;S2._logVer='';S2._import=false;S2._repris=1;
+ Object.assign(EL,{id:r.id,pseudo:r.pseudo||'',pseudoVu:true,tOk:S2.t,panne:0});elEcrire();
+ ARRET=true;try{const j=JSONs(S2);localStorage.setItem(CLE,j);localStorage.setItem(CLE+'-s',sceau(j));sessionStorage.setItem('l2b-reprise','1')}catch(e){}
+ setTimeout(()=>location.reload(),1400);return {ok:true,t:S2.t,fans:S2.fans}}
+/* fenêtre : « Voir mon code » (mode 'voir') ou « J'ai un code » (mode 'entrer') */
+function boiteCode(mode){if(document.getElementById('codeBox'))return;
+ const d=document.createElement('div');d.id='codeBox';d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:24px';
+ const st='font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;width:100%;margin-top:10px;cursor:pointer';
+ d.innerHTML='<div style="background:#1c1c1e;border-radius:18px;padding:20px;max-width:360px;width:100%;color:#fff;font:15px -apple-system,system-ui,sans-serif;box-sizing:border-box">'+
+  (mode==='voir'?'<b style="font-size:20px;display:block;margin-bottom:6px">Ton code de sauvegarde</b><div style="color:#8e8e93;font-size:13px;line-height:1.4">Sur ton autre appareil, ouvre le jeu et touche « J\'ai un code de sauvegarde ». Ta carrière y sera reprise telle que le serveur l\'a enregistrée. Garde ce code pour toi : il donne accès à ta carrière.</div><div id="cbCode" style="font:700 24px ui-monospace,Menlo,monospace;letter-spacing:1px;text-align:center;background:#000;border-radius:12px;padding:16px 8px;margin:14px 0 4px">…</div><div id="cbMsg" style="color:#8e8e93;font-size:13px;min-height:18px"></div><button id="cbCopie" style="'+st+';background:#fff;color:#000">Copier le code</button>'
+  :'<b style="font-size:20px;display:block;margin-bottom:6px">Récupérer ma carrière</b><div style="color:#8e8e93;font-size:13px;line-height:1.4">Tape le code affiché sur ton ancien appareil (Réglages › Voir mon code). <b style="color:#ff9f0a">La partie de cet appareil sera remplacée.</b></div><input id="cbIn" maxlength="16" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;font:600 20px ui-monospace,Menlo,monospace;text-align:center;letter-spacing:1px;padding:12px;margin-top:14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#000;color:#fff"><div id="cbMsg" style="color:#8e8e93;font-size:13px;min-height:18px;margin-top:6px"></div><button id="cbOk" style="'+st+';background:#fff;color:#000">Récupérer</button>')+
+  '<button id="cbX" style="'+st+';background:#2c2c2e;color:#fff">Fermer</button></div>';
+ document.body.appendChild(d);const msg=(t,c)=>{const m=document.getElementById('cbMsg');m.textContent=t;m.style.color=c||'#8e8e93'};
+ d.addEventListener('click',e=>e.stopPropagation());document.getElementById('cbX').onclick=()=>d.remove();
+ if(mode==='voir'){msg('Vérification de ta partie avec le serveur…');voirCode().then(r=>{if(r.code){put('cbCode',esc(r.code));msg('Code permanent : il reste le même pour cette carrière.')}else{put('cbCode','—');msg(r.erreur||'Erreur.','#ff453a')}});
+  document.getElementById('cbCopie').onclick=()=>{const c=document.getElementById('cbCode').textContent;if(!/-/.test(c))return;try{navigator.clipboard.writeText(c).then(()=>msg('Code copié.','#30d158'),()=>msg('Copie impossible : note-le.'))}catch(e){msg('Copie impossible : note-le.')}}}
+ else{const ok=async()=>{const b=document.getElementById('cbOk');if(b.disabled)return;b.disabled=true;msg('Recherche de ta carrière…');const r=await recupererCode(document.getElementById('cbIn').value);
+   if(r.ok)msg('Carrière retrouvée (semaine '+r.t+', '+nf(r.fans)+' fans). Chargement…','#30d158');else{msg(r.erreur,'#ff453a');b.disabled=false}};
+  document.getElementById('cbOk').onclick=ok;document.getElementById('cbIn').onkeydown=e=>{if(e.key==='Enter')ok()};setTimeout(()=>document.getElementById('cbIn').focus(),50)}}
+window.boiteCode=boiteCode;
