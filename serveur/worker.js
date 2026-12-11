@@ -138,6 +138,8 @@ async function sync(req, env) {
     if (b.logFrom !== 0) return { action: 'resync', logN: -1 };
     const g = await graineDe(env, pid);
     if (b.seed !== g && !(await quotaCarriere(env, ip))) return { action: 'attente', msg: 'Trop de nouvelles carrières aujourd\'hui.' };
+    /* une carrière déjà avancée n'est jamais perdue : on en garde une copie avant de la remplacer */
+    if (row && row.etat === 'ok' && row.t > 4) { const vieil = await lireEtat(env, id); if (vieil) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS archives (id TEXT, pid TEXT, t INTEGER, quand INTEGER, etat TEXT, log_n INTEGER)').run(); await env.DB.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?)').bind(id, row.pid, row.t, now, JSON.stringify(vieil), row.log_n).run(); } }
     S = E.nouvellePartie(g); S._seed = g; S.pid = pid;
     raison = rejouer(E, S, log); mode = 'nouvelle'; importee = 0;
     if (!raison && S.t > EL_GRACE_MAX) raison = 'Trop de semaines jouées sans connexion.';
@@ -154,6 +156,7 @@ async function sync(req, env) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,'triche',?,1,0,1)
       ON CONFLICT(id) DO UPDATE SET pseudo=excluded.pseudo,ip=excluded.ip,ips=excluded.ips,pays=excluded.pays,ua=excluded.ua,pid=excluded.pid,t=excluded.t,groupe=excluded.groupe,fans=excluded.fans,date_jeu=excluded.date_jeu,vu=excluded.vu,etat='triche',raison=excluded.raison,resets=joueurs.resets+1,syncs=joueurs.syncs+1`)
       .bind(id, pseudo, ip, ips.slice(0, 8).join(','), pays, ua, pid, num(c.t) ? c.t : 0, num(c.groupe) ? c.groupe : 0, Math.round(num(c.fans) ? c.fans : 0), String(meta.date || ''), meta.obj | 0, String(meta.legende || ''), now, now, raison).run();
+    { const vieil = meme ? await lireEtat(env, id) : null; if (vieil) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS archives (id TEXT, pid TEXT, t INTEGER, quand INTEGER, etat TEXT, log_n INTEGER)').run(); await env.DB.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?)').bind(id, row.pid, row.t, now, JSON.stringify(vieil), row.log_n).run(); } }
     await sauvegarder(env, id, await lireEtat(env, id), 'Avant remise à zéro : ' + raison, row && row.date_jeu);
     await env.DB.prepare('DELETE FROM etats WHERE id=?').bind(id).run();
     await journal(env, id, pseudo, ip, 'Triche détectée, carrière remise à zéro : ' + raison);
@@ -171,6 +174,52 @@ async function sync(req, env) {
   if (mode === 'nouvelle') await journal(env, id, pseudo, ip, 'Nouvelle carrière');
   if (corrige) { await journal(env, id, pseudo, ip, 'Partie corrigée par le serveur (écart ' + Math.round(c.groupe - S.groupe) + ' €)'); return { action: 'correction', logN, etat: S }; }
   return { action: 'ok', logN };
+}
+
+/* ---------- Code de sauvegarde : reprendre sa carrière sur un autre appareil ----------
+   Le code est tiré de l'identifiant du compte avec le sel secret (HMAC) : impossible à deviner à partir du pseudo.
+   Essais limités par IP (10 par 15 min) et au total (200 par heure). */
+const B32 = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+async function codeDe(env, id) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SEL || 'l2b'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('code|' + id)));
+  let c = ''; for (let i = 0; i < 12; i++) c += B32[sig[i] % B32.length];
+  return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8, 12);
+}
+async function tablesCodes(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)').run();
+}
+async function monCode(req, env) {
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const id = String(b.id || '');
+  if (!/^[a-z0-9-]{8,64}$/i.test(id)) return { erreur: 'Compte inconnu.' };
+  const row = await env.DB.prepare('SELECT etat FROM joueurs WHERE id=?').bind(id).first();
+  if (!row || row.etat !== 'ok' || !(await lireEtat(env, id))) return { erreur: 'Ta partie n\'est pas encore enregistrée sur le serveur. Joue une ou deux semaines avec internet, puis réessaie.' };
+  await tablesCodes(env);
+  const code = await codeDe(env, id);
+  await env.DB.prepare('INSERT OR REPLACE INTO codes VALUES (?,?)').bind(code, id).run();
+  return { code };
+}
+async function recuperer(req, env) {
+  await tablesCodes(env);
+  const ip = 'code|' + (req.headers.get('cf-connecting-ip') || '?'), now = Date.now();
+  const es = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind(ip).first();
+  const tous = await env.DB.prepare('SELECT * FROM essais WHERE ip=?').bind('code|*').first();
+  if ((es && es.n >= 10 && now - es.depuis < 15 * 60e3) || (tous && tous.n >= 200 && now - tous.depuis < 3600e3)) return { erreur: 'Trop de codes faux. Réessaie dans 15 minutes.' };
+  let b = {}; try { b = await req.json(); } catch (e) {}
+  const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3');
+  const r = /^.{4}-.{4}-.{4}$/.test(code) ? await env.DB.prepare('SELECT id FROM codes WHERE code=?').bind(code).first() : null;
+  const row = r ? await env.DB.prepare('SELECT * FROM joueurs WHERE id=?').bind(r.id).first() : null;
+  const S = row && row.etat === 'ok' ? await lireEtat(env, row.id) : null;
+  if (!S) {
+    const neuf = !es || now - es.depuis >= 15 * 60e3, neufT = !tous || now - tous.depuis >= 3600e3;
+    await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind(ip, neuf ? 1 : es.n + 1, neuf ? now : es.depuis).run();
+    await env.DB.prepare('INSERT OR REPLACE INTO essais VALUES (?,?,?)').bind('code|*', neufT ? 1 : tous.n + 1, neufT ? now : tous.depuis).run();
+    return { erreur: 'Code inconnu. Vérifie les 12 caractères.' };
+  }
+  await journal(env, row.id, row.pseudo, req.headers.get('cf-connecting-ip') || '', 'Partie reprise sur un autre appareil (semaine ' + S.t + ')');
+  return { id: row.id, pseudo: row.pseudo, logN: row.log_n, etat: S };
 }
 
 /* ---------- Admin ---------- */
@@ -256,6 +305,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: url.pathname.startsWith('/api/admin/') ? corsAdmin(req) : h });
     try {
       if (url.pathname === '/api/sync' && req.method === 'POST') return json(await sync(req, env), 200, h);
+      if (url.pathname === '/api/code' && req.method === 'POST') return json(await monCode(req, env), 200, h);
+      if (url.pathname === '/api/recuperer' && req.method === 'POST') return json(await recuperer(req, env), 200, h);
       if (url.pathname === '/api/graine' && req.method === 'POST') {
         let b = {}; try { b = await req.json(); } catch (e) {}
         const pid = String(b.pid || '');

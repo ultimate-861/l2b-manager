@@ -72,8 +72,9 @@ function ecranTitre(){const E=document.getElementById('titre'),encours=S.t>0||S.
    <div class="tc-p"><i style="width:${Math.max(3,pc)}%"></i></div><div class="tc-l"><span>Vers la légende</span><span>${f} / ${O.length} objectifs</span></div></div>`};
  const son=()=>AU.muet?'Son coupé':'Son activé';
  put('tiBtns',encours?`${carte()}<button class="ti-go" id="tiCont"><span class="pl"></span><span>Continuer</span></button><div class="ti-sec"><span id="tiNew">Nouvelle carrière</span><span id="tiSon">${son()}</span></div>`
-  :`<button class="ti-go" id="tiNew"><span class="pl"></span><span>Lancer la carrière</span></button><div class="ti-sec"><span id="tiSon">${son()}</span></div>`);
+  :`<button class="ti-go" id="tiNew"><span class="pl"></span><span>Lancer la carrière</span></button><div class="ti-sec"><span id="tiCode">J'ai un code de sauvegarde</span><span id="tiSon">${son()}</span></div>`);
  E.classList.add('on');diapoTitre(E);setTimeout(()=>window.armTitre&&armTitre(),50);
+ {const c=document.getElementById('tiCode');if(c)c.onclick=e=>{e.stopPropagation();window.boiteCode&&boiteCode('entrer')}}
  document.getElementById('tiSon').onclick=e=>{e.stopPropagation();AU.basculer();put('tiSon',son())};
  const partir=fn=>{clearInterval(window._tiDiapo);AU.init();RADIO.demarrer();E.classList.add('out');setTimeout(()=>{E.classList.remove('on','out');fn()},450)};
  if(encours)document.getElementById('tiCont').onclick=()=>partir(reprendre);

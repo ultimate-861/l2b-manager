@@ -11,3 +11,7 @@ Cloudflare Worker + base D1 (gratuit). Il vérifie chaque partie et sert l'inter
 Déploiement : `wrangler d1 create l2b-manager`, mettre l'id dans `wrangler.toml`,
 `wrangler d1 execute l2b-manager --remote --file=schema.sql`, `wrangler secret put ADMIN_HASH` (empreinte PBKDF2 du mot de passe, voir empreinte() dans worker.js), `wrangler secret put SEL` (secret des graines de carrière), `wrangler deploy`,
 puis mettre l'adresse du Worker dans `SERVEUR_URL` (maquettes/src/enligne.js) et reconstruire le jeu.
+
+## Code de sauvegarde
+- `POST /api/code` `{id}` : code permanent (HMAC du compte avec `SEL`) pour reprendre la carrière ailleurs.
+- `POST /api/recuperer` `{code}` : renvoie la carrière vérifiée ; 10 essais faux par IP / 15 min, 200 au total / heure.
