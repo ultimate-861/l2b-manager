@@ -59,10 +59,29 @@ function rejouer(E, S, log) {
   return null;
 }
 /* l'état du hasard n'est pas comparé : chaque action retire ses dés depuis la graine (voir moteur), il n'influence rien */
+/* semaines jouées dans ce journal : un clic « semaine suivante » ou « vacances » = une action du joueur.
+   Les vacances font passer jusqu'à 26 semaines d'un coup : on ne les compte que pour une, sinon une
+   partie honnête qui part en vacances juste après une synchro était prise pour de la triche. */
+const semainesJouees = log => log.reduce((n, x) => n + (Array.isArray(x) && (x[0] === 'semaineSuivante' || x[0] === 'vacances') ? 1 : 0), 0);
 const ecart = (S, c) => !c || S.t !== c.t || Math.abs(S.groupe - c.groupe) > 0.05 || Math.abs(S.fans - c.fans) > 1 || S.ledger.length !== c.n;
 /* écart en faveur du joueur = triche ; petit écart (arrondis d'un autre navigateur) = la version du serveur remplace la sienne */
 const trop = (S, c) => num(c.groupe) && num(c.fans) && (c.groupe - S.groupe > 500 || c.fans - S.fans > Math.max(500, S.fans * 0.05));
 
+/* ---------- Sauvegardes ----------
+   Le serveur garde les 2 dernières copies de chaque partie (une au plus toutes les 10 minutes, et toujours une juste avant
+   une remise à zéro). Elles survivent aux remises à zéro : l'admin peut en rendre une au joueur en cas de bug. */
+const NB_SAUVEGARDES = 2;
+async function sauvegarder(env, id, S, raison, date) {
+  if (!S || !(S.t > 2)) return;  /* une carrière qui vient de commencer ne remplace pas une vraie sauvegarde */
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS sauvegardes (id TEXT, quand INTEGER, t INTEGER, groupe REAL, fans INTEGER, date_jeu TEXT, raison TEXT, etat TEXT)').run();
+  const now = Date.now();
+  if (raison === 'auto') {
+    const d = await env.DB.prepare('SELECT MAX(quand) q FROM sauvegardes WHERE id=?').bind(id).first();
+    if (d && d.q && now - d.q < 10 * 60e3) return;
+  }
+  await env.DB.prepare('INSERT INTO sauvegardes VALUES (?,?,?,?,?,?,?,?)').bind(id, now, S.t, S.groupe, Math.round(S.fans), String(date || ''), raison === 'auto' ? '' : raison, JSON.stringify(S)).run();
+  await env.DB.prepare('DELETE FROM sauvegardes WHERE id=? AND quand NOT IN (SELECT quand FROM sauvegardes WHERE id=? ORDER BY quand DESC LIMIT ?)').bind(id, id, NB_SAUVEGARDES).run();
+}
 async function lireEtat(env, id) { const r = await env.DB.prepare('SELECT etat FROM etats WHERE id=?').bind(id).first(); return r ? JSON.parse(r.etat) : null; }
 async function ecrireEtat(env, id, S) { await env.DB.prepare('INSERT OR REPLACE INTO etats VALUES (?,?)').bind(id, JSON.stringify(S)).run(); }
 
@@ -75,6 +94,18 @@ async function sync(req, env) {
   if (await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(id, 'id').first()) return { action: 'reset', nouvelId: true, raison: 'Ton compte a été supprimé par l\'admin.' };
   if (await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(pid, 'pid').first()) return { action: 'reset', raison: 'Cette carrière a été remise à zéro.' };
   const row = await env.DB.prepare('SELECT * FROM joueurs WHERE id=?').bind(id).first();
+  /* partie rendue par l'admin (remise à zéro par erreur) : le téléphone reçoit la copie du serveur, rattachée à sa carrière actuelle */
+  if (row && await env.DB.prepare('SELECT 1 FROM bannis WHERE cle=? AND type=?').bind(id, 'rendre').first()) {
+    const R = await lireEtat(env, id);
+    await env.DB.prepare('DELETE FROM bannis WHERE cle=? AND type=?').bind(id, 'rendre').run();
+    if (R) {
+      R.pid = pid;
+      await ecrireEtat(env, id, R);
+      await env.DB.prepare("UPDATE joueurs SET pid=?,etat='ok',raison='',t=?,groupe=?,fans=?,vu=? WHERE id=?").bind(pid, R.t, R.groupe, Math.round(R.fans), now, id).run();
+      await journal(env, id, pseudo, ip, 'Partie rendue au joueur (semaine ' + R.t + ')');
+      return { action: 'correction', logN: row.log_n, etat: R };
+    }
+  }
   const meme = row && row.pid === pid;
   const log = Array.isArray(b.log) ? b.log : [], c = b.claim || {}, meta = b.meta || {};
   const E = creerMoteur();
@@ -94,9 +125,10 @@ async function sync(req, env) {
     S = await lireEtat(env, id);
     if (!S) return { action: 'resync', logN: -1 };
     if (log.length > 20000) raison = 'Journal trop long.';
-    /* trop de semaines d'un coup : jamais de sanction (deux appareils, synchro en retard…), on attend simplement un peu */
-    else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4 && c.t - S.t > 30) return { action: 'attente' };
-    else {
+    else if (semainesJouees(log) > (now - row.vu) / 1200 + 4) {
+      /* joué très vite : on ne sanctionne pas, on attend simplement la prochaine synchro (le journal reste sur le téléphone) */
+      return { action: 'attente' };
+    } else {
       E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu';
       /* actions d'une ancienne version du jeu : jamais de sanction ; si elles ne se rejouent pas, la copie du serveur fait foi */
       if (b.vieux === true) { force = true; if (raison) { S = await lireEtat(env, id); raison = null; } }
@@ -125,6 +157,7 @@ async function sync(req, env) {
       ON CONFLICT(id) DO UPDATE SET pseudo=excluded.pseudo,ip=excluded.ip,ips=excluded.ips,pays=excluded.pays,ua=excluded.ua,pid=excluded.pid,t=excluded.t,groupe=excluded.groupe,fans=excluded.fans,date_jeu=excluded.date_jeu,vu=excluded.vu,etat='triche',raison=excluded.raison,resets=joueurs.resets+1,syncs=joueurs.syncs+1`)
       .bind(id, pseudo, ip, ips.slice(0, 8).join(','), pays, ua, pid, num(c.t) ? c.t : 0, num(c.groupe) ? c.groupe : 0, Math.round(num(c.fans) ? c.fans : 0), String(meta.date || ''), meta.obj | 0, String(meta.legende || ''), now, now, raison).run();
     { const vieil = meme ? await lireEtat(env, id) : null; if (vieil) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS archives (id TEXT, pid TEXT, t INTEGER, quand INTEGER, etat TEXT, log_n INTEGER)').run(); await env.DB.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?)').bind(id, row.pid, row.t, now, JSON.stringify(vieil), row.log_n).run(); } }
+    await sauvegarder(env, id, await lireEtat(env, id), 'Avant remise à zéro : ' + raison, row && row.date_jeu);
     await env.DB.prepare('DELETE FROM etats WHERE id=?').bind(id).run();
     await journal(env, id, pseudo, ip, 'Triche détectée, carrière remise à zéro : ' + raison);
     return { action: 'reset', raison: 'Partie non conforme : le serveur du jeu n\'a pas pu la valider.' };
@@ -132,6 +165,7 @@ async function sync(req, env) {
   const logN = (meme && mode === 'rejeu' ? row.log_n : 0) + log.length;
   const corrige = force || ecart(S, c);
   await ecrireEtat(env, id, S);
+  await sauvegarder(env, id, S, 'auto', meta.date);
   await env.DB.prepare(`INSERT INTO joueurs (id,pseudo,ip,ips,pays,ua,pid,t,groupe,fans,date_jeu,obj,legende,log_n,cree,vu,etat,raison,resets,importee,syncs)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ok','',0,?,1)
     ON CONFLICT(id) DO UPDATE SET pseudo=excluded.pseudo,ip=excluded.ip,ips=excluded.ips,pays=excluded.pays,ua=excluded.ua,pid=excluded.pid,t=excluded.t,groupe=excluded.groupe,fans=excluded.fans,date_jeu=excluded.date_jeu,obj=excluded.obj,legende=excluded.legende,
@@ -223,11 +257,35 @@ async function admin(req, env, url) {
   const b = await req.json().catch(() => ({}));
   const row = b.id ? await env.DB.prepare('SELECT * FROM joueurs WHERE id=?').bind(String(b.id)).first() : null;
   if (!row) return json({ erreur: 'Partie introuvable.' }, 404);
+  if (p === '/api/admin/sauvegardes') {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS sauvegardes (id TEXT, quand INTEGER, t INTEGER, groupe REAL, fans INTEGER, date_jeu TEXT, raison TEXT, etat TEXT)').run();
+    const r = await env.DB.prepare('SELECT quand,t,groupe,fans,date_jeu,raison FROM sauvegardes WHERE id=? ORDER BY quand DESC').bind(row.id).all();
+    return json({ sauvegardes: r.results });
+  }
+  if (p === '/api/admin/restaurer') {
+    /* remet la sauvegarde choisie comme copie du serveur ; au prochain lancement, le téléphone la récupère (voir « partie rendue » dans sync) */
+    const sv = await env.DB.prepare('SELECT * FROM sauvegardes WHERE id=? AND quand=?').bind(row.id, Number(b.quand) || 0).first();
+    if (!sv) return json({ erreur: 'Sauvegarde introuvable.' }, 404);
+    await ecrireEtat(env, row.id, JSON.parse(sv.etat));
+    await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.id, 'rendre', Date.now(), 'Sauvegarde restaurée par l\'admin').run();
+    await env.DB.prepare('DELETE FROM bannis WHERE cle=? AND type=?').bind(row.pid, 'pid').run();
+    await journal(env, row.id, row.pseudo, row.ip, 'Sauvegarde restaurée par l\'admin (semaine ' + sv.t + ')');
+    return json({ ok: true });
+  }
   if (p === '/api/admin/reset') {
+    await sauvegarder(env, row.id, await lireEtat(env, row.id), 'Avant remise à zéro par l\'admin', row.date_jeu);
     await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.pid, 'pid', Date.now(), 'Remise à zéro par l\'admin').run();
     await env.DB.prepare('DELETE FROM etats WHERE id=?').bind(row.id).run();
     await env.DB.prepare("UPDATE joueurs SET etat='reset',raison='Remise à zéro par l''admin',resets=resets+1 WHERE id=?").bind(row.id).run();
     await journal(env, row.id, row.pseudo, row.ip, 'Remise à zéro par l\'admin');
+    return json({ ok: true });
+  }
+  if (p === '/api/admin/rendre') {
+    /* à utiliser après avoir remis la base à l'heure d'avant la remise à zéro (D1 Time Travel) : au prochain lancement, le téléphone récupère sa partie */
+    if (!(await lireEtat(env, row.id))) return json({ erreur: 'Aucune copie de cette partie sur le serveur.' }, 404);
+    await env.DB.prepare('INSERT OR REPLACE INTO bannis VALUES (?,?,?,?)').bind(row.id, 'rendre', Date.now(), 'Partie rendue par l\'admin').run();
+    await env.DB.prepare('DELETE FROM bannis WHERE cle=? AND type=?').bind(row.pid, 'pid').run();
+    await journal(env, row.id, row.pseudo, row.ip, 'Partie à rendre au joueur (admin)');
     return json({ ok: true });
   }
   if (p === '/api/admin/supprimer') {
@@ -301,12 +359,18 @@ function rendre(){const q=$('q').value.toLowerCase(),sus=$('sus').checked,P=D.pa
   (p.raison?'<div class="m" style="color:#ff6961;margin-top:4px">'+e(p.raison)+'</div>':'')+
   '<div class="g2"><div><span>IP</span><br>'+e(p.ip)+(p.pays?' · '+e(p.pays):'')+'</div><div><span>Autres IP</span><br>'+e((p.ips||'').split(',').slice(1).join(', ')||'—')+'</div><div><span>Dernière connexion</span><br>'+dt(p.vu)+'</div><div><span>Créé</span><br>'+dt(p.cree)+'</div>'+
   '<div><span>Date dans le jeu</span><br>'+e(p.date_jeu)+' (sem. '+p.t+')</div><div><span>Caisse</span><br>'+nf(p.groupe)+' €</div><div><span>Fans</span><br>'+nf(p.fans)+'</div><div><span>Objectifs</span><br>'+(p.obj||0)+(p.legende?' · '+e(p.legende):'')+'</div><div><span>Resets</span><br>'+(p.resets||0)+'</div><div><span>Synchros</span><br>'+(p.syncs||0)+'</div></div>'+
-  '<code>'+e(p.ua)+'<br>id '+e(p.id)+'</code><div class="act"><button class="g" data-a="reset" data-id="'+e(p.id)+'">Remettre à zéro</button><button class="r" data-a="supprimer" data-id="'+e(p.id)+'">Supprimer le compte</button></div></div>').join('')||'<div class="m">Aucune partie.</div>';
+  '<code>'+e(p.ua)+'<br>id '+e(p.id)+'</code><div class="act"><button class="g" data-a="reset" data-id="'+e(p.id)+'">Remettre à zéro</button><button class="g" data-a="sauvegardes" data-id="'+e(p.id)+'">Sauvegardes</button><button class="r" data-a="supprimer" data-id="'+e(p.id)+'">Supprimer le compte</button></div>'+svHtml(p.id)+'</div>').join('')||'<div class="m">Aucune partie.</div>';
  $('jr').innerHTML=D.journal.map(j=>'<div class="j"><span class="m">'+dt(j.quand)+'</span> · <b>'+e(j.pseudo||j.id.slice(0,8))+'</b> '+e(j.ip)+' · '+e(j.quoi)+'</div>').join('')||'<div class="m">Rien pour l\\'instant.</div>'}
 $('go').onclick=()=>{MDP=$('mdp').value;charger()};$('mdp').onkeydown=k=>{if(k.key==='Enter')$('go').click()};
 $('rf').onclick=charger;$('q').oninput=rendre;$('sus').onchange=rendre;
+/* sauvegardes du serveur (les 2 dernières) : ouvertes sous la carte du joueur, chacune peut lui être rendue */
+const SV={};
+function svHtml(id){const L=SV[id];if(!L)return '';return '<div style="margin-top:10px;border-top:1px solid var(--t);padding-top:8px">'+(L.length?L.map(s=>'<div class="l1" style="align-items:center;margin:4px 0"><span style="font-size:13px"><b>Sem. '+s.t+'</b> · '+e(s.date_jeu)+' · '+nf(s.groupe)+' € · '+nf(s.fans)+' fans<br><span class="m">Sauvée le '+dt(s.quand)+(s.raison?' · '+e(s.raison):'')+'</span></span><button class="g" data-a="restaurer" data-q="'+s.quand+'" data-id="'+e(id)+'" style="padding:6px 10px;font-size:13px">Restaurer</button></div>').join(''):'<div class="m">Aucune sauvegarde pour l\\'instant.</div>')+'</div>'}
 $('liste').onclick=async ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const p=D.parties.find(x=>x.id===b.dataset.id),a=b.dataset.a;
- if(!confirm((a==='reset'?'Remettre à zéro la carrière de ':'Supprimer le compte de ')+(p.pseudo||p.id)+' ?'+(a==='supprimer'?' Sa partie sera effacée sur son appareil à la prochaine connexion.':'')))return;
+ if(a==='sauvegardes'){if(SV[p.id]){delete SV[p.id];rendre();return}try{SV[p.id]=(await api('/api/admin/sauvegardes',{id:p.id})).sauvegardes;rendre()}catch(x){alert(x.message)}return}
+ if(a==='restaurer'){const s=(SV[p.id]||[]).find(x=>String(x.quand)===b.dataset.q);if(!s||!confirm('Rendre à '+(p.pseudo||p.id)+' sa sauvegarde de la semaine '+s.t+' ? Il la retrouvera en rouvrant le jeu.'))return;
+  try{await api('/api/admin/restaurer',{id:p.id,quand:s.quand});delete SV[p.id];charger()}catch(x){alert(x.message)}return}
+ if(!confirm(({reset:'Remettre à zéro la carrière de ',supprimer:'Supprimer le compte de '}[a])+(p.pseudo||p.id)+' ?'+(a==='supprimer'?' Sa partie sera effacée sur son appareil à la prochaine connexion.':'')))return;
  try{await api('/api/admin/'+a,{id:p.id});charger()}catch(x){alert(x.message)}};
 if(MDP)charger();
 setInterval(()=>{if(MDP&&!document.hidden&&!$('app').classList.contains('hid'))charger()},20000); /* mise à jour automatique toutes les 20 s */
