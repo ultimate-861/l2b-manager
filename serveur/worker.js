@@ -94,7 +94,8 @@ async function sync(req, env) {
     S = await lireEtat(env, id);
     if (!S) return { action: 'resync', logN: -1 };
     if (log.length > 20000) raison = 'Journal trop long.';
-    else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4) raison = 'Trop de semaines jouées en trop peu de temps.';
+    /* trop de semaines d'un coup : jamais de sanction (deux appareils, synchro en retard…), on attend simplement un peu */
+    else if (num(c.t) && c.t - S.t > (now - row.vu) / 1200 + 4 && c.t - S.t > 30) return { action: 'attente' };
     else {
       E.syncInedits(S); raison = rejouer(E, S, log); mode = 'rejeu';
       /* actions d'une ancienne version du jeu : jamais de sanction ; si elles ne se rejouent pas, la copie du serveur fait foi */
@@ -105,6 +106,8 @@ async function sync(req, env) {
     if (b.logFrom !== 0) return { action: 'resync', logN: -1 };
     const g = await graineDe(env, pid);
     if (b.seed !== g && !(await quotaCarriere(env, ip))) return { action: 'attente', msg: 'Trop de nouvelles carrières aujourd\'hui.' };
+    /* une carrière déjà avancée n'est jamais perdue : on en garde une copie avant de la remplacer */
+    if (row && row.etat === 'ok' && row.t > 4) { const vieil = await lireEtat(env, id); if (vieil) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS archives (id TEXT, pid TEXT, t INTEGER, quand INTEGER, etat TEXT, log_n INTEGER)').run(); await env.DB.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?)').bind(id, row.pid, row.t, now, JSON.stringify(vieil), row.log_n).run(); } }
     S = E.nouvellePartie(g); S._seed = g; S.pid = pid;
     raison = rejouer(E, S, log); mode = 'nouvelle'; importee = 0;
     if (!raison && S.t > EL_GRACE_MAX) raison = 'Trop de semaines jouées sans connexion.';
@@ -121,6 +124,7 @@ async function sync(req, env) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,'triche',?,1,0,1)
       ON CONFLICT(id) DO UPDATE SET pseudo=excluded.pseudo,ip=excluded.ip,ips=excluded.ips,pays=excluded.pays,ua=excluded.ua,pid=excluded.pid,t=excluded.t,groupe=excluded.groupe,fans=excluded.fans,date_jeu=excluded.date_jeu,vu=excluded.vu,etat='triche',raison=excluded.raison,resets=joueurs.resets+1,syncs=joueurs.syncs+1`)
       .bind(id, pseudo, ip, ips.slice(0, 8).join(','), pays, ua, pid, num(c.t) ? c.t : 0, num(c.groupe) ? c.groupe : 0, Math.round(num(c.fans) ? c.fans : 0), String(meta.date || ''), meta.obj | 0, String(meta.legende || ''), now, now, raison).run();
+    { const vieil = meme ? await lireEtat(env, id) : null; if (vieil) { await env.DB.prepare('CREATE TABLE IF NOT EXISTS archives (id TEXT, pid TEXT, t INTEGER, quand INTEGER, etat TEXT, log_n INTEGER)').run(); await env.DB.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?)').bind(id, row.pid, row.t, now, JSON.stringify(vieil), row.log_n).run(); } }
     await env.DB.prepare('DELETE FROM etats WHERE id=?').bind(id).run();
     await journal(env, id, pseudo, ip, 'Triche détectée, carrière remise à zéro : ' + raison);
     return { action: 'reset', raison: 'Partie non conforme : le serveur du jeu n\'a pas pu la valider.' };
